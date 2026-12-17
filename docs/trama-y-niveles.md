@@ -34,9 +34,11 @@ Leyenda: ✅ decidido por Mariana · ❓ falta decidir · 💡 propuesta de Clau
 - ✅ Cada jugador tiene su **barra de vida** visible en pantalla.
 - ✅ Curación con **botiquines o una planta mágica** (algo divertido), no
   ilimitada. Un jugador puede curarse a sí mismo o curar al otro.
-- ✅ **Ventana de tiempo:** cuando la vida de alguien está muy baja, se abre
-  un tiempo limitado en el que se puede curar. Si nadie lo cura a tiempo, se
-  pierde una vida.
+- ✅ **Sin "caído" ni revivir:** si la vida de un jugador llega a **0**
+  (golpe de zombi, caída desde muy alto, etc.) **muere** y se pierde una
+  vida. Por eso deben curarse a tiempo, mientras aún tienen vida; el otro
+  jugador también puede curarlo antes de que llegue a 0.
+- ✅ **Daño por caída:** caer desde muy alto quita vida.
 - ✅ **3 vidas COMPARTIDAS** entre los dos.
 - ✅ Dificultad alta, a propósito.
 - ✅ Perder **una vida**: se reinicia el **nivel**.
@@ -71,17 +73,15 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - ✅ Coleccionables: Mariana los está pensando.
 - ✅ Estadísticas al final de cada nivel: le gusta la mayoría de las
   propuestas (💡 tiempo, zombies eliminados, coleccionables, vidas perdidas).
-- ✅ Contador de zombies, cofres y checkpoints por nivel.
+- ✅ Contador de zombies y cofres por nivel. (Checkpoint = inicio del nivel.)
 
 ## Preguntas abiertas
-1. **Checkpoints vs. reinicio de nivel:** al perder una vida "se reinicia el
-   nivel". ¿Entonces para qué sirven los checkpoints? Opciones: (a) el nivel
-   reinicia desde el último checkpoint (más amable), o (b) reinicia desde el
-   principio y los checkpoints solo guardan lo recolectado / las
-   estadísticas. Con dificultad alta, (a) suele ser la opción más justa.
-2. **Ventana de tiempo:** ¿empieza cuando la barra baja de cierto punto
-   (ej. 20 %), o cuando llega a 0 y el jugador queda "caído"? ¿Cuántos
-   segundos (💡 unos 10)? ¿Puede curarse solo, o solo el compañero?
+1. ✅ (respondida) El **checkpoint es el inicio del nivel**: al perder una
+   vida se reinicia desde el principio de ese nivel. No hay checkpoints a
+   mitad de nivel.
+2. ✅ (respondida) Vida en 0 = muerte inmediata; no hay ventana de tiempo.
+   Falta: ¿cuánta vida quita cada tipo de golpe y desde qué altura duele una
+   caída? (se ajusta jugando).
 3. **Cámara online:** cada jugador ve su propia cámara siguiendo a su
    personaje. ¿Pueden alejarse mucho uno del otro, o la pantalla los limita
    a estar cerca (como Fuego y Agua)? 💡 Recomiendo limitarlo.
