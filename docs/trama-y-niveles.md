@@ -1,52 +1,71 @@
-# Trama y niveles (BORRADOR para corregir)
+# Diseño del juego (documento vivo)
 
-Todo lo que dice "PROPUESTA" lo puedes cambiar. Marca con ✅ lo que apruebes
-y reescribe lo que no te guste.
+Leyenda: ✅ decidido por Mariana · ❓ falta decidir · 💡 propuesta de Claude
 
-## Idea central (PROPUESTA)
-Un brote zombie estalla en la universidad durante un día normal de clases.
-Dos estudiantes (jugador 1 y jugador 2) quedan separados del resto y deben
-escapar juntos hasta una casa segura, atravesando el campus y la ciudad.
-Los profesores que se convirtieron en zombies son los jefes: son más fuertes
-y siguen comportándose como eran en clase (la humorada está ahí).
+## Historia
+- ✅ Apocalipsis zombie en la universidad.
+- ✅ Jugadores: **Mariana** y **Camilo**, son pareja. Ambos: cabello café con
+  ondas, piel clara.
+- ✅ Mariana, "de la nada", llevaba armas (o espadas) en la maleta: por eso
+  empiezan armados.
+- ✅ Jefes: profesores basados en profesores reales, y además villanos que NO
+  son profesores (por ejemplo, la abuela del apartamento).
+- ❓ Villano mayor (nivel 9): sin decidir.
+- ✅ Final bonito con corazones.
 
-Final: al llegar a la casa segura derrotan al villano mayor, se descubre
-quién causó el brote, y la última escena muestra a los dos juntos con
-corazones.
+## Armas
+- ✅ Empiezan con **espadas** (ataque cuerpo a cuerpo).
+- ✅ Las armas mejoran a medida que avanzan los niveles.
+- ✅ Hay armas básicas de fuego desde niveles anteriores, pero la **munición se
+  acaba**.
+- ✅ Más avance = más zombies.
+- 💡 Matar zombies se hace con armas (se quita el "pisar para vencer" del
+  Paso 3, o queda solo como rebote sin daño).
 
-## Los jugadores
-- Jugador 1: nombre ___ · personalidad ___ · rasgos ___
-- Jugador 2: nombre ___ · personalidad ___ · rasgos ___
-- ¿Cómo se conocen? (compañeros, amigos, pareja, hermanos...) ___
+## Vida y vidas
+- ✅ Cada jugador tiene su **barra de vida** visible en pantalla.
+- ✅ Opción de **autocurarse**; si la vida de uno está muy baja, **el otro
+  puede curarlo**.
+- ✅ **3 vidas** en todos los niveles.
+- ✅ Si un jugador pierde **una vida**: se reinicia el **nivel**.
+- ✅ Si alguno pierde **las tres**: se reinicia **todo**.
+- ❓ Ver preguntas abajo (qué significa "todo", y límites de la curación).
 
-## Los jefes
-Recomendación: inventar profesores ficticios inspirados en tipos de profesor
-(el que nunca deja salir, el que habla de cosas aburridas, el que da
-tareas imposibles...) en vez de usar profesores reales, para no ofender a
-nadie y poder compartir el juego libremente.
+## Niveles y obstáculos
+Regla ✅: los zombies solo aparecen donde tiene sentido que haya gente
+convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 
-## Niveles (PROPUESTA de objetivos)
-| # | Lugar | Objetivo | Mecánica nueva | Jefe |
-|---|-------|----------|----------------|------|
-| 1 | Salones de clase | Salir del edificio: encontrar la llave de la puerta | Saltar, pisar zombies | Profesor 1: ___ |
-| 2 | Pasillos | Llegar a las escaleras, abriendo puertas con interruptores que necesitan los dos | Primer puzzle cooperativo | Profesor 2: ___ |
-| 3 | Zona verde | Cruzar el campus hasta las alcantarillas | Zombies más rápidos, espacios abiertos | Profesor 3: ___ |
-| 4 | Alcantarillas | Encontrar la salida a la calle | Agua, oscuridad, plataformas que se mueven | Profesor 4: ___ |
-| 5 | Carretera (carro/bus) | Llegar al apartamento sin que destruyan el vehículo | Uno maneja, el otro dispara | Profesor 5: ___ |
-| 6 | Apartamento | Conseguir armas, munición y ropa | Cofres, inventario, arma de fuego | Profesor 6: ___ |
-| 7 | Selva | Cruzar hasta el río | Lianas, lluvia ácida (buscar refugio) | Profesor 7: ___ |
-| 8 | Río en balsa | Llegar a la orilla de la casa segura | Balsa, corriente, enemigos acuáticos | Profesor 8: ___ |
-| 9 | Casa segura | Vencer al villano mayor | Combate final cooperativo | Villano mayor: ___ |
+| # | Lugar | Obstáculo principal | Objetivo (💡) | Jefe |
+|---|-------|---------------------|---------------|------|
+| 1 | Salones de clase | Zombies | Salir del edificio (llave) | Profesor ___ |
+| 2 | Pasillos | Zombies | Llegar a las escaleras (puertas cooperativas) | Profesor ___ |
+| 3 | Zona verde | Zombies | Cruzar el campus | Profesor ___ |
+| 4 | Alcantarillas | Zombies + ratas / agua (💡) | Encontrar la salida | ___ |
+| 5 | Carretera | ✅ **Arrollar zombies** con el vehículo; uno maneja, otro dispara | Llegar al apartamento | ___ |
+| 6 | Apartamento | Zombies; ✅ la **abuela** es villana | Conseguir armas, munición y ropa | Abuela |
+| 7 | Selva | Lianas, lluvia ácida (💡 animales) | Cruzar hasta el río | ___ |
+| 8 | Río en balsa | ✅ Corriente y **peces carnívoros** (sin zombies) | Llegar a la casa segura | ___ |
+| 9 | Casa segura | Villano mayor | Derrotarlo y final con corazones | ❓ |
 
-## Cosas por decidir (PREGUNTAS)
-1. **Armas:** el nivel 5 pide disparar, pero las armas se consiguen en el
-   nivel 6. Opciones: (a) cambiar el orden, (b) darles un arma básica desde el
-   nivel 4 o 5 (por ejemplo, la sacan de un puesto de vigilancia), (c) en el
-   nivel 5 disparan con lo que encuentren en el vehículo.
-2. **¿Quién es el villano mayor y por qué causó el brote?**
-3. **¿Los jugadores pueden morir?** (propuesta: reaparecen en el último
-   checkpoint; si mueren los dos, reinicia desde el checkpoint).
-4. **Coleccionables** (propuesta: uno de "recuerdo de la universidad" por
-   nivel, por ejemplo un carnet, un cuaderno, una foto) y qué dan.
-5. **Estadísticas al final de cada nivel** (propuesta: tiempo, zombies
-   eliminados, coleccionables, muertes).
+## Coleccionables y estadísticas
+- ✅ Coleccionables: Mariana los está pensando.
+- ✅ Estadísticas al final de cada nivel: le gusta la mayoría de las
+  propuestas (💡 tiempo, zombies eliminados, coleccionables, vidas perdidas).
+- ✅ Contador de zombies, cofres y checkpoints por nivel.
+
+## Preguntas abiertas
+1. "Se reinicia todo" con 3 vidas perdidas: ¿vuelve al nivel 1 del juego, o
+   al inicio de ese nivel con vidas nuevas? (Volver al nivel 1 con 9 niveles
+   es muy duro; 💡 podría ser reiniciar el *nivel* con vidas llenas, o volver
+   al inicio del *grupo* de niveles.)
+2. ¿Las 3 vidas son **por jugador** o **compartidas** entre los dos? ¿Se
+   recuperan al empezar cada nivel?
+3. ¿El nivel se reinicia desde el **último checkpoint** o desde el principio?
+4. Autocuración: ¿ilimitada, o con **botiquines / enfriamiento**? (Si es
+   ilimitada, el juego pierde dificultad.)
+5. Si un jugador llega a 0 de vida, ¿pierde una vida de inmediato, o queda
+   "caído" unos segundos para que el otro lo reviva?
+6. Lista de villanos: ¿cuántos profesores? ¿qué otros villanos además de la
+   abuela?
+7. Cuando quieras: ropa y rasgos de Mariana y Camilo (para diferenciarlos,
+   porque ambos tienen cabello café con ondas).
