@@ -307,10 +307,16 @@ class EscenaPrueba extends Phaser.Scene {
     // ¿Está tocando una escalera?
     let sobreEscalera = false;
     let escaleraTocada = null;
+    let recienAgarrado = false;
     this.physics.overlap(this.jugador, this.escaleras, (jugador, escalera) => {
       sobreEscalera = true;
       escaleraTocada = escalera;
     });
+
+    // ¿Hay escalera justo debajo de sus pies? (así sabemos si ↓ sirve para bajar)
+    const hayEscaleraDebajo = this.escaleras
+      .getChildren()
+      .some((e) => Math.abs(e.x - this.jugador.x) < 12 && e.y - BLOQUE / 2 >= cuerpo.bottom - 2);
 
     if (!sobreEscalera) {
       if (this.escalando && cuerpo.velocity.y < 0) {
@@ -324,18 +330,24 @@ class EscenaPrueba extends Phaser.Scene {
         return;
       }
       this.escalando = false;
-    } else if ((arriba || abajo) && !this.escalando) {
+    } else if ((arriba || (abajo && hayEscaleraDebajo)) && !this.escalando) {
       this.escalando = true; // se agarra de la escalera
-      // Se centra en la escalera (así cabe justo por el hueco de la plataforma).
-      this.jugador.setX(escaleraTocada.x);
+      this.escaleraActual = escaleraTocada; // recordamos de cuál se agarró
+      this.jugador.setX(escaleraTocada.x); // se centra (cabe justo por el hueco del piso)
+      recienAgarrado = true;
     }
-    // Si baja hasta el suelo, se suelta.
-    if (this.escalando && abajo && cuerpo.blocked.down) this.escalando = false;
+    // Si llega al suelo, se suelta y puede caminar (salvo en el primer instante de
+    // agarrarse, cuando todavía "recuerda" que pisaba la plataforma de al lado).
+    if (!recienAgarrado && this.escalando && !arriba && cuerpo.blocked.down) {
+      this.escalando = false;
+    }
 
     if (this.escalando) {
-      // En la escalera no hay gravedad: sube o baja a velocidad constante.
+      // En la escalera hay UNA sola posición: el centro de la escalera.
+      // No hay gravedad ni movimiento lateral: solo sube o baja a velocidad constante.
       cuerpo.allowGravity = false;
-      this.jugador.setVelocityX(izquierda ? -60 : derecha ? 60 : 0);
+      this.jugador.setX(this.escaleraActual.x);
+      this.jugador.setVelocityX(0);
       this.jugador.setVelocityY(arriba ? -90 : abajo ? 90 : 0);
       if (arriba || abajo) {
         this.jugador.anims.play('caminar', true);
@@ -344,10 +356,12 @@ class EscenaPrueba extends Phaser.Scene {
         this.jugador.setFrame(0);
       }
       if (espacio) {
-        // Salto para soltarse de la escalera.
+        // Salto para soltarse de la escalera (hacia el lado que estés pulsando).
         this.escalando = false;
         cuerpo.allowGravity = true;
-        this.jugador.setVelocityY(-260);
+        this.jugador.setVelocity(izquierda ? -90 : derecha ? 90 : 0, -260);
+        if (izquierda) this.jugador.setFlipX(false);
+        if (derecha) this.jugador.setFlipX(true);
       }
       return;
     }
