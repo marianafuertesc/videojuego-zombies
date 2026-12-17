@@ -16,6 +16,15 @@ class EscenaPrueba extends Phaser.Scene {
     super('EscenaPrueba');
   }
 
+  // preload() carga las imágenes ANTES de que empiece la escena.
+  preload() {
+    // Una "hoja de sprites": una sola imagen con 4 cuadros de 32x32 en fila.
+    this.load.spritesheet('camilo', 'assets/personajes/camilo_caminar.png', {
+      frameWidth: 32,
+      frameHeight: 32,
+    });
+  }
+
   create() {
     // --- Estado del juego (se reinicia cada vez que empieza la escena) ----
     this.vidas = 3;
@@ -43,8 +52,21 @@ class EscenaPrueba extends Phaser.Scene {
     this.construirNivel();
 
     // --- El jugador --------------------------------------------------------------
-    this.jugador = this.physics.add.sprite(40, MUNDO_ALTO - 48, 'jugador');
+    // Camilo: dibujo de 32x32, pero su "caja de choque" (hitbox) es más pequeña
+    // y ajustada al cuerpo: 12 de ancho x 29 de alto, centrada en el dibujo.
+    this.jugador = this.physics.add.sprite(40, MUNDO_ALTO - 48, 'camilo', 0);
+    this.jugador.body.setSize(12, 29).setOffset(10, 2);
     this.jugador.setCollideWorldBounds(true);
+
+    // Animación de caminar: los 4 cuadros en bucle (6 cuadros por segundo).
+    if (!this.anims.exists('caminar')) {
+      this.anims.create({
+        key: 'caminar',
+        frames: this.anims.generateFrameNumbers('camilo', { start: 0, end: 3 }),
+        frameRate: 6,
+        repeat: -1,
+      });
+    }
     this.physics.add.collider(this.jugador, this.plataformas);
 
     // La cámara sigue al jugador. Los números 0.1 suavizan el movimiento.
@@ -93,11 +115,6 @@ class EscenaPrueba extends Phaser.Scene {
     g.fillStyle(0x5c5c7a).fillRect(0, 0, BLOQUE, BLOQUE);
     g.lineStyle(1, 0x3a3a52).strokeRect(0, 0, BLOQUE, BLOQUE);
     g.generateTexture('bloque', BLOQUE, BLOQUE);
-
-    g.clear();
-    g.fillStyle(0x7cfc00).fillRect(0, 0, 16, 32);
-    g.fillStyle(0x000000).fillRect(10, 6, 3, 3);
-    g.generateTexture('jugador', 16, 32);
 
     g.clear();
     g.fillStyle(0x8a6f9e).fillRect(0, 0, 16, 32);
@@ -300,7 +317,8 @@ class EscenaPrueba extends Phaser.Scene {
         // Llegó a la cima: da un saltito hacia un lado para quedar sobre la plataforma.
         this.escalando = false;
         cuerpo.allowGravity = true;
-        this.jugador.setVelocity(this.jugador.flipX ? -70 : 70, -120);
+        // (el dibujo de Camilo mira a la izquierda; flipX = true significa que mira a la derecha)
+        this.jugador.setVelocity(this.jugador.flipX ? 70 : -70, -120);
         this.golpeado = true; // "sin control" por un momento
         this.time.delayedCall(350, () => (this.golpeado = false));
         return;
@@ -319,6 +337,12 @@ class EscenaPrueba extends Phaser.Scene {
       cuerpo.allowGravity = false;
       this.jugador.setVelocityX(izquierda ? -60 : derecha ? 60 : 0);
       this.jugador.setVelocityY(arriba ? -90 : abajo ? 90 : 0);
+      if (arriba || abajo) {
+        this.jugador.anims.play('caminar', true);
+      } else {
+        this.jugador.anims.stop();
+        this.jugador.setFrame(0);
+      }
       if (espacio) {
         // Salto para soltarse de la escalera.
         this.escalando = false;
@@ -330,14 +354,26 @@ class EscenaPrueba extends Phaser.Scene {
 
     cuerpo.allowGravity = true;
 
+    // El dibujo de Camilo mira a la IZQUIERDA, así que lo volteamos al ir a la derecha.
     if (izquierda) {
       this.jugador.setVelocityX(-120);
-      this.jugador.setFlipX(true);
+      this.jugador.setFlipX(false);
     } else if (derecha) {
       this.jugador.setVelocityX(120);
-      this.jugador.setFlipX(false);
+      this.jugador.setFlipX(true);
     } else {
       this.jugador.setVelocityX(0);
+    }
+
+    // Animación: en el aire = pose fija; caminando = animación; quieto = primer cuadro.
+    if (!cuerpo.blocked.down) {
+      this.jugador.anims.stop();
+      this.jugador.setFrame(1);
+    } else if (izquierda || derecha) {
+      this.jugador.anims.play('caminar', true);
+    } else {
+      this.jugador.anims.stop();
+      this.jugador.setFrame(0);
     }
 
     // Saltar: Espacio (o ↑/W cuando no hay escalera cerca).
