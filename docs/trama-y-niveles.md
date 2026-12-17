@@ -4,13 +4,22 @@ Leyenda: ✅ decidido por Mariana · ❓ falta decidir · 💡 propuesta de Clau
 
 ## Historia
 - ✅ Apocalipsis zombie en la universidad.
-- ✅ Jugadores: **Mariana** y **Camilo**, son pareja. Ambos: cabello café con
-  ondas, piel clara.
+- ✅ Jugadores: **Mariana** (cabello largo) y **Camilo** (cabello corto), son
+  pareja. Ambos: cabello café con ondas, piel clara.
+- ✅ **Soto**, un amigo: aparece de vez en cuando y se involucra en algo que
+  necesitan encontrar. Tiene frases propias (por ejemplo, a veces dice
+  "holaaaaaa").
+- ✅ Los personajes hablan con **cuadros de texto** (diálogos).
 - ✅ Mariana, "de la nada", llevaba armas (o espadas) en la maleta: por eso
   empiezan armados.
 - ✅ Jefes: profesores basados en profesores reales, y además villanos que NO
   son profesores (por ejemplo, la abuela del apartamento).
-- ❓ Villano mayor (nivel 9): sin decidir.
+- ✅ Villanos ya decididos: **Teacher** (profesora de inglés), **Marlon**,
+  la **abuela** (apartamento).
+- ✅ En la carretera (5) y el río (8) no hay jefe: el reto es arrollar
+  zombies / la corriente y los peces.
+- ❓ Faltan más villanos (profesores y no profesores) y el **villano mayor**
+  (nivel 9). Se deciden de a poco, antes de cada nivel.
 - ✅ Final bonito con corazones.
 
 ## Armas
@@ -29,7 +38,9 @@ Leyenda: ✅ decidido por Mariana · ❓ falta decidir · 💡 propuesta de Clau
 - ✅ **3 vidas** en todos los niveles.
 - ✅ Si un jugador pierde **una vida**: se reinicia el **nivel**.
 - ✅ Si alguno pierde **las tres**: se reinicia **todo**.
-- ❓ Ver preguntas abajo (qué significa "todo", y límites de la curación).
+- ✅ La curación se hace con **botiquines o una planta mágica** (algo
+  divertido), no de forma ilimitada.
+- ❓ Ver preguntas abajo (qué significa "todo", etc.).
 
 ## Niveles y obstáculos
 Regla ✅: los zombies solo aparecen donde tiene sentido que haya gente
@@ -61,11 +72,11 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 2. ¿Las 3 vidas son **por jugador** o **compartidas** entre los dos? ¿Se
    recuperan al empezar cada nivel?
 3. ¿El nivel se reinicia desde el **último checkpoint** o desde el principio?
-4. Autocuración: ¿ilimitada, o con **botiquines / enfriamiento**? (Si es
-   ilimitada, el juego pierde dificultad.)
+4. ✅ (respondida) Botiquines o planta mágica. Falta: ¿cuántos por nivel y
+   cómo se ve la planta?
 5. Si un jugador llega a 0 de vida, ¿pierde una vida de inmediato, o queda
    "caído" unos segundos para que el otro lo reviva?
-6. Lista de villanos: ¿cuántos profesores? ¿qué otros villanos además de la
-   abuela?
-7. Cuando quieras: ropa y rasgos de Mariana y Camilo (para diferenciarlos,
-   porque ambos tienen cabello café con ondas).
+6. Más villanos (ver arriba) y el villano mayor.
+7. Ropa de Mariana y Camilo (las plantillas usan camisa rosada / azul solo
+   como base) y cómo se ve Soto.
+8. Soto: ¿en qué niveles aparece y qué cosa hay que encontrar con él?
