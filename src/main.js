@@ -5,13 +5,6 @@ const ANCHO = 480;
 const ALTO = 270;
 const BLOQUE = 16;
 
-// Con quién jugamos: http://localhost:5173/?personaje=mariana  (por defecto, Camilo).
-// Es temporal: cuando llegue el multijugador, cada jugador tendrá el suyo.
-const PERSONAJE =
-  new URLSearchParams(window.location.search).get('personaje') === 'mariana'
-    ? 'mariana'
-    : 'camilo';
-
 // El MUNDO es más grande que la pantalla: 80x40 bloques.
 const COLUMNAS = 80;
 const FILAS = 40;
@@ -35,13 +28,11 @@ class EscenaPrueba extends Phaser.Scene {
   }
 
   create() {
-    // --- Estado del juego (se reinicia cada vez que empieza la escena) ----
+    // --- Estado COMPARTIDO por los dos jugadores ------------------------------------
     this.vidas = 3;
     this.zombiesEliminados = 0;
-    this.invulnerable = false;
-    this.golpeado = false;
     this.muerto = false;
-    this.escalando = false; // true = está agarrado de una escalera
+    this.llego = false;
 
     this.crearTexturas();
 
@@ -60,28 +51,7 @@ class EscenaPrueba extends Phaser.Scene {
     this.escaleras = this.physics.add.staticGroup();
     this.construirNivel();
 
-    // --- El jugador --------------------------------------------------------------
-    // Camilo y Mariana: dibujo de 32x32, pero su "caja de choque" (hitbox) es más
-    // pequeña y ajustada al cuerpo: 12 de ancho x 29 de alto, centrada en el dibujo.
-    this.jugador = this.physics.add.sprite(40, MUNDO_ALTO - 48, PERSONAJE, 0);
-    this.jugador.body.setSize(12, 29).setOffset(10, 2);
-    this.jugador.setCollideWorldBounds(true);
-
-    // Animación de caminar: los 4 cuadros en bucle (6 cuadros por segundo).
-    if (!this.anims.exists('caminar')) {
-      this.anims.create({
-        key: 'caminar',
-        frames: this.anims.generateFrameNumbers(PERSONAJE, { start: 0, end: 3 }),
-        frameRate: 6,
-        repeat: -1,
-      });
-    }
-    this.physics.add.collider(this.jugador, this.plataformas);
-
-    // La cámara sigue al jugador. Los números 0.1 suavizan el movimiento.
-    this.cameras.main.startFollow(this.jugador, true, 0.1, 0.1);
-
-    // --- Zombies -------------------------------------------------------------------
+    // --- Zombies (se crean antes que los jugadores para poder vigilar el choque) --
     this.zombies = this.physics.add.group();
     // (x, y, límite izquierdo, límite derecho)
     this.crearZombie(450, MUNDO_ALTO - 48, 300, 700);
@@ -90,29 +60,90 @@ class EscenaPrueba extends Phaser.Scene {
     this.crearZombie(500, 28 * BLOQUE - 40, 400, 700);
     this.crearZombie(750, 22 * BLOQUE - 40, 650, 900);
     this.physics.add.collider(this.zombies, this.plataformas);
-    this.physics.add.overlap(this.jugador, this.zombies, this.tocarZombie, null, this);
 
     // --- Meta (arriba del todo) ----------------------------------------------------
     this.meta = this.physics.add.staticSprite(75 * BLOQUE + 8, 10 * BLOQUE - 16, 'meta');
-    this.physics.add.overlap(this.jugador, this.meta, () => this.llegarALaMeta());
 
-    // --- Teclado ---------------------------------------------------------------------
-    this.flechas = this.input.keyboard.createCursorKeys();
-    this.teclas = this.input.keyboard.addKeys('W,A,S,D,SPACE');
+    // --- Los dos jugadores ------------------------------------------------------------
+    // Provisional: los dos en el mismo teclado. Más adelante, cada uno en su computador.
+    const KC = Phaser.Input.Keyboard.KeyCodes;
+    const tecla = (codigo) => this.input.keyboard.addKey(codigo);
+    this.jugadores = [
+      this.crearJugador('camilo', 40, {
+        izq: tecla(KC.LEFT),
+        der: tecla(KC.RIGHT),
+        arriba: tecla(KC.UP),
+        abajo: tecla(KC.DOWN),
+        saltar: tecla(KC.ENTER),
+      }),
+      this.crearJugador('mariana', 72, {
+        izq: tecla(KC.A),
+        der: tecla(KC.D),
+        arriba: tecla(KC.W),
+        abajo: tecla(KC.S),
+        saltar: tecla(KC.SPACE),
+      }),
+    ];
+
+    // La cámara sigue un punto invisible ubicado en el MEDIO entre los dos jugadores.
+    this.puntoCamara = this.add.rectangle(40, MUNDO_ALTO - 48, 1, 1).setVisible(false);
+    this.cameras.main.startFollow(this.puntoCamara, true, 0.1, 0.1);
 
     // --- Marcadores (HUD): pegados a la pantalla con setScrollFactor(0) -----------
     const estilo = { fontFamily: 'monospace', fontSize: '10px', color: '#ffffff' };
     this.textoVidas = this.add.text(8, 6, '', estilo).setScrollFactor(0).setDepth(10);
     this.textoZombies = this.add.text(8, 20, '', estilo).setScrollFactor(0).setDepth(10);
+    const ayuda = { fontFamily: 'monospace', fontSize: '8px', color: '#aaaaaa' };
     this.add
-      .text(8, ALTO - 14, 'Mover: flechas/A-D · Saltar: Espacio · Escalera: ↑ ↓ / W S', {
-        fontFamily: 'monospace',
-        fontSize: '8px',
-        color: '#aaaaaa',
-      })
+      .text(8, ALTO - 24, 'Camilo: flechas · Enter salta · ↑↓ escalera', ayuda)
+      .setScrollFactor(0)
+      .setDepth(10);
+    this.add
+      .text(8, ALTO - 14, 'Mariana: A D · Espacio salta · W S escalera', ayuda)
       .setScrollFactor(0)
       .setDepth(10);
     this.actualizarMarcadores();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Crea un jugador. Cada uno tiene su PROPIO estado (si está en una escalera,
+  // si lo acaban de golpear...) y sus propias teclas.
+  // ---------------------------------------------------------------------------
+  crearJugador(nombre, x, teclas) {
+    // Dibujo de 32x32, pero la "caja de choque" (hitbox) es más pequeña y ajustada
+    // al cuerpo: 12 de ancho x 29 de alto, centrada en el dibujo.
+    const sprite = this.physics.add.sprite(x, MUNDO_ALTO - 48, nombre, 0);
+    sprite.body.setSize(12, 29).setOffset(10, 2);
+    sprite.setCollideWorldBounds(true);
+    this.physics.add.collider(sprite, this.plataformas);
+
+    // Animación de caminar: los 4 cuadros en bucle (6 cuadros por segundo).
+    const animacion = `caminar-${nombre}`;
+    if (!this.anims.exists(animacion)) {
+      this.anims.create({
+        key: animacion,
+        frames: this.anims.generateFrameNumbers(nombre, { start: 0, end: 3 }),
+        frameRate: 6,
+        repeat: -1,
+      });
+    }
+
+    const jugador = {
+      nombre,
+      sprite,
+      teclas,
+      animacion,
+      escalando: false,      // true = está agarrado de una escalera
+      escaleraActual: null,
+      golpeado: false,       // true = sin control por un momento (empujón)
+      invulnerable: false,   // true = acaba de recibir daño
+    };
+
+    this.physics.add.overlap(sprite, this.zombies, (s, zombie) =>
+      this.tocarZombie(jugador, zombie)
+    );
+    this.physics.add.overlap(sprite, this.meta, () => this.llegarALaMeta());
+    return jugador;
   }
 
   // ---------------------------------------------------------------------------
@@ -225,57 +256,60 @@ class EscenaPrueba extends Phaser.Scene {
       .setDepth(10);
   }
 
-  // Se llama cuando el jugador y un zombie se tocan.
+  // Se llama cuando un jugador y un zombie se tocan.
   tocarZombie(jugador, zombie) {
     if (this.muerto) return;
+    const sprite = jugador.sprite;
 
     const leCayoEncima =
-      jugador.body.velocity.y > 0 && jugador.body.bottom - zombie.body.top < 14;
+      sprite.body.velocity.y > 0 && sprite.body.bottom - zombie.body.top < 14;
 
     if (leCayoEncima) {
       zombie.destroy();
       this.zombiesEliminados++;
       this.actualizarMarcadores();
-      jugador.setVelocityY(-220);
+      sprite.setVelocityY(-220);
       return;
     }
 
-    if (this.invulnerable) return;
+    if (jugador.invulnerable) return;
 
-    this.vidas--;
+    this.vidas--; // las vidas son compartidas
     this.actualizarMarcadores();
     if (this.vidas <= 0) {
       this.morir();
       return;
     }
 
-    const direccion = jugador.x < zombie.x ? -1 : 1;
-    this.escalando = false;
-    jugador.setVelocity(direccion * 150, -200);
-    this.golpeado = true;
-    this.time.delayedCall(250, () => (this.golpeado = false));
+    const direccion = sprite.x < zombie.x ? -1 : 1;
+    jugador.escalando = false;
+    sprite.setVelocity(direccion * 150, -200);
+    jugador.golpeado = true;
+    this.time.delayedCall(250, () => (jugador.golpeado = false));
 
-    this.invulnerable = true;
+    jugador.invulnerable = true;
     this.tweens.add({
-      targets: jugador,
+      targets: sprite,
       alpha: 0.3,
       duration: 100,
       yoyo: true,
       repeat: 7,
       onComplete: () => {
-        jugador.setAlpha(1);
-        this.invulnerable = false;
+        sprite.setAlpha(1);
+        jugador.invulnerable = false;
       },
     });
   }
 
   morir() {
     this.muerto = true;
-    this.jugador.body.allowGravity = true;
-    this.jugador.setVelocity(0, -200);
-    this.jugador.setTint(0xff0000);
+    for (const j of this.jugadores) {
+      j.sprite.body.allowGravity = true;
+      j.sprite.setVelocity(0, -200);
+      j.sprite.setTint(0xff0000);
+    }
     this.add
-      .text(ANCHO / 2, ALTO / 2 - 20, 'Te infectaron...', {
+      .text(ANCHO / 2, ALTO / 2 - 20, 'Los infectaron...', {
         fontFamily: 'monospace',
         fontSize: '24px',
         color: '#ff4444',
@@ -283,14 +317,15 @@ class EscenaPrueba extends Phaser.Scene {
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(10);
-    this.time.delayedCall(2000, () => {
-      this.llego = false;
-      this.scene.restart();
-    });
+    this.time.delayedCall(2000, () => this.scene.restart());
   }
 
   // update() corre ~60 veces por segundo.
   update() {
+    // La cámara apunta al punto medio entre los dos jugadores.
+    const [a, b] = this.jugadores.map((j) => j.sprite);
+    this.puntoCamara.setPosition((a.x + b.x) / 2, (a.y + b.y) / 2);
+
     // El fondo se mueve a la mitad de velocidad que la cámara (efecto de profundidad).
     const cam = this.cameras.main;
     this.fondo.tilePositionX = cam.scrollX * 0.5;
@@ -304,20 +339,28 @@ class EscenaPrueba extends Phaser.Scene {
       z.setFlipX(z.dir < 0);
     });
 
-    if (this.muerto || this.golpeado) return;
+    if (this.muerto) return;
+    for (const j of this.jugadores) this.moverJugador(j);
+  }
 
-    const izquierda = this.flechas.left.isDown || this.teclas.A.isDown;
-    const derecha = this.flechas.right.isDown || this.teclas.D.isDown;
-    const arriba = this.flechas.up.isDown || this.teclas.W.isDown;
-    const abajo = this.flechas.down.isDown || this.teclas.S.isDown;
-    const espacio = Phaser.Input.Keyboard.JustDown(this.teclas.SPACE);
-    const cuerpo = this.jugador.body;
+  // Controla a UN jugador: caminar, saltar, trepar escaleras y animarse.
+  moverJugador(j) {
+    if (j.golpeado) return;
+
+    const sprite = j.sprite;
+    const t = j.teclas;
+    const izquierda = t.izq.isDown;
+    const derecha = t.der.isDown;
+    const arriba = t.arriba.isDown;
+    const abajo = t.abajo.isDown;
+    const saltar = Phaser.Input.Keyboard.JustDown(t.saltar);
+    const cuerpo = sprite.body;
 
     // ¿Está tocando una escalera?
     let sobreEscalera = false;
     let escaleraTocada = null;
     let recienAgarrado = false;
-    this.physics.overlap(this.jugador, this.escaleras, (jugador, escalera) => {
+    this.physics.overlap(sprite, this.escaleras, (s, escalera) => {
       sobreEscalera = true;
       escaleraTocada = escalera;
     });
@@ -325,83 +368,83 @@ class EscenaPrueba extends Phaser.Scene {
     // ¿Hay escalera justo debajo de sus pies? (así sabemos si ↓ sirve para bajar)
     const hayEscaleraDebajo = this.escaleras
       .getChildren()
-      .some((e) => Math.abs(e.x - this.jugador.x) < 12 && e.y - BLOQUE / 2 >= cuerpo.bottom - 2);
+      .some((e) => Math.abs(e.x - sprite.x) < 12 && e.y - BLOQUE / 2 >= cuerpo.bottom - 2);
 
     if (!sobreEscalera) {
-      if (this.escalando && cuerpo.velocity.y < 0) {
+      if (j.escalando && cuerpo.velocity.y < 0) {
         // Llegó a la cima: da un saltito hacia un lado para quedar sobre la plataforma.
-        this.escalando = false;
+        j.escalando = false;
         cuerpo.allowGravity = true;
-        // (el dibujo de Camilo mira a la izquierda; flipX = true significa que mira a la derecha)
-        this.jugador.setVelocity(this.jugador.flipX ? 70 : -70, -120);
-        this.golpeado = true; // "sin control" por un momento
-        this.time.delayedCall(350, () => (this.golpeado = false));
+        // (los dibujos miran a la izquierda; flipX = true significa que miran a la derecha)
+        sprite.setVelocity(sprite.flipX ? 70 : -70, -120);
+        j.golpeado = true; // "sin control" por un momento
+        this.time.delayedCall(350, () => (j.golpeado = false));
         return;
       }
-      this.escalando = false;
-    } else if ((arriba || (abajo && hayEscaleraDebajo)) && !this.escalando) {
-      this.escalando = true; // se agarra de la escalera
-      this.escaleraActual = escaleraTocada; // recordamos de cuál se agarró
-      this.jugador.setX(escaleraTocada.x); // se centra (cabe justo por el hueco del piso)
+      j.escalando = false;
+    } else if ((arriba || (abajo && hayEscaleraDebajo)) && !j.escalando) {
+      j.escalando = true; // se agarra de la escalera
+      j.escaleraActual = escaleraTocada;
+      sprite.setX(escaleraTocada.x); // se centra (cabe justo por el hueco del piso)
       recienAgarrado = true;
     }
     // Si llega al suelo, se suelta y puede caminar (salvo en el primer instante de
     // agarrarse, cuando todavía "recuerda" que pisaba la plataforma de al lado).
-    if (!recienAgarrado && this.escalando && !arriba && cuerpo.blocked.down) {
-      this.escalando = false;
+    if (!recienAgarrado && j.escalando && !arriba && cuerpo.blocked.down) {
+      j.escalando = false;
     }
 
-    if (this.escalando) {
+    if (j.escalando) {
       // En la escalera hay UNA sola posición: el centro de la escalera.
       // No hay gravedad ni movimiento lateral: solo sube o baja a velocidad constante.
       cuerpo.allowGravity = false;
-      this.jugador.setX(this.escaleraActual.x);
-      this.jugador.setVelocityX(0);
-      this.jugador.setVelocityY(arriba ? -90 : abajo ? 90 : 0);
+      sprite.setX(j.escaleraActual.x);
+      sprite.setVelocityX(0);
+      sprite.setVelocityY(arriba ? -90 : abajo ? 90 : 0);
       if (arriba || abajo) {
-        this.jugador.anims.play('caminar', true);
+        sprite.anims.play(j.animacion, true);
       } else {
-        this.jugador.anims.stop();
-        this.jugador.setFrame(0);
+        sprite.anims.stop();
+        sprite.setFrame(0);
       }
-      if (espacio) {
+      if (saltar) {
         // Salto para soltarse de la escalera (hacia el lado que estés pulsando).
-        this.escalando = false;
+        j.escalando = false;
         cuerpo.allowGravity = true;
-        this.jugador.setVelocity(izquierda ? -90 : derecha ? 90 : 0, -260);
-        if (izquierda) this.jugador.setFlipX(false);
-        if (derecha) this.jugador.setFlipX(true);
+        sprite.setVelocity(izquierda ? -90 : derecha ? 90 : 0, -260);
+        if (izquierda) sprite.setFlipX(false);
+        if (derecha) sprite.setFlipX(true);
       }
       return;
     }
 
     cuerpo.allowGravity = true;
 
-    // El dibujo de Camilo mira a la IZQUIERDA, así que lo volteamos al ir a la derecha.
+    // Los dibujos miran a la IZQUIERDA, así que los volteamos al ir a la derecha.
     if (izquierda) {
-      this.jugador.setVelocityX(-120);
-      this.jugador.setFlipX(false);
+      sprite.setVelocityX(-120);
+      sprite.setFlipX(false);
     } else if (derecha) {
-      this.jugador.setVelocityX(120);
-      this.jugador.setFlipX(true);
+      sprite.setVelocityX(120);
+      sprite.setFlipX(true);
     } else {
-      this.jugador.setVelocityX(0);
+      sprite.setVelocityX(0);
     }
 
     // Animación: en el aire = pose fija; caminando = animación; quieto = primer cuadro.
     if (!cuerpo.blocked.down) {
-      this.jugador.anims.stop();
-      this.jugador.setFrame(1);
+      sprite.anims.stop();
+      sprite.setFrame(1);
     } else if (izquierda || derecha) {
-      this.jugador.anims.play('caminar', true);
+      sprite.anims.play(j.animacion, true);
     } else {
-      this.jugador.anims.stop();
-      this.jugador.setFrame(0);
+      sprite.anims.stop();
+      sprite.setFrame(0);
     }
 
-    // Saltar: Espacio (o ↑/W cuando no hay escalera cerca).
-    if ((espacio || arriba) && cuerpo.blocked.down) {
-      this.jugador.setVelocityY(-340);
+    // Saltar: su tecla de salto (o ↑/W cuando no hay escalera cerca).
+    if ((saltar || arriba) && cuerpo.blocked.down) {
+      sprite.setVelocityY(-340);
     }
   }
 }
