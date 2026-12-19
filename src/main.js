@@ -5,6 +5,13 @@ const ANCHO = 480;
 const ALTO = 270;
 const BLOQUE = 16;
 
+// Con quién jugamos: http://localhost:5173/?personaje=mariana  (por defecto, Camilo).
+// Es temporal: cuando llegue el multijugador, cada jugador tendrá el suyo.
+const PERSONAJE =
+  new URLSearchParams(window.location.search).get('personaje') === 'mariana'
+    ? 'mariana'
+    : 'camilo';
+
 // El MUNDO es más grande que la pantalla: 80x40 bloques.
 const COLUMNAS = 80;
 const FILAS = 40;
@@ -19,10 +26,12 @@ class EscenaPrueba extends Phaser.Scene {
   // preload() carga las imágenes ANTES de que empiece la escena.
   preload() {
     // Una "hoja de sprites": una sola imagen con 4 cuadros de 32x32 en fila.
-    this.load.spritesheet('camilo', 'assets/personajes/camilo_caminar.png', {
-      frameWidth: 32,
-      frameHeight: 32,
-    });
+    for (const nombre of ['camilo', 'mariana']) {
+      this.load.spritesheet(nombre, `assets/personajes/${nombre}_caminar.png`, {
+        frameWidth: 32,
+        frameHeight: 32,
+      });
+    }
   }
 
   create() {
@@ -52,9 +61,9 @@ class EscenaPrueba extends Phaser.Scene {
     this.construirNivel();
 
     // --- El jugador --------------------------------------------------------------
-    // Camilo: dibujo de 32x32, pero su "caja de choque" (hitbox) es más pequeña
-    // y ajustada al cuerpo: 12 de ancho x 29 de alto, centrada en el dibujo.
-    this.jugador = this.physics.add.sprite(40, MUNDO_ALTO - 48, 'camilo', 0);
+    // Camilo y Mariana: dibujo de 32x32, pero su "caja de choque" (hitbox) es más
+    // pequeña y ajustada al cuerpo: 12 de ancho x 29 de alto, centrada en el dibujo.
+    this.jugador = this.physics.add.sprite(40, MUNDO_ALTO - 48, PERSONAJE, 0);
     this.jugador.body.setSize(12, 29).setOffset(10, 2);
     this.jugador.setCollideWorldBounds(true);
 
@@ -62,7 +71,7 @@ class EscenaPrueba extends Phaser.Scene {
     if (!this.anims.exists('caminar')) {
       this.anims.create({
         key: 'caminar',
-        frames: this.anims.generateFrameNumbers('camilo', { start: 0, end: 3 }),
+        frames: this.anims.generateFrameNumbers(PERSONAJE, { start: 0, end: 3 }),
         frameRate: 6,
         repeat: -1,
       });
