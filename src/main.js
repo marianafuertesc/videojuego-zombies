@@ -18,8 +18,7 @@ const P = (v) => v * ESC;
 
 // Los personajes (y los zombis) se dibujan 25 % más grandes para que queden
 // proporcionales al edificio. La caja de choque crece con ellos.
-// (Los dibujos de Camilo y Mariana miden 63 px de alto: 0.67 los deja en ~43 px.)
-const TAMANO_PERSONAJE = 0.67;
+const TAMANO_PERSONAJE = 1.5;
 // El zombi se dibuja a 77 px de alto con el cono: este factor lo deja en ~49 px.
 const ESCALA_ZOMBI = 0.64;
 // Marlon es un jefe: se dibuja grande (unos 76 px de alto, casi el doble que los jugadores).
@@ -80,13 +79,17 @@ class EscenaPrueba extends Phaser.Scene {
       frameWidth: 48,
       frameHeight: 96,
     });
-    // Camilo y Mariana: una "hoja de sprites" con 7 cuadros de 56x76 en fila.
-    //   0 = quieto (de frente) · 1 a 4 = caminar · 5 = daño · 6 = corazón (feliz)
-    // Los dibujos miran a la DERECHA.
+    // Una "hoja de sprites": una sola imagen con 4 cuadros de 32x32 en fila.
     for (const nombre of ['camilo', 'mariana']) {
-      this.load.spritesheet(nombre, `assets/personajes/${nombre}.png`, {
-        frameWidth: 56,
-        frameHeight: 76,
+      this.load.spritesheet(nombre, `assets/personajes/${nombre}_caminar.png`, {
+        frameWidth: 32,
+        frameHeight: 32,
+      });
+      // Pose de ESPALDA (cuadro 1): solo se usa en las escaleras verticales.
+      // (El cuadro 0, de frente, ya no se usa: siempre están de lado.)
+      this.load.spritesheet(`${nombre}_poses`, `assets/personajes/${nombre}_poses.png`, {
+        frameWidth: 32,
+        frameHeight: 32,
       });
     }
   }
@@ -188,21 +191,20 @@ class EscenaPrueba extends Phaser.Scene {
   // si lo acaban de golpear...) y sus propias teclas.
   // ---------------------------------------------------------------------------
   crearJugador(nombre, x, teclas) {
-    // Dibujo de 56x76, pero la "caja de choque" (hitbox) es más pequeña y ajustada
-    // al cuerpo: 26 de ancho x 63 de alto, centrada y con los pies en la fila 71.
-    this.textures.get(nombre).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    // Dibujo de 32x32, pero la "caja de choque" (hitbox) es más pequeña y ajustada
+    // al cuerpo: 12 de ancho x 29 de alto, centrada en el dibujo.
     const sprite = this.physics.add.sprite(x, P(590) - 30, nombre, 0);
     sprite.setScale(TAMANO_PERSONAJE);
-    sprite.body.setSize(26, 63).setOffset(15, 8);
+    sprite.body.setSize(12, 29).setOffset(10, 2);
     sprite.setCollideWorldBounds(true);
 
-    // Animación de caminar: los cuadros 1 a 4 en bucle (8 cuadros por segundo).
+    // Animación de caminar: los 4 cuadros en bucle (6 cuadros por segundo).
     const animacion = `caminar-${nombre}`;
     if (!this.anims.exists(animacion)) {
       this.anims.create({
         key: animacion,
-        frames: this.anims.generateFrameNumbers(nombre, { start: 1, end: 4 }),
-        frameRate: 8,
+        frames: this.anims.generateFrameNumbers(nombre, { start: 0, end: 3 }),
+        frameRate: 6,
         repeat: -1,
       });
     }
@@ -212,9 +214,10 @@ class EscenaPrueba extends Phaser.Scene {
       sprite,
       teclas,
       animacion,
-      mirando: true,         // true = mira a la derecha (así están dibujados)
-      // Cuántos píxeles se balancea de lado a lado al trepar una escalera VERTICAL.
-      balanceo: 1,
+      mirando: false,        // true = mira a la derecha (los dibujos miran a la izquierda)
+      // Cuántos píxeles se balancea de lado a lado al trepar. Mariana ya se nota por
+      // su pelo asimétrico; Camilo es casi simétrico, así que lo movemos 1 píxel.
+      balanceo: nombre === 'camilo' ? 1 : 0,
       escalando: false,      // true = está agarrado de una escalera
       escaleraActual: null,
       rampa: null,           // la escalera diagonal que está usando (o null)
@@ -452,9 +455,6 @@ class EscenaPrueba extends Phaser.Scene {
     jugador.rampa = null;
     sprite.body.allowGravity = true;
     sprite.setVelocity(direccion * 150, -200);
-    // Cuadro de DAÑO (el 5): se queda así mientras dura el empujón.
-    sprite.anims.stop();
-    sprite.setFrame(5);
     jugador.golpeado = true;
     this.time.delayedCall(250, () => (jugador.golpeado = false));
 
@@ -527,7 +527,7 @@ class EscenaPrueba extends Phaser.Scene {
       z.setFlipX(z.dir > 0); // el dibujo mira a la izquierda: se voltea al ir a la derecha
     });
 
-    if (this.muerto || this.salio) return;
+    if (this.muerto) return;
     for (const j of this.jugadores) this.moverJugador(j);
 
     // Salida: con la reja abierta, los DOS deben estar en el pasillo de la planta baja.
@@ -540,17 +540,10 @@ class EscenaPrueba extends Phaser.Scene {
       );
       if (adentro) {
         this.salio = true;
-        // Se miran con el CORAZÓN (cuadro 6) y desaparecen por el pasillo (más adelante
-        // aparecen en el Nivel 2). Ese dibujo mira a la izquierda: el que está más a la
-        // izquierda se voltea para mirar al otro.
-        const [a, b] = this.jugadores;
-        const izquierdo = a.sprite.x <= b.sprite.x ? a : b;
+        // Los personajes desaparecen por el pasillo (más adelante aparecen en el Nivel 2).
         for (const j of this.jugadores) {
           j.sprite.setVelocity(0, 0);
-          j.sprite.anims.stop();
-          j.sprite.setFrame(6);
-          j.sprite.setFlipX(j === izquierdo);
-          this.tweens.add({ targets: j.sprite, alpha: 0, delay: 1500, duration: 900 });
+          this.tweens.add({ targets: j.sprite, alpha: 0, duration: 900 });
         }
         this.mostrarMensaje('¡Salieron del edificio!\n(El Nivel 2 viene pronto)', '#66ff88');
       }
@@ -650,15 +643,15 @@ class EscenaPrueba extends Phaser.Scene {
       return true;
     }
 
-    // Dibujo: caminando mientras se mueve; quieto, de frente.
+    // Dibujo: caminando mientras se mueve; quieto, SIEMPRE DE LADO (cuadro 0 de caminar).
     if (dir !== 0) {
       j.mirando = dir > 0;
       sprite.anims.play(j.animacion, true);
     } else {
       sprite.anims.stop();
-      sprite.setFrame(0);
+      sprite.setTexture(j.nombre, 0);
     }
-    sprite.setFlipX(!j.mirando); // los dibujos miran a la derecha
+    sprite.setFlipX(j.mirando);
     return true;
   }
 
@@ -727,10 +720,11 @@ class EscenaPrueba extends Phaser.Scene {
       sprite.setX(j.escaleraActual.x + balanceo);
       sprite.setVelocityX(0);
       sprite.setVelocityY(arriba ? -90 : abajo ? 90 : 0);
-      // En la escalera vertical usa el cuadro de frente (todavía no hay dibujo de
-      // espalda) y se balancea de lado a lado mientras sube o baja.
+      // En la escalera se ve de ESPALDA. Al subir o bajar alterna el lado (flipX)
+      // cada 180 ms, como si moviera brazos y piernas; si se detiene, queda quieto.
       sprite.anims.stop();
-      sprite.setFrame(0);
+      sprite.setTexture(`${j.nombre}_poses`, 1);
+      sprite.setFlipX(trepando ? fase : false);
       if (saltar) {
         // Salto para soltarse de la escalera (hacia el lado que estés pulsando).
         j.escalando = false;
@@ -738,14 +732,14 @@ class EscenaPrueba extends Phaser.Scene {
         sprite.setVelocity(izquierda ? -90 : derecha ? 90 : 0, -260);
         if (izquierda) j.mirando = false;
         if (derecha) j.mirando = true;
+        sprite.setFlipX(j.mirando);
       }
-      sprite.setFlipX(!j.mirando);
       return;
     }
 
     cuerpo.allowGravity = true;
 
-    // Los dibujos miran a la DERECHA, así que los volteamos al ir a la izquierda.
+    // Los dibujos miran a la IZQUIERDA, así que los volteamos al ir a la derecha.
     if (izquierda) {
       sprite.setVelocityX(-120);
       j.mirando = false;
@@ -756,17 +750,17 @@ class EscenaPrueba extends Phaser.Scene {
       sprite.setVelocityX(0);
     }
 
-    // Animación: en el aire = zancada fija (cuadro 1); caminando = animación; quieto = cuadro 0.
+    // Animación: en el aire = pose fija; caminando = animación; quieto = DE LADO (cuadro 0).
     if (!cuerpo.blocked.down) {
       sprite.anims.stop();
-      sprite.setFrame(1);
+      sprite.setTexture(j.nombre, 1);
     } else if (izquierda || derecha) {
       sprite.anims.play(j.animacion, true);
     } else {
       sprite.anims.stop();
-      sprite.setFrame(0);
+      sprite.setTexture(j.nombre, 0);
     }
-    sprite.setFlipX(!j.mirando);
+    sprite.setFlipX(j.mirando);
 
     // Saltar: su tecla de salto (o ↑/W cuando no hay escalera cerca).
     if (!arriba) j.sinSaltarArriba = false;

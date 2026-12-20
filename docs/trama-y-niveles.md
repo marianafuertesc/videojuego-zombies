@@ -134,8 +134,7 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - 💡 Ya está en el tercer piso, cerca de la puerta B-301. Por ahora solo patrulla y hace daño al tocarlo; no se le puede vencer hasta tener el combate.
 - ❓ Pendiente: cuántos golpes aguanta, sus ataques (el 4.º cuadro lo muestra apuntando con la regla), qué dice.
 
-### Camilo y Mariana, versión 2 (dibujos nuevos)
+### Personajes jugables (decidido)
 
-- ✅ 7 cuadros cada uno: quieto (de frente), 4 de caminar, daño y corazón (feliz). Original en `arte/camilo_mariana_v2_original.png`; los dibujos anteriores quedaron en `arte/antiguos/`.
-- ✅ El cuadro de **daño** sale al recibir un golpe; el del **corazón** al salir del edificio juntos.
-- ❓ Falta un dibujo de **espalda** (para escaleras verticales de otros niveles), uno de **saltar** y los de **atacar**.
+- ✅ Se quedan los dibujos **anteriores** de Camilo y Mariana (caminar de lado). Quietos **siempre de lado**; la pose de frente ya no se usa. La de espalda solo sirve en escaleras verticales.
+- 📁 Los dibujos "versión 2" (7 cuadros con daño y corazón) quedaron guardados en `arte/personajes_v2/` por si se quieren usar más adelante.
