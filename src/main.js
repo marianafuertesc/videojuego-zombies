@@ -18,11 +18,11 @@ const P = (v) => v * ESC;
 
 // Los personajes (y los zombis) se dibujan 25 % más grandes para que queden
 // proporcionales al edificio. La caja de choque crece con ellos.
-const TAMANO_PERSONAJE = 1.25;
-// El zombi se dibuja a 77 px de alto con el cono: este factor lo deja en ~41 px.
-const ESCALA_ZOMBI = 0.53;
-// Marlon es un jefe: se dibuja grande (unos 63 px de alto, casi el doble que los jugadores).
-const ESCALA_MARLON = 1.0;
+const TAMANO_PERSONAJE = 1.5;
+// El zombi se dibuja a 77 px de alto con el cono: este factor lo deja en ~49 px.
+const ESCALA_ZOMBI = 0.64;
+// Marlon es un jefe: se dibuja grande (unos 76 px de alto, casi el doble que los jugadores).
+const ESCALA_MARLON = 1.2;
 
 // Paredes invisibles para que nadie se caiga por el borde derecho de cada piso:
 // [x, desde y, hasta y] medidos sobre la imagen.
