@@ -62,7 +62,7 @@ const PAREDES = [
   // hacia afuera y caer, pero sí se puede SALTAR por encima para llegar al balcón de la maleta.
   [1590, DESCANSO - 52, DESCANSO, 'izq'],
   // Balcón izquierdo del 3.er piso (el de la maleta), en su borde derecho: también baranda baja.
-  [1500, TERCERO_IZQ - 52, TERCERO_IZQ],
+  [1560, TERCERO_IZQ - 52, TERCERO_IZQ],
 ];
 
 // La reja del pasillo de salida, en la planta baja (A-114). Medidas sobre la imagen.
@@ -76,7 +76,7 @@ const PISOS = [
   [0, 4130, SEGUNDO],           // segundo piso
   [1590, 1905, DESCANSO],       // descansillo de la escalera
   [2350, 3960, TERCERO_DER],    // tercer piso, lado derecho (B-301)
-  [0, 1500, TERCERO_IZQ],       // tercer piso, balcón izquierdo (el de la maleta)
+  [0, 1560, TERCERO_IZQ],       // tercer piso, balcón izquierdo (el de la maleta)
   [3560, 3665, BASE_ESC_BAJA],  // arriba de las escaleras del fondo (detrás del pilar)
 ];
 
@@ -84,7 +84,7 @@ const PISOS = [
 const RAMPAS = [
   { x0: 3990, y0: PLANTA_BAJA, x1: 3650, y1: BASE_ESC_BAJA }, // planta baja -> pilar del fondo
   { x0: 2210, y0: SEGUNDO, x1: 1850, y1: DESCANSO },          // segundo piso -> descansillo
-  { x0: 1905, y0: DESCANSO + 2, x1: 2350, y1: TERCERO_DER },  // descansillo -> tercer piso
+  { x0: 1862, y0: DESCANSO + 1, x1: 2350, y1: TERCERO_DER },  // descansillo -> tercer piso
 ];
 
 // Las escaleras del fondo de la planta baja se pierden detrás de un pilar: arriba se cruza
