@@ -138,3 +138,10 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 
 - ✅ Se quedan los dibujos **anteriores** de Camilo y Mariana (caminar de lado). Quietos **siempre de lado**; la pose de frente ya no se usa. La de espalda solo sirve en escaleras verticales.
 - 📁 Los dibujos "versión 2" (7 cuadros con daño y corazón) quedaron guardados en `arte/personajes_v2/` por si se quieren usar más adelante.
+
+### Marlon, versión 2 (de lado, decidido)
+
+- ✅ Reemplaza al Marlon anterior. 7 cuadros: quieto con la regla, 4 de caminar, **ataque con la regla** y **golpe** (con sangre). Original en `arte/marlon_v2_original.png`; el anterior quedó en `arte/antiguos/marlon_v1.png`.
+- ✅ Se dibuja en píxeles exactos (cada píxel de tu dibujo es un píxel del juego) y se amplía x2, así que es más grande que Camilo y Mariana.
+- ✅ Cuando Marlon golpea a alguien muestra el cuadro de ataque medio segundo.
+- ❓ Sigue pendiente: cuántos golpes aguanta, qué ataques tiene y qué dice.
