@@ -138,6 +138,10 @@ class EscenaPrueba extends Phaser.Scene {
       sprite,
       teclas,
       animacion,
+      mirando: false,        // true = mira a la derecha (los dibujos miran a la izquierda)
+      // Cuántos píxeles se balancea de lado a lado al trepar. Mariana ya se nota por
+      // su pelo asimétrico; Camilo es casi simétrico, así que lo movemos 1 píxel.
+      balanceo: nombre === 'camilo' ? 1 : 0,
       escalando: false,      // true = está agarrado de una escalera
       escaleraActual: null,
       golpeado: false,       // true = sin control por un momento (empujón)
@@ -381,7 +385,7 @@ class EscenaPrueba extends Phaser.Scene {
         j.escalando = false;
         cuerpo.allowGravity = true;
         // (los dibujos miran a la izquierda; flipX = true significa que miran a la derecha)
-        sprite.setVelocity(sprite.flipX ? 70 : -70, -120);
+        sprite.setVelocity(j.mirando ? 70 : -70, -120);
         j.golpeado = true; // "sin control" por un momento
         this.time.delayedCall(350, () => (j.golpeado = false));
         return;
@@ -403,21 +407,26 @@ class EscenaPrueba extends Phaser.Scene {
       // En la escalera hay UNA sola posición: el centro de la escalera.
       // No hay gravedad ni movimiento lateral: solo sube o baja a velocidad constante.
       cuerpo.allowGravity = false;
-      sprite.setX(j.escaleraActual.x);
+      // Fase del balanceo: cambia de lado cada 180 ms (solo mientras sube o baja).
+      const trepando = arriba || abajo;
+      const fase = Math.floor(this.time.now / 180) % 2 === 0;
+      const balanceo = trepando ? (fase ? -j.balanceo : j.balanceo) : 0;
+      sprite.setX(j.escaleraActual.x + balanceo);
       sprite.setVelocityX(0);
       sprite.setVelocityY(arriba ? -90 : abajo ? 90 : 0);
       // En la escalera se ve de ESPALDA. Al subir o bajar alterna el lado (flipX)
       // cada 180 ms, como si moviera brazos y piernas; si se detiene, queda quieto.
       sprite.anims.stop();
       sprite.setTexture(`${j.nombre}_poses`, 1);
-      sprite.setFlipX(arriba || abajo ? Math.floor(this.time.now / 180) % 2 === 0 : false);
+      sprite.setFlipX(trepando ? fase : false);
       if (saltar) {
         // Salto para soltarse de la escalera (hacia el lado que estés pulsando).
         j.escalando = false;
         cuerpo.allowGravity = true;
         sprite.setVelocity(izquierda ? -90 : derecha ? 90 : 0, -260);
-        if (izquierda) sprite.setFlipX(false);
-        if (derecha) sprite.setFlipX(true);
+        if (izquierda) j.mirando = false;
+        if (derecha) j.mirando = true;
+        sprite.setFlipX(j.mirando);
       }
       return;
     }
@@ -427,10 +436,10 @@ class EscenaPrueba extends Phaser.Scene {
     // Los dibujos miran a la IZQUIERDA, así que los volteamos al ir a la derecha.
     if (izquierda) {
       sprite.setVelocityX(-120);
-      sprite.setFlipX(false);
+      j.mirando = false;
     } else if (derecha) {
       sprite.setVelocityX(120);
-      sprite.setFlipX(true);
+      j.mirando = true;
     } else {
       sprite.setVelocityX(0);
     }
@@ -439,11 +448,16 @@ class EscenaPrueba extends Phaser.Scene {
     if (!cuerpo.blocked.down) {
       sprite.anims.stop();
       sprite.setTexture(j.nombre, 1);
+      sprite.setFlipX(j.mirando);
     } else if (izquierda || derecha) {
       sprite.anims.play(j.animacion, true);
+      sprite.setFlipX(j.mirando);
     } else {
+      // Quieto, de frente: cada 700 ms se voltea la imagen, y así las sombras del
+      // pelo "brillan" un poquito de lado a lado (igual que al trepar).
       sprite.anims.stop();
       sprite.setTexture(`${j.nombre}_poses`, 0);
+      sprite.setFlipX(Math.floor(this.time.now / 700) % 2 === 0);
     }
 
     // Saltar: su tecla de salto (o ↑/W cuando no hay escalera cerca).
