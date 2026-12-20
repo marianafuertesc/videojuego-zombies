@@ -205,3 +205,4 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - Diálogos escritos por mí como borrador: Mariana puede cambiarlos (constantes `DIALOGO_MENSAJE` y `DIALOGO_SOTO` en `src/main.js`).
 - Pendiente: la pistola con munición, pistas cortas (burbujas) sin pausa, Soto herido cuando llegan, Marlon (cómo habla), la tarjeta.
 - Actualización: el mensaje inicial de Soto ahora se ve como un **celular** en medio de la pantalla (chat con globos que aparecen uno por uno con Enter). La charla con Soto en el balcón sigue con la caja de texto de abajo.
+- Actualización 2: el celular ahora usa TU dibujo del Nokia rosa (`arte/telefono_nokia_original.png`, recortado en `public/assets/ui/telefono.png`). La pantallita muestra la hora, señal, "De: Soto", el contador 1/3 y cada mensaje se escribe letra por letra. El primer mensaje es "¡Holaaaaaa!".

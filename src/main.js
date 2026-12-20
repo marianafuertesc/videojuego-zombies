@@ -82,6 +82,7 @@ const SOTO = { x: 620, y: TERCERO_IZQ };
 
 // Mensaje de texto al empezar el nivel (escena importante: el juego se pausa).
 const DIALOGO_MENSAJE = [
+  ['Soto', '¡Holaaaaaa!'],
   ['Soto', '¡Camilo, Mariana! Estoy en el tercer piso, en el balcón del lado izquierdo.'],
   ['Soto', 'Conseguí una maleta con armas. ¡Suban ya, hay zombis por todo el edificio!'],
 ];
@@ -128,6 +129,7 @@ class EscenaPrueba extends Phaser.Scene {
   preload() {
     this.load.image('mapa1', 'assets/niveles/mapa1.png');
     this.load.image('reja', 'assets/niveles/reja1.png');
+    this.load.image('telefono', 'assets/ui/telefono.png'); // el celular del mensaje de Soto
     // El zombi, de LADO y en píxeles exactos: 7 cuadros de 34x38.
     //   0 = quieto · 1 a 4 = caminar · 5 = ataque (brazos extendidos) · 6 = golpe. Mira a la IZQUIERDA.
     this.load.spritesheet('zombi', 'assets/personajes/zombi.png', {
@@ -352,71 +354,70 @@ class EscenaPrueba extends Phaser.Scene {
     this.mostrarLineaDialogo();
   }
 
-  // El mensaje de texto se ve en un CELULAR en medio de la pantalla: cada Enter muestra el
-  // siguiente mensaje de Soto (como un chat) y el último Enter lo guarda.
+  // El mensaje de texto se ve en un CELULAR (estilo Nokia, con tu dibujo) en medio de la
+  // pantalla: cada Enter muestra el siguiente mensaje de Soto y el último Enter lo guarda.
   crearCelular() {
-    const w = 130;
-    const h = 209;
-    const x = Math.round((ANCHO - w) / 2);
-    const y = 8;
+    const ancho = 142;
+    const x = Math.round((ANCHO - ancho) / 2);
+    const y = 4;
     const caja = this.add.container(0, 0).setScrollFactor(0).setDepth(20);
-    const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.5).fillRect(0, 0, ANCHO, ALTO); // oscurece el juego
-    g.fillStyle(0x0b0b0f, 1).fillRoundedRect(x, y, w, h, 12); // el celular
-    g.lineStyle(1, 0x555566, 1).strokeRoundedRect(x, y, w, h, 12);
-    g.fillStyle(0xe6ebef, 1).fillRoundedRect(x + 5, y + 14, w - 10, h - 24, 5); // la pantalla
-    g.fillStyle(0x128c7e, 1).fillRect(x + 5, y + 14, w - 10, 24); // barra del contacto
-    g.fillStyle(0x222233, 1).fillRoundedRect(x + w / 2 - 14, y + 4, 28, 4, 2); // cámara
-    g.fillStyle(0xf4f4f4, 1).fillRoundedRect(x + 12, y + h - 9, w - 24, 2, 1); // barra inferior
-    const hora = this.add.text(x + 10, y + 3, '7:42', { fontFamily: 'monospace', fontSize: '6px', color: '#cccccc' });
-    const carita = this.add.image(x + 19, y + 17, 'soto', 0).setOrigin(0.5, 0).setScale(0.9).setCrop(0, 0, 24, 22);
-    const nombre = this.add.text(x + 32, y + 18, 'Soto', { fontFamily: 'monospace', fontSize: '9px', color: '#ffffff' });
-    const estado = this.add.text(x + 32, y + 29, 'en línea', { fontFamily: 'monospace', fontSize: '6px', color: '#c8f0e8' });
-    this.dialogoPista = this.add
-      .text(x + w / 2, y + h - 20, '▼ Enter', { fontFamily: 'monospace', fontSize: '7px', color: '#667788' })
-      .setOrigin(0.5, 0);
-    caja.add([g, hora, carita, nombre, estado, this.dialogoPista]);
+    const fondo = this.add.graphics().fillStyle(0x000000, 0.6).fillRect(0, 0, ANCHO, ALTO);
+    const tel = this.add.image(x, y, 'telefono').setOrigin(0);
+    // La pantalla del dibujo trae un texto en inglés: la tapamos con el color de su pantalla.
+    const px = x + 29;
+    const py = y + 54;
+    const pw = 96;
+    const ph = 87;
+    const lcd = this.add.graphics().fillStyle(0xbab6a3, 1).fillRect(px, py, pw, ph);
+    const oscuro = '#1b1b14';
+    const mini = { fontFamily: 'monospace', fontSize: '6px', color: oscuro };
+    const hora = this.add.text(px + 3, py + 2, '7:42', mini);
+    // Rayitas de señal y batería, dibujadas con rectángulos (pixel art).
+    const iconos = this.add.graphics().fillStyle(0x1b1b14, 1);
+    [3, 5, 7].forEach((alto, k) => iconos.fillRect(px + pw - 28 + k * 3, py + 9 - alto, 2, alto));
+    iconos.lineStyle(1, 0x1b1b14, 1).strokeRect(px + pw - 17, py + 3, 12, 6).fillRect(px + pw - 5, py + 5, 1, 2);
+    iconos.fillRect(px + pw - 15, py + 5, 8, 2);
+    const de = this.add.text(px + 3, py + 13, 'De: Soto', { ...mini, fontStyle: 'bold' });
+    const linea = this.add.graphics().fillStyle(0x1b1b14, 1).fillRect(px + 3, py + 22, pw - 6, 1);
+    const texto = this.add.text(px + 3, py + 26, '', {
+      fontFamily: 'monospace',
+      fontSize: '7px',
+      color: oscuro,
+      wordWrap: { width: pw - 6 },
+      lineSpacing: 1,
+    });
+    const izq = this.add.text(px + 3, py + ph - 9, 'Opciones', mini);
+    const der = this.add.text(px + pw - 3, py + ph - 9, 'Siguiente', mini).setOrigin(1, 0);
+    const cuenta = this.add.text(px + pw - 3, py + 13, '', mini).setOrigin(1, 0);
+    caja.add([fondo, tel, lcd, hora, iconos, de, linea, texto, izq, der, cuenta]);
     this.dialogoCaja = caja;
     this.dialogoEsMensaje = true;
-    this.celular = { x, y, w, h, siguienteY: y + 44 };
+    this.celular = { texto, der, cuenta };
     caja.y = 30;
     caja.alpha = 0;
     this.tweens.add({ targets: caja, y: 0, alpha: 1, duration: 300, ease: 'Sine.easeOut' });
   }
 
-  // Un globo de chat de Soto (aparece con un fundido después de un instante, "escribiendo").
-  agregarBurbuja(texto) {
+  // Muestra un mensaje en la pantallita (reemplaza al anterior, como un SMS de Nokia).
+  mostrarSms(texto) {
     const c = this.celular;
-    const t = this.add.text(c.x + 14, c.siguienteY + 4, texto, {
-      fontFamily: 'monospace',
-      fontSize: '7px',
-      color: '#1b1b1b',
-      wordWrap: { width: c.w - 34 },
-      lineSpacing: 2,
+    c.texto.setText('');
+    c.cuenta.setText(`${this.dialogoPos + 1}/${this.dialogoLineas.length}`);
+    c.der.setText(this.dialogoPos === this.dialogoLineas.length - 1 ? 'Salir' : 'Siguiente');
+    // "Escribiendo": el texto aparece letra por letra.
+    let n = 0;
+    if (this.smsTimer) this.smsTimer.remove();
+    this.smsTimer = this.time.addEvent({
+      delay: 28,
+      repeat: texto.length - 1,
+      callback: () => c.texto.setText(texto.slice(0, ++n)),
     });
-    const alto = Math.ceil(t.height) + 8;
-    const g = this.add.graphics();
-    g.fillStyle(0xffffff, 1).fillRoundedRect(c.x + 10, c.siguienteY, c.w - 26, alto, 4);
-    g.fillStyle(0xffffff, 1).fillTriangle(c.x + 10, c.siguienteY + 2, c.x + 6, c.siguienteY + 2, c.x + 10, c.siguienteY + 7);
-    const hora = this.add
-      .text(c.x + c.w - 18, c.siguienteY + alto - 7, '7:4' + (2 + this.dialogoPos), {
-        fontFamily: 'monospace',
-        fontSize: '5px',
-        color: '#8899aa',
-      })
-      .setOrigin(1, 0);
-    c.siguienteY += alto + 6;
-    for (const o of [g, t, hora]) {
-      o.setScrollFactor(0).setAlpha(0);
-      this.dialogoCaja.add(o);
-      this.tweens.add({ targets: o, alpha: 1, duration: 250, delay: 350 });
-    }
-    this.dialogoDesde = this.time.now + 350; // mientras "escribe", Enter no avanza
+    this.dialogoDesde = this.time.now + 350;
   }
 
   mostrarLineaDialogo() {
     if (this.dialogoEsMensaje) {
-      this.agregarBurbuja(this.dialogoLineas[this.dialogoPos][1]);
+      this.mostrarSms(this.dialogoLineas[this.dialogoPos][1]);
       return;
     }
     const [quien, texto] = this.dialogoLineas[this.dialogoPos];
