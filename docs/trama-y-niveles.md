@@ -118,3 +118,10 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - ✅ **La maleta** (balcón izquierdo, tercer piso) se alcanza **saltando desde el descanso de las escaleras** hacia la izquierda.
 - 💡 Provisional: tocar la puerta B-301 abre la reja. Después será al vencer a Marlon / arreglar el mecanismo de la sala.
 - Archivos de arte: `arte/nivel1_con_reja_original.png` (tu imagen con reja), `public/assets/niveles/nivel1.png` (fondo sin reja) y `reja.png` (la reja sola).
+
+### Ajustes del Nivel 1 (decididos)
+
+- ✅ **La reja** no es una pared: lo cerrado está "hacia el fondo". Se puede caminar por delante siempre. Al abrirse y entrar los dos al pasillo, los personajes **desaparecen** ahí y aparecen en el siguiente nivel.
+- ✅ **Descansillo** de las escaleras (2.º → 3.º piso): barandilla baja en su borde izquierdo. No se cae caminando, pero se puede **saltar** para llegar a la maleta.
+- ✅ **Zombi** (el único por ahora): el del cono de tráfico. 4 cuadros de caminar, 1 de golpe y 1 de aturdido. Original en `arte/zombi_original.png`.
+- ✅ Vista un 20 % más cerca (pantalla de 400x225 en vez de 480x270).

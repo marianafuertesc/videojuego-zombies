@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 
 // Lo que se ve en pantalla: 480x270 = 30x17 bloques de 16 px.
-const ANCHO = 480;
-const ALTO = 270;
+// (Antes 480x270. Con 400x225 todo se ve 20 % más grande, o sea "más zoom".)
+const ANCHO = 400;
+const ALTO = 225;
 const BLOQUE = 16;
 
 // El Nivel 1 es TU imagen del edificio (1493 x 640 px). La reducimos al 60 % para que
@@ -18,16 +19,18 @@ const P = (v) => v * ESC;
 // Los personajes (y los zombis) se dibujan 25 % más grandes para que queden
 // proporcionales al edificio. La caja de choque crece con ellos.
 const TAMANO_PERSONAJE = 1.25;
+// El zombi se dibuja a 77 px de alto con el cono: este factor lo deja en ~41 px.
+const ESCALA_ZOMBI = 0.53;
 
 // Paredes invisibles para que nadie se caiga por el borde derecho de cada piso:
 // [x, desde y, hasta y] medidos sobre la imagen.
 const PAREDES = [
   [1465, 250, 416],  // segundo piso
   [1470, 30, 190],   // tercer piso
-  // Segundo piso, a la derecha de las escaleras: no se puede pasar. Mide 140 px de
-  // alto (más de lo que alcanza un salto) pero NO llega hasta arriba, para no estorbar
-  // la escalera que sube al tercer piso.
-  [806, 276, 416],
+  // Descansillo de las escaleras (entre el 2.º y el 3.º piso): una barandilla BAJA en su
+  // borde izquierdo. No deja caminar hacia afuera y caer, pero sí se puede SALTAR por
+  // encima para llegar al balcón de la maleta. (4.º dato 'izq': la pared queda hacia la izquierda.)
+  [556, 268, 310, 'izq'],
 ];
 
 // La reja (persiana) del pasillo de salida, en la planta baja. Medidas sobre la imagen.
@@ -60,6 +63,11 @@ class EscenaPrueba extends Phaser.Scene {
   preload() {
     this.load.image('nivel1', 'assets/niveles/nivel1.png');
     this.load.image('reja', 'assets/niveles/reja.png');
+    // El zombi: 6 cuadros de 48x96 (0-3 caminar, 4 golpe, 5 aturdido). Mira a la IZQUIERDA.
+    this.load.spritesheet('zombi', 'assets/personajes/zombi.png', {
+      frameWidth: 48,
+      frameHeight: 96,
+    });
     // Una "hoja de sprites": una sola imagen con 4 cuadros de 32x32 en fila.
     for (const nombre of ['camilo', 'mariana']) {
       this.load.spritesheet(nombre, `assets/personajes/${nombre}_caminar.png`, {
@@ -88,6 +96,13 @@ class EscenaPrueba extends Phaser.Scene {
     // --- El edificio de fondo (tu imagen). No es pixel art puro, así que le pedimos
     // suavizado en vez del modo "pixelado" del resto del juego.
     this.textures.get('nivel1').setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.textures.get('zombi').setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.anims.create({
+      key: 'zombi-caminar',
+      frames: this.anims.generateFrameNumbers('zombi', { start: 0, end: 3 }),
+      frameRate: 6,
+      repeat: -1,
+    });
     this.add.image(0, 0, 'nivel1').setOrigin(0).setScale(ESC);
 
     // --- El mundo y la cámara --------------------------------------------------
@@ -198,7 +213,6 @@ class EscenaPrueba extends Phaser.Scene {
     // Los pisos lo detienen, EXCEPTO mientras sube por una escalera diagonal
     // (así puede atravesar el piso de arriba por donde pasa la escalera).
     this.physics.add.collider(sprite, this.plataformas, null, () => !jugador.rampa);
-    this.physics.add.collider(sprite, this.rejaMuro);
 
     this.physics.add.overlap(sprite, this.zombies, (s, zombie) =>
       this.tocarZombie(jugador, zombie)
@@ -216,11 +230,6 @@ class EscenaPrueba extends Phaser.Scene {
     g.fillStyle(0x5c5c7a).fillRect(0, 0, BLOQUE, BLOQUE);
     g.lineStyle(1, 0x3a3a52).strokeRect(0, 0, BLOQUE, BLOQUE);
     g.generateTexture('bloque', BLOQUE, BLOQUE);
-
-    g.clear();
-    g.fillStyle(0x8a6f9e).fillRect(0, 0, 16, 32);
-    g.fillStyle(0xff2222).fillRect(10, 6, 3, 3);
-    g.generateTexture('zombie', 16, 32);
 
     // Escalera: dos barras laterales y un peldaño en el medio.
     g.clear();
@@ -265,17 +274,13 @@ class EscenaPrueba extends Phaser.Scene {
     const mascara = this.make.graphics({ x: 0, y: 0, add: false });
     mascara.fillStyle(0xffffff).fillRect(P(REJA.x), P(REJA.y), P(REJA.ancho), P(REJA.alto) + 2);
     this.reja.setMask(mascara.createGeometryMask());
-    // Mientras está cerrada, una pared invisible en su borde izquierdo corta el paso.
-    this.rejaMuro = this.physics.add
-      .staticImage(P(REJA.x) + 6, P((455 + 590) / 2), 'bloque')
-      .setDisplaySize(12, P(590 - 455))
-      .setVisible(false)
-      .refreshBody();
+    // (La reja cerrada está "hacia el fondo": se puede caminar por delante de ella.)
 
-    // Paredes invisibles (12 px de grosor) en el borde derecho de los pisos.
-    for (const [x, desde, hasta] of PAREDES) {
+    // Paredes invisibles (12 px de grosor): la pared queda hacia la derecha de x, o
+    // hacia la izquierda si el dato 'izq' está puesto.
+    for (const [x, desde, hasta, lado] of PAREDES) {
       this.plataformas
-        .create(P(x) + 6, P((desde + hasta) / 2), 'bloque')
+        .create(lado === 'izq' ? P(x) - 6 : P(x) + 6, P((desde + hasta) / 2), 'bloque')
         .setDisplaySize(12, P(hasta - desde))
         .setVisible(false)
         .refreshBody();
@@ -301,6 +306,7 @@ class EscenaPrueba extends Phaser.Scene {
       for (const r of this.rampas) g.lineBetween(r.x0, r.y0, r.x1, r.y1);
       g.lineStyle(1, 0x00aaff);
       for (const [x, desde, hasta] of PAREDES) g.lineBetween(P(x), P(desde), P(x), P(hasta));
+      // (las líneas azules son las paredes invisibles)
     }
   }
 
@@ -328,11 +334,17 @@ class EscenaPrueba extends Phaser.Scene {
 
   // Los tres números están medidos sobre la imagen: altura del piso y límites de su ronda.
   crearZombie(piso, desde, hasta) {
-    const z = this.zombies.create(P((desde + hasta) / 2), P(piso) - 26, 'zombie');
-    z.setScale(TAMANO_PERSONAJE);
+    // El dibujo mide 77 px de alto (con el cono); lo reducimos a unos 41 px en el mundo,
+    // un poco más alto que los jugadores (36 px), como en tu dibujo.
+    const z = this.zombies.create(P((desde + hasta) / 2), P(piso) - 50, 'zombi', 0);
+    z.setScale(ESCALA_ZOMBI);
+    // Caja de choque (en px del dibujo): el cuerpo sin los brazos; los pies en la fila 86.
+    z.body.setSize(20, 74).setOffset(14, 12);
     z.minX = P(desde);
     z.maxX = P(hasta);
     z.dir = -1;
+    z.muriendo = false;
+    z.anims.play('zombi-caminar');
     return z;
   }
 
@@ -369,7 +381,6 @@ class EscenaPrueba extends Phaser.Scene {
   abrirReja() {
     if (this.rejaAbierta) return;
     this.rejaAbierta = true;
-    this.rejaMuro.disableBody(true, true);
     this.cameras.main.shake(400, 0.003);
     this.tweens.add({
       targets: this.reja,
@@ -389,9 +400,7 @@ class EscenaPrueba extends Phaser.Scene {
       sprite.body.velocity.y > 0 && sprite.body.bottom - zombie.body.top < 14;
 
     if (leCayoEncima) {
-      zombie.destroy();
-      this.zombiesEliminados++;
-      this.actualizarMarcadores();
+      this.derrotarZombie(zombie);
       sprite.setVelocityY(-220);
       return;
     }
@@ -427,6 +436,27 @@ class EscenaPrueba extends Phaser.Scene {
     });
   }
 
+  // Un zombi derrotado: se queda quieto, muestra el cuadro de GOLPE (con sangre) y luego el
+  // de ATURDIDO, y se desvanece. (Más adelante esto lo harán los puños, espadas y armas.)
+  derrotarZombie(zombie) {
+    if (zombie.muriendo) return;
+    zombie.muriendo = true;
+    zombie.anims.stop();
+    zombie.setVelocity(0, 0);
+    zombie.body.enable = false; // ya no hace daño ni se puede volver a golpear
+    this.zombiesEliminados++;
+    this.actualizarMarcadores();
+    zombie.setFrame(4);
+    this.time.delayedCall(250, () => zombie.active && zombie.setFrame(5));
+    this.tweens.add({
+      targets: zombie,
+      alpha: 0,
+      delay: 600,
+      duration: 500,
+      onComplete: () => zombie.destroy(),
+    });
+  }
+
   morir() {
     this.muerto = true;
     for (const j of this.jugadores) {
@@ -454,10 +484,11 @@ class EscenaPrueba extends Phaser.Scene {
 
     // Los zombies caminan entre sus dos límites.
     this.zombies.getChildren().forEach((z) => {
+      if (z.muriendo) return;
       if (z.x <= z.minX) z.dir = 1;
       else if (z.x >= z.maxX) z.dir = -1;
       z.setVelocityX(z.dir * 40);
-      z.setFlipX(z.dir < 0);
+      z.setFlipX(z.dir > 0); // el dibujo mira a la izquierda: se voltea al ir a la derecha
     });
 
     if (this.muerto) return;
@@ -473,6 +504,11 @@ class EscenaPrueba extends Phaser.Scene {
       );
       if (adentro) {
         this.salio = true;
+        // Los personajes desaparecen por el pasillo (más adelante aparecen en el Nivel 2).
+        for (const j of this.jugadores) {
+          j.sprite.setVelocity(0, 0);
+          this.tweens.add({ targets: j.sprite, alpha: 0, duration: 900 });
+        }
         this.mostrarMensaje('¡Salieron del edificio!\n(El Nivel 2 viene pronto)', '#66ff88');
       }
     }
