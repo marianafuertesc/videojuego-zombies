@@ -110,3 +110,11 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - ✅ Al abrirse la reja, se baja **rápido** por las escaleras hasta la salida y se pasa al Nivel 2.
 - ✅ Los zombis deben morir con **puños, espadas y armas**, no solo saltándoles encima (la pisada se quita después).
 - ❓ Cómo se llega a la maleta (balcón izquierdo), cómo es Marlon y dónde/cómo es la pelea.
+
+### Nivel 1: reja y accesos (decidido)
+
+- ✅ **La reja** (persiana) cierra el pasillo de salida de la planta baja. Al "arreglarla" **sube** enrollándose en su caja. Mientras está baja, corta el paso; al subir, los DOS jugadores deben entrar al pasillo para salir al Nivel 2.
+- ✅ **Segundo piso**: a la derecha de las escaleras hay una pared invisible (no se puede seguir ni saltarla).
+- ✅ **La maleta** (balcón izquierdo, tercer piso) se alcanza **saltando desde el descanso de las escaleras** hacia la izquierda.
+- 💡 Provisional: tocar la puerta B-301 abre la reja. Después será al vencer a Marlon / arreglar el mecanismo de la sala.
+- Archivos de arte: `arte/nivel1_con_reja_original.png` (tu imagen con reja), `public/assets/niveles/nivel1.png` (fondo sin reja) y `reja.png` (la reja sola).

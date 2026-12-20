@@ -24,7 +24,16 @@ const TAMANO_PERSONAJE = 1.25;
 const PAREDES = [
   [1465, 250, 416],  // segundo piso
   [1470, 30, 190],   // tercer piso
+  // Segundo piso, a la derecha de las escaleras: no se puede pasar. Mide 140 px de
+  // alto (más de lo que alcanza un salto) pero NO llega hasta arriba, para no estorbar
+  // la escalera que sube al tercer piso.
+  [806, 276, 416],
 ];
+
+// La reja (persiana) del pasillo de salida, en la planta baja. Medidas sobre la imagen.
+const REJA = { x: 843, y: 466, ancho: 310, alto: 121 };
+// Zona de salida (el pasillo): los DOS jugadores deben estar dentro, con la reja abierta.
+const SALIDA = { desde: 880, hasta: 1120 };
 
 // Pisos por donde se camina (medidos sobre la imagen): [desde x, hasta x, altura y].
 const PISOS = [
@@ -50,6 +59,7 @@ class EscenaPrueba extends Phaser.Scene {
   // preload() carga las imágenes ANTES de que empiece la escena.
   preload() {
     this.load.image('nivel1', 'assets/niveles/nivel1.png');
+    this.load.image('reja', 'assets/niveles/reja.png');
     // Una "hoja de sprites": una sola imagen con 4 cuadros de 32x32 en fila.
     for (const nombre of ['camilo', 'mariana']) {
       this.load.spritesheet(nombre, `assets/personajes/${nombre}_caminar.png`, {
@@ -70,6 +80,8 @@ class EscenaPrueba extends Phaser.Scene {
     this.zombiesEliminados = 0;
     this.muerto = false;
     this.llego = false;
+    this.rejaAbierta = false;
+    this.salio = false;
 
     this.crearTexturas();
 
@@ -91,13 +103,12 @@ class EscenaPrueba extends Phaser.Scene {
     this.zombies = this.physics.add.group();
     // (altura del piso, límite izquierdo, límite derecho): medidas sobre la imagen.
     this.crearZombie(590, 150, 500);   // planta baja, izquierda
-    this.crearZombie(590, 850, 1300);  // planta baja, derecha
+    this.crearZombie(590, 560, 830);   // planta baja, debajo de las escaleras
     this.crearZombie(416, 60, 500);    // segundo piso, izquierda
-    this.crearZombie(416, 850, 1400);  // segundo piso, derecha
     this.crearZombie(190, 850, 1250);  // tercer piso
     this.physics.add.collider(this.zombies, this.plataformas);
 
-    // --- Meta provisional: la puerta B-301 del tercer piso -----------------------------
+    // --- Puerta B-301 del tercer piso (provisional): al tocarla se abre la reja --------
     this.meta = this.physics.add.staticSprite(P(1330), P(190) - 16, 'meta');
 
     // --- Los dos jugadores ------------------------------------------------------------
@@ -187,6 +198,7 @@ class EscenaPrueba extends Phaser.Scene {
     // Los pisos lo detienen, EXCEPTO mientras sube por una escalera diagonal
     // (así puede atravesar el piso de arriba por donde pasa la escalera).
     this.physics.add.collider(sprite, this.plataformas, null, () => !jugador.rampa);
+    this.physics.add.collider(sprite, this.rejaMuro);
 
     this.physics.add.overlap(sprite, this.zombies, (s, zombie) =>
       this.tocarZombie(jugador, zombie)
@@ -246,6 +258,19 @@ class EscenaPrueba extends Phaser.Scene {
         .setVisible(false)
         .refreshBody();
     }
+
+    // La reja: es una imagen aparte que se ve por delante del pasillo. Una "máscara" la
+    // recorta por arriba para que, al subir, parezca que se enrolla dentro de su caja.
+    this.reja = this.add.image(P(REJA.x), P(REJA.y), 'reja').setOrigin(0).setScale(ESC);
+    const mascara = this.make.graphics({ x: 0, y: 0, add: false });
+    mascara.fillStyle(0xffffff).fillRect(P(REJA.x), P(REJA.y), P(REJA.ancho), P(REJA.alto) + 2);
+    this.reja.setMask(mascara.createGeometryMask());
+    // Mientras está cerrada, una pared invisible en su borde izquierdo corta el paso.
+    this.rejaMuro = this.physics.add
+      .staticImage(P(REJA.x) + 6, P((455 + 590) / 2), 'bloque')
+      .setDisplaySize(12, P(590 - 455))
+      .setVisible(false)
+      .refreshBody();
 
     // Paredes invisibles (12 px de grosor) en el borde derecho de los pisos.
     for (const [x, desde, hasta] of PAREDES) {
@@ -316,18 +341,43 @@ class EscenaPrueba extends Phaser.Scene {
     this.textoZombies.setText('Zombies: ' + this.zombiesEliminados);
   }
 
-  llegarALaMeta() {
-    if (this.llego) return;
-    this.llego = true;
-    this.add
-      .text(ANCHO / 2, ALTO / 2 - 20, '¡Llegaste a la cima!', {
+  // Mensaje grande y corto arriba de la pantalla; se desvanece solo.
+  mostrarMensaje(texto, color = '#ffd700') {
+    const t = this.add
+      .text(ANCHO / 2, 50, texto, {
         fontFamily: 'monospace',
-        fontSize: '20px',
-        color: '#ffd700',
+        fontSize: '12px',
+        color,
+        backgroundColor: '#000000aa',
+        padding: { x: 6, y: 4 },
+        align: 'center',
       })
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(10);
+    this.tweens.add({ targets: t, alpha: 0, delay: 3500, duration: 800, onComplete: () => t.destroy() });
+  }
+
+  // Provisional: llegar a la puerta B-301 abre la reja (más adelante será al vencer a Marlon).
+  llegarALaMeta() {
+    if (this.llego) return;
+    this.llego = true;
+    this.abrirReja();
+  }
+
+  // La reja sube enrollándose en su caja y se quita la pared invisible.
+  abrirReja() {
+    if (this.rejaAbierta) return;
+    this.rejaAbierta = true;
+    this.rejaMuro.disableBody(true, true);
+    this.cameras.main.shake(400, 0.003);
+    this.tweens.add({
+      targets: this.reja,
+      y: P(REJA.y) - P(REJA.alto),
+      duration: 2500,
+      ease: 'Sine.easeInOut',
+    });
+    this.mostrarMensaje('¡Se abrió la reja de la planta baja!\n¡Bajen rápido a la salida!');
   }
 
   // Se llama cuando un jugador y un zombie se tocan.
@@ -412,6 +462,20 @@ class EscenaPrueba extends Phaser.Scene {
 
     if (this.muerto) return;
     for (const j of this.jugadores) this.moverJugador(j);
+
+    // Salida: con la reja abierta, los DOS deben estar en el pasillo de la planta baja.
+    if (this.rejaAbierta && !this.salio) {
+      const adentro = this.jugadores.every(
+        (j) =>
+          j.sprite.x > P(SALIDA.desde) &&
+          j.sprite.x < P(SALIDA.hasta) &&
+          j.sprite.body.bottom > P(570)
+      );
+      if (adentro) {
+        this.salio = true;
+        this.mostrarMensaje('¡Salieron del edificio!\n(El Nivel 2 viene pronto)', '#66ff88');
+      }
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -445,7 +509,16 @@ class EscenaPrueba extends Phaser.Scene {
         if (enSuelo && Math.abs(pies - yLinea) <= 6) {
           if (Math.abs(x - r.x0) <= 12 && arriba) entra = true; // extremo de abajo
           if (Math.abs(x - r.x1) <= 12 && abajo) entra = true;  // extremo de arriba
-        } else if (!enSuelo && cuerpo.velocity.y > 30 && pies >= yLinea - 4 && pies <= yLinea + 12) {
+        } else if (
+          !enSuelo &&
+          cuerpo.velocity.y > 30 &&
+          pies >= yLinea - 4 &&
+          pies <= yLinea + 12 &&
+          // Solo si cae en la parte del MEDIO: cerca de los extremos cae sobre el piso
+          // (si no, podría "colarse" por la escalera y atravesar las paredes).
+          x > r.minX + 14 &&
+          x < r.maxX - 14
+        ) {
           entra = true; // cayó encima de la escalera
         }
         if (entra) {
