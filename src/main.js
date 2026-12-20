@@ -21,6 +21,8 @@ const P = (v) => v * ESC;
 const TAMANO_PERSONAJE = 1.25;
 // El zombi se dibuja a 77 px de alto con el cono: este factor lo deja en ~41 px.
 const ESCALA_ZOMBI = 0.53;
+// Marlon es un jefe: se dibuja grande (unos 63 px de alto, casi el doble que los jugadores).
+const ESCALA_MARLON = 1.0;
 
 // Paredes invisibles para que nadie se caiga por el borde derecho de cada piso:
 // [x, desde y, hasta y] medidos sobre la imagen.
@@ -31,6 +33,10 @@ const PAREDES = [
   // borde izquierdo. No deja caminar hacia afuera y caer, pero sí se puede SALTAR por
   // encima para llegar al balcón de la maleta. (4.º dato 'izq': la pared queda hacia la izquierda.)
   [556, 268, 310, 'izq'],
+  // Balcón izquierdo del 3.er piso (el de la maleta), en su borde derecho: también tiene
+  // baranda. OJO: el salto desde el descansillo apenas alcanza este balcón, así que la
+  // baranda tiene que ser MUY baja (14 px) o no se podría llegar saltando.
+  [490, 214, 228],
 ];
 
 // La reja (persiana) del pasillo de salida, en la planta baja. Medidas sobre la imagen.
@@ -68,6 +74,11 @@ class EscenaPrueba extends Phaser.Scene {
       frameWidth: 48,
       frameHeight: 96,
     });
+    // Marlon (jefe #1): mismos 6 cuadros que el zombi (0-3 caminar con la regla, 4 golpe, 5 aturdido).
+    this.load.spritesheet('marlon', 'assets/personajes/marlon.png', {
+      frameWidth: 48,
+      frameHeight: 96,
+    });
     // Una "hoja de sprites": una sola imagen con 4 cuadros de 32x32 en fila.
     for (const nombre of ['camilo', 'mariana']) {
       this.load.spritesheet(nombre, `assets/personajes/${nombre}_caminar.png`, {
@@ -97,6 +108,13 @@ class EscenaPrueba extends Phaser.Scene {
     // suavizado en vez del modo "pixelado" del resto del juego.
     this.textures.get('nivel1').setFilter(Phaser.Textures.FilterMode.LINEAR);
     this.textures.get('zombi').setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.textures.get('marlon').setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.anims.create({
+      key: 'marlon-caminar',
+      frames: this.anims.generateFrameNumbers('marlon', { start: 0, end: 3 }),
+      frameRate: 6,
+      repeat: -1,
+    });
     this.anims.create({
       key: 'zombi-caminar',
       frames: this.anims.generateFrameNumbers('zombi', { start: 0, end: 3 }),
@@ -120,7 +138,7 @@ class EscenaPrueba extends Phaser.Scene {
     this.crearZombie(590, 150, 500);   // planta baja, izquierda
     this.crearZombie(590, 560, 830);   // planta baja, debajo de las escaleras
     this.crearZombie(416, 60, 500);    // segundo piso, izquierda
-    this.crearZombie(190, 850, 1250);  // tercer piso
+    this.crearMarlon(190, 950, 1280);  // tercer piso: Marlon (jefe), cerca de la puerta B-301
     this.physics.add.collider(this.zombies, this.plataformas);
 
     // --- Puerta B-301 del tercer piso (provisional): al tocarla se abre la reja --------
@@ -348,6 +366,22 @@ class EscenaPrueba extends Phaser.Scene {
     return z;
   }
 
+  // Marlon, el jefe del Nivel 1. Es un "zombi" más grande y más lento. Por ahora solo
+  // patrulla y hace daño al tocarlo; todavía no se le puede vencer (falta el combate).
+  crearMarlon(piso, desde, hasta) {
+    const m = this.zombies.create(P((desde + hasta) / 2), P(piso) - 60, 'marlon', 0);
+    m.setScale(ESCALA_MARLON);
+    m.body.setSize(22, 62).setOffset(13, 24); // los pies en la fila 86 del dibujo
+    m.minX = P(desde);
+    m.maxX = P(hasta);
+    m.dir = -1;
+    m.velocidad = 30;
+    m.esJefe = true;
+    m.muriendo = false;
+    m.anims.play('marlon-caminar');
+    return m;
+  }
+
   actualizarMarcadores() {
     this.textoVidas.setText('Vida: ' + '♥'.repeat(this.vidas));
     this.textoZombies.setText('Zombies: ' + this.zombiesEliminados);
@@ -400,7 +434,8 @@ class EscenaPrueba extends Phaser.Scene {
       sprite.body.velocity.y > 0 && sprite.body.bottom - zombie.body.top < 14;
 
     if (leCayoEncima) {
-      this.derrotarZombie(zombie);
+      // Al jefe no se le vence pisándole la cabeza: solo rebotas.
+      if (!zombie.esJefe) this.derrotarZombie(zombie);
       sprite.setVelocityY(-220);
       return;
     }
@@ -487,7 +522,7 @@ class EscenaPrueba extends Phaser.Scene {
       if (z.muriendo) return;
       if (z.x <= z.minX) z.dir = 1;
       else if (z.x >= z.maxX) z.dir = -1;
-      z.setVelocityX(z.dir * 40);
+      z.setVelocityX(z.dir * (z.velocidad || 40));
       z.setFlipX(z.dir > 0); // el dibujo mira a la izquierda: se voltea al ir a la derecha
     });
 

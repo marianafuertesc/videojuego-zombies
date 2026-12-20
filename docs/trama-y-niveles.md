@@ -125,3 +125,11 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - ✅ **Descansillo** de las escaleras (2.º → 3.º piso): barandilla baja en su borde izquierdo. No se cae caminando, pero se puede **saltar** para llegar a la maleta.
 - ✅ **Zombi** (el único por ahora): el del cono de tráfico. 4 cuadros de caminar, 1 de golpe y 1 de aturdido. Original en `arte/zombi_original.png`.
 - ✅ Vista un 20 % más cerca (pantalla de 400x225 en vez de 480x270).
+
+### Villano #1: Marlon (dibujo recibido)
+
+- ✅ Aspecto: profesor zombi con lentes, pelo negro rizado, camisa celeste y pantalón rojo. Lleva una **regla de madera rota**.
+- ✅ Cuadros: 4 de caminar (con la regla), 1 de golpe y 1 de aturdido. Original en `arte/marlon_original.png`.
+- ✅ Es **grande** (casi el doble de alto que los jugadores) y más lento que un zombi.
+- 💡 Ya está en el tercer piso, cerca de la puerta B-301. Por ahora solo patrulla y hace daño al tocarlo; no se le puede vencer hasta tener el combate.
+- ❓ Pendiente: cuántos golpes aguanta, sus ataques (el 4.º cuadro lo muestra apuntando con la regla), qué dice.
