@@ -151,3 +151,9 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - ✅ Reemplaza al zombi anterior. 7 cuadros: quieto, 4 de caminar, **ataque con los brazos extendidos** y **golpe** (con sangre). Original en `arte/zombi_v2_original.png`; el anterior quedó en `arte/antiguos/zombi_v1.png`.
 - ✅ Píxeles exactos, ampliado x1.5 (unos 54 px: apenas más alto que Camilo y Mariana por el cono).
 - ✅ Todos los zombis muestran el cuadro de ataque medio segundo cuando golpean a alguien.
+
+### Más zombis (decidido)
+
+- ✅ Ahora hay **3 tipos de zombi**, todos con los mismos 7 cuadros: el del cono, la chica de pelo castaño y el del balde en la cabeza. Originales en `arte/zombi_chica_original.png` y `arte/zombi_balde_original.png`.
+- ✅ En el Nivel 1: el del cono (planta baja izquierda), la chica (planta baja, bajo las escaleras) y el del balde (segundo piso).
+- 💡 El cuadro 6 de estos dos trae un signo de "mareado" sobre la cabeza; se muestra al golpearlos.

@@ -76,6 +76,10 @@ class EscenaPrueba extends Phaser.Scene {
       frameWidth: 34,
       frameHeight: 38,
     });
+    // Otros dos zombis (la chica de pelo castaño y el del balde): mismos 7 cuadros, de 34x42.
+    for (const v of ['zombi_chica', 'zombi_balde']) {
+      this.load.spritesheet(v, `assets/personajes/${v}.png`, { frameWidth: 34, frameHeight: 42 });
+    }
     // Marlon (jefe #1), de LADO y en píxeles exactos: cuadros de 30x36.
     //   0 = quieto con la regla · 1 a 4 = caminar · 5 = ataque con la regla · 6 = golpe
     // Mira a la IZQUIERDA.
@@ -118,6 +122,14 @@ class EscenaPrueba extends Phaser.Scene {
       frameRate: 6,
       repeat: -1,
     });
+    for (const v of ['zombi_chica', 'zombi_balde']) {
+      this.anims.create({
+        key: v + '-caminar',
+        frames: this.anims.generateFrameNumbers(v, { start: 1, end: 4 }),
+        frameRate: 6,
+        repeat: -1,
+      });
+    }
     this.anims.create({
       key: 'zombi-caminar',
       frames: this.anims.generateFrameNumbers('zombi', { start: 1, end: 4 }),
@@ -139,8 +151,8 @@ class EscenaPrueba extends Phaser.Scene {
     this.zombies = this.physics.add.group();
     // (altura del piso, límite izquierdo, límite derecho): medidas sobre la imagen.
     this.crearZombie(590, 150, 500);   // planta baja, izquierda
-    this.crearZombie(590, 560, 830);   // planta baja, debajo de las escaleras
-    this.crearZombie(416, 60, 500);    // segundo piso, izquierda
+    this.crearZombie(590, 560, 830, 'zombi_chica'); // planta baja, debajo de las escaleras
+    this.crearZombie(416, 60, 500, 'zombi_balde');  // segundo piso, izquierda
     this.crearMarlon(190, 950, 1280);  // tercer piso: Marlon (jefe), cerca de la puerta B-301
     this.physics.add.collider(this.zombies, this.plataformas);
 
@@ -354,21 +366,24 @@ class EscenaPrueba extends Phaser.Scene {
   }
 
   // Los tres números están medidos sobre la imagen: altura del piso y límites de su ronda.
-  crearZombie(piso, desde, hasta) {
-    // El dibujo mide 36 px de alto (con el cono) y se amplía x1.5: unos 54 px en el mundo,
-    // un poco más alto que los jugadores (51 px) por el cono.
-    const z = this.zombies.create(P((desde + hasta) / 2), P(piso) - 50, 'zombi', 0);
+  // `variante` es el dibujo: 'zombi' (el del cono), 'zombi_chica' o 'zombi_balde'.
+  // Los tres tienen los mismos 7 cuadros; solo cambia en qué fila del dibujo están los pies.
+  crearZombie(piso, desde, hasta, variante = 'zombi') {
+    const filaPies = variante === 'zombi' ? 36 : 40;
+    // El dibujo mide unos 36 px de alto y se amplía x1.5: ~54 px en el mundo, apenas más
+    // alto que los jugadores (51 px) por el cono, el balde o el peinado.
+    const z = this.zombies.create(P((desde + hasta) / 2), P(piso) - 50, variante, 0);
     z.setScale(ESCALA_ZOMBI);
-    // Caja de choque (en px del dibujo): el cuerpo sin los brazos; los pies en la fila 36.
-    z.body.setSize(12, 35).setOffset(10, 2);
+    // Caja de choque (en px del dibujo): el cuerpo sin los brazos.
+    z.body.setSize(12, 35).setOffset(10, filaPies - 34);
     z.cuadrosDerrota = [6]; // al vencerlo se queda en el cuadro de golpe (con sangre)
     z.cuadroAtaque = 5;     // brazos extendidos
-    z.animCaminar = 'zombi-caminar';
+    z.animCaminar = variante + '-caminar';
     z.minX = P(desde);
     z.maxX = P(hasta);
     z.dir = -1;
     z.muriendo = false;
-    z.anims.play('zombi-caminar');
+    z.anims.play(z.animCaminar);
     return z;
   }
 
