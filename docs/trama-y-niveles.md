@@ -190,3 +190,9 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - Escaleras del fondo de la planta baja (nuevas, a la derecha): suben hasta un pilar; ahí se cruza al 2.º piso pulsando ↑ (y se vuelve pulsando ↓ en el 2.º piso, cerca de x=3700). **Pendiente de confirmar con Mariana** cómo quiere que lleguen al 2.º piso.
 - La reja se mueve sola (sube) y detrás queda un pasillo oscuro provisional.
 - Los fondos viejos pasaron a `arte/antiguos/`.
+
+## Zombis que atacan (versión 1)
+- Los personajes miden ahora x2 (antes x1.75) y los zombis x1.75.
+- Cada zombi patrulla su zona, pero si ve a un jugador **en su mismo piso a menos de 190 px** (media pantalla) lo persigue (62 px/s; los jugadores corren a 120). No se sale de su piso.
+- Hay 11 enemigos al empezar (10 zombis + Marlon) y 4 **oleadas** que aparecen al cruzar una línea (2 en la planta baja, 2 en el segundo piso), con fundido, y salen directo a atacar.
+- Pendiente: zombis que salen de puertas, alarma al tomar la maleta, ajustar la dificultad probando a mano.

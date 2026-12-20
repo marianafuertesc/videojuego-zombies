@@ -21,9 +21,9 @@ const P = (v) => v * ESC;
 
 // Los personajes (y los zombis) se dibujan 25 % más grandes para que queden
 // proporcionales al edificio. La caja de choque crece con ellos.
-const TAMANO_PERSONAJE = 1.75;
+const TAMANO_PERSONAJE = 2;
 // El zombi (de lado, píxeles exactos) mide 36 px con el cono: x1.5 lo deja en ~54 px.
-const ESCALA_ZOMBI = 1.5;
+const ESCALA_ZOMBI = 1.75;
 // Marlon es un jefe: su dibujo mide 34 px de alto y se amplía x2 (unos 68 px), más
 // grande que los jugadores (51 px). Escala entera = píxeles parejos.
 const ESCALA_MARLON = 2;
@@ -34,6 +34,11 @@ const ESCALA_MARLON = 2;
 const SALUD_JUGADOR = 100;
 const DANO_ZOMBI = 20;
 const DANO_MARLON = 30;
+// Persecución: un zombi que ve a un jugador en su mismo piso a menos de ALCANCE_VISTA px
+// (más o menos media pantalla) deja de patrullar y va a por él.
+const ALCANCE_VISTA = 190;
+const VELOCIDAD_PERSECUCION = 62; // los jugadores corren a 120
+
 // Vida de los enemigos, en "puntos". Un puño quita 1: el zombi aguanta 4 golpes.
 const SALUD_ZOMBI = 4;
 const SALUD_MARLON = 15;
@@ -194,10 +199,26 @@ class EscenaPrueba extends Phaser.Scene {
     // --- Zombies (se crean antes que los jugadores para poder vigilar el choque) --
     this.zombies = this.physics.add.group();
     // (altura del piso, límite izquierdo, límite derecho): medidas sobre la imagen.
-    this.crearZombie(PLANTA_BAJA, 500, 1400);                 // planta baja, izquierda
-    this.crearZombie(PLANTA_BAJA, 1800, 2500, 'zombi_chica'); // planta baja, por los botes de basura
-    this.crearZombie(SEGUNDO, 250, 1100, 'zombi_balde');      // segundo piso, izquierda
-    this.crearMarlon(TERCERO_DER, 2750, 3450);                // tercer piso: Marlon, cerca de B-301
+    // (piso, desde x, hasta x de su ronda, dibujo). Patrullan hasta que ven a un jugador.
+    this.crearZombie(PLANTA_BAJA, 500, 1100);                 // planta baja, cerca del inicio
+    this.crearZombie(PLANTA_BAJA, 1300, 1900, 'zombi_balde');
+    this.crearZombie(PLANTA_BAJA, 2000, 2500, 'zombi_chica'); // por los botes de basura
+    this.crearZombie(PLANTA_BAJA, 2900, 3400);                // frente a la reja
+    this.crearZombie(SEGUNDO, 300, 800, 'zombi_balde');       // segundo piso, sala verde
+    this.crearZombie(SEGUNDO, 900, 1500, 'zombi_chica');
+    this.crearZombie(SEGUNDO, 2500, 3100);                    // después de las escaleras
+    this.crearZombie(SEGUNDO, 3300, 4000, 'zombi_balde');
+    this.crearZombie(TERCERO_IZQ, 500, 1100, 'zombi_chica');  // el balcón de la maleta
+    this.crearZombie(TERCERO_DER, 2500, 3000);                // pasillo de B-301
+    this.crearMarlon(TERCERO_DER, 3100, 3500);                // Marlon, cerca de B-301
+    // Oleadas: cuando un jugador pasa por la línea x de ese piso, aparecen más zombis
+    // (una sola vez) y salen directo a atacar.
+    this.oleadas = [
+      { piso: PLANTA_BAJA, x: 1500, zombis: [[2300, 'zombi'], [2450, 'zombi_chica']] },
+      { piso: PLANTA_BAJA, x: 2700, zombis: [[3500, 'zombi_balde'], [3700, 'zombi']] },
+      { piso: SEGUNDO, x: 600, zombis: [[1400, 'zombi'], [1550, 'zombi_balde']] },
+      { piso: SEGUNDO, x: 2600, zombis: [[3600, 'zombi_chica'], [3800, 'zombi']] },
+    ];
     this.physics.add.collider(this.zombies, this.plataformas);
 
     // --- Puerta B-301 del tercer piso (provisional): al tocarla se abre la reja --------
@@ -452,6 +473,48 @@ class EscenaPrueba extends Phaser.Scene {
     }
   }
 
+  // Guarda hasta dónde llega el piso donde está el enemigo (para que al perseguir no se caiga).
+  limitesDePiso(e, piso, x) {
+    const f = PISOS.find(([x0, x1, y]) => y === piso && x >= x0 && x <= x1) || [0, IMAGEN_ANCHO];
+    e.pisoMin = P(f[0]) + 8;
+    e.pisoMax = P(f[1]) - 8;
+  }
+
+  // El jugador más cercano que el enemigo puede ver: en su mismo piso y a la vista.
+  objetivoDe(e) {
+    let mejor = null;
+    let distancia = ALCANCE_VISTA;
+    for (const j of this.jugadores) {
+      const s = j.sprite;
+      if (!s.visible && !j.atacando) continue;
+      if (j.pasando || Math.abs(s.body.bottom - e.body.bottom) > 70) continue;
+      const d = Math.abs(s.x - e.x);
+      if (d < distancia) {
+        distancia = d;
+        mejor = s;
+      }
+    }
+    return mejor;
+  }
+
+  // Cuando un jugador cruza la línea de una oleada, aparecen zombis (con un fundido).
+  revisarOleadas() {
+    for (const o of this.oleadas) {
+      if (o.hecha) continue;
+      const llego = this.jugadores.some(
+        (j) => Math.abs(j.sprite.body.bottom - P(o.piso)) < 30 && j.sprite.x > P(o.x) - 10 && j.sprite.x < P(o.x) + 60
+      );
+      if (!llego) continue;
+      o.hecha = true;
+      for (const [x, variante] of o.zombis) {
+        const z = this.crearZombie(o.piso, x - 300, x + 300, variante);
+        z.setPosition(P(x), P(o.piso) - 50);
+        z.setAlpha(0);
+        this.tweens.add({ targets: z, alpha: 1, duration: 400 });
+      }
+    }
+  }
+
   // Los tres números están medidos sobre la imagen: altura del piso y límites de su ronda.
   // `variante` es el dibujo: 'zombi' (el del cono), 'zombi_chica' o 'zombi_balde'.
   // Los tres tienen los mismos 7 cuadros; solo cambia en qué fila del dibujo están los pies.
@@ -471,6 +534,7 @@ class EscenaPrueba extends Phaser.Scene {
     z.animCaminar = variante + '-caminar';
     z.minX = P(desde);
     z.maxX = P(hasta);
+    this.limitesDePiso(z, piso, (desde + hasta) / 2);
     z.dir = -1;
     z.muriendo = false;
     z.anims.play(z.animCaminar);
@@ -490,6 +554,7 @@ class EscenaPrueba extends Phaser.Scene {
     m.animCaminar = 'marlon-caminar';
     m.minX = P(desde);
     m.maxX = P(hasta);
+    this.limitesDePiso(m, piso, (desde + hasta) / 2);
     m.dir = -1;
     m.velocidad = 30;
     m.esJefe = true;
@@ -791,9 +856,19 @@ class EscenaPrueba extends Phaser.Scene {
         z.setVelocityX(0);
         return;
       }
-      if (z.x <= z.minX) z.dir = 1;
-      else if (z.x >= z.maxX) z.dir = -1;
-      z.setVelocityX(z.dir * (z.velocidad || 40));
+      const objetivo = this.objetivoDe(z);
+      if (objetivo) {
+        // Persigue al jugador (sin salirse de su piso).
+        const hacia = objetivo.x < z.x ? -1 : 1;
+        z.dir = hacia;
+        const alBorde = (hacia < 0 && z.x <= z.pisoMin) || (hacia > 0 && z.x >= z.pisoMax);
+        const cerca = Math.abs(objetivo.x - z.x) < 10;
+        z.setVelocityX(alBorde || cerca ? 0 : hacia * Math.max(VELOCIDAD_PERSECUCION * (z.esJefe ? 0.8 : 1), z.velocidad || 0));
+      } else {
+        if (z.x <= z.minX) z.dir = 1;
+        else if (z.x >= z.maxX) z.dir = -1;
+        z.setVelocityX(z.dir * (z.velocidad || 40));
+      }
       z.setFlipX(z.dir > 0); // el dibujo mira a la izquierda: se voltea al ir a la derecha
     });
 
@@ -811,6 +886,7 @@ class EscenaPrueba extends Phaser.Scene {
     }
 
     if (this.muerto) return;
+    this.revisarOleadas();
     for (const j of this.jugadores) {
       if (j.pasando) continue; // está en pleno fundido de un paso (ver PASOS)
       if (Phaser.Input.Keyboard.JustDown(j.teclas.golpear)) this.golpear(j);
