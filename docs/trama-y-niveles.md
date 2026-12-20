@@ -157,3 +157,13 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - ✅ Ahora hay **3 tipos de zombi**, todos con los mismos 7 cuadros: el del cono, la chica de pelo castaño y el del balde en la cabeza. Originales en `arte/zombi_chica_original.png` y `arte/zombi_balde_original.png`.
 - ✅ En el Nivel 1: el del cono (planta baja izquierda), la chica (planta baja, bajo las escaleras) y el del balde (segundo piso).
 - 💡 El cuadro 6 de estos dos trae un signo de "mareado" sobre la cabeza; se muestra al golpearlos.
+
+### Combate básico (hecho)
+
+- ✅ **Barra de vida por jugador** (arriba a la derecha). Un zombi le quita 1/5 de la barra y Marlon 3/10. Cuando se vacía la barra de uno, el equipo **pierde una de las 3 vidas** y el nivel reinicia; sin vidas, todo vuelve a empezar.
+- ✅ **Puño** con tus dibujos de ataque (`arte/camilo_ataques_original.png`, `arte/mariana_ataques_original.png`: puño, espada y pistola). Camilo golpea con **Shift**, Mariana con **F** (provisional, en un solo teclado).
+- ✅ **Zombis: 4 golpes**, con barra de vida sobre ellos, empujón y el cuadro de "herido". Marlon tiene 15 de vida pero los puños no le hacen nada todavía (se necesitan armas).
+- 🔜 Espada (3 de daño) y pistola ya tienen dibujo; se activan con la maleta.
+- 📝 **Online**: cada jugador usará las **flechas** en SU computador. Por ahora, para probar, están los dos en el mismo teclado.
+- 📝 Fondo del nivel: dibujarlo por tramos (misma altura de pisos, solapando los bordes) da más resolución.
+- 📝 Final del nivel: serpentinas pequeñas, salto de celebración y pantalla en blanco.

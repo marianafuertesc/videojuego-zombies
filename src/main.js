@@ -25,6 +25,22 @@ const ESCALA_ZOMBI = 1.5;
 // grande que los jugadores (51 px). Escala entera = píxeles parejos.
 const ESCALA_MARLON = 2;
 
+// --- Combate ------------------------------------------------------------------------
+// Vida de cada jugador (su propia barra). Un zombi le quita 20 (5 golpes la vacían) y
+// Marlon 30. Cuando la barra de uno llega a 0, el equipo pierde UNA de las 3 vidas.
+const SALUD_JUGADOR = 100;
+const DANO_ZOMBI = 20;
+const DANO_MARLON = 30;
+// Vida de los enemigos, en "puntos". Un puño quita 1: el zombi aguanta 4 golpes.
+const SALUD_ZOMBI = 4;
+const SALUD_MARLON = 15;
+// Las armas. `cuadro` es el dibujo dentro de `<nombre>_ataque` (0 puño, 1 espada, 2 pistola);
+// `alcance` y `dano` están en px del mundo y en puntos de vida; los tiempos, en milisegundos.
+// Por ahora solo funcionan los puños; la espada y la pistola llegan con la maleta.
+const ARMAS = {
+  puno: { cuadro: 0, dano: 1, alcance: 24, impacto: 90, duracion: 280, espera: 150 },
+};
+
 // Paredes invisibles para que nadie se caiga por el borde derecho de cada piso:
 // [x, desde y, hasta y] medidos sobre la imagen.
 const PAREDES = [
@@ -99,12 +115,23 @@ class EscenaPrueba extends Phaser.Scene {
         frameWidth: 32,
         frameHeight: 32,
       });
+      // Cuadros de ATAQUE (48x32): 0 puño · 1 espada · 2 pistola. Miran a la DERECHA y
+      // los pies quedan en la columna 16, fila 29 de cada cuadro.
+      this.load.spritesheet(`${nombre}_ataque`, `assets/personajes/${nombre}_ataque.png`, {
+        frameWidth: 48,
+        frameHeight: 32,
+      });
     }
+  }
+
+  // Al reiniciar el nivel por perder una vida, las vidas que quedan pasan por aquí.
+  init(datos) {
+    this.vidasInicial = datos && datos.vidas ? datos.vidas : 3;
   }
 
   create() {
     // --- Estado COMPARTIDO por los dos jugadores ------------------------------------
-    this.vidas = 3;
+    this.vidas = this.vidasInicial;
     this.zombiesEliminados = 0;
     this.muerto = false;
     this.llego = false;
@@ -170,6 +197,7 @@ class EscenaPrueba extends Phaser.Scene {
         arriba: tecla(KC.UP),
         abajo: tecla(KC.DOWN),
         saltar: tecla(KC.ENTER),
+        golpear: tecla(KC.SHIFT),
       }),
       this.crearJugador('mariana', P(110), {
         izq: tecla(KC.A),
@@ -177,6 +205,7 @@ class EscenaPrueba extends Phaser.Scene {
         arriba: tecla(KC.W),
         abajo: tecla(KC.S),
         saltar: tecla(KC.SPACE),
+        golpear: tecla(KC.F),
       }),
     ];
 
@@ -188,13 +217,23 @@ class EscenaPrueba extends Phaser.Scene {
     const estilo = { fontFamily: 'monospace', fontSize: '10px', color: '#ffffff' };
     this.textoVidas = this.add.text(8, 6, '', estilo).setScrollFactor(0).setDepth(10);
     this.textoZombies = this.add.text(8, 20, '', estilo).setScrollFactor(0).setDepth(10);
+    // Barras de vida de los dos jugadores (arriba a la derecha): nombre + barra.
+    this.hudBarras = this.add.graphics().setScrollFactor(0).setDepth(10);
+    this.jugadores.forEach((j, i) => {
+      this.add
+        .text(ANCHO - 160, 6 + i * 14, j.nombre === 'camilo' ? 'Camilo' : 'Mariana', estilo)
+        .setScrollFactor(0)
+        .setDepth(10);
+    });
+    // Barras de los enemigos: un solo dibujo que se rehace en cada cuadro.
+    this.barrasEnemigos = this.add.graphics().setDepth(6);
     const ayuda = { fontFamily: 'monospace', fontSize: '8px', color: '#aaaaaa' };
     this.add
-      .text(8, ALTO - 24, 'Camilo: flechas · Enter salta · ↑ sube / ↓ baja escaleras', ayuda)
+      .text(8, ALTO - 24, 'Camilo: flechas · Enter salta · Shift golpea', ayuda)
       .setScrollFactor(0)
       .setDepth(10);
     this.add
-      .text(8, ALTO - 14, 'Mariana: A D · Espacio salta · W sube / S baja escaleras', ayuda)
+      .text(8, ALTO - 14, 'Mariana: A D W S · Espacio salta · F golpea', ayuda)
       .setScrollFactor(0)
       .setDepth(10);
     this.actualizarMarcadores();
@@ -241,7 +280,20 @@ class EscenaPrueba extends Phaser.Scene {
       sinSaltarArriba: false,
       golpeado: false,       // true = sin control por un momento (empujón)
       invulnerable: false,   // true = acaba de recibir daño
+      salud: SALUD_JUGADOR,  // su barra de vida
+      arma: 'puno',          // el arma que tiene en la mano
+      atacando: false,       // true = está dando un golpe
+      golpeId: 0,            // número del golpe en curso (para no mezclar golpes seguidos)
+      proximoGolpe: 0,       // cuándo puede volver a golpear
     };
+
+    // El dibujo de ATAQUE se pone por encima del normal mientras golpea. Su "origen" es
+    // el centro de los pies (columna 16, fila 29 del cuadro de 48x32).
+    jugador.imagenAtaque = this.add
+      .image(0, 0, `${nombre}_ataque`, 0)
+      .setOrigin(16 / 48, 30 / 32)
+      .setScale(TAMANO_PERSONAJE)
+      .setVisible(false);
 
     // Los pisos lo detienen, EXCEPTO mientras sube por una escalera diagonal
     // (así puede atravesar el piso de arriba por donde pasa la escalera).
@@ -378,6 +430,9 @@ class EscenaPrueba extends Phaser.Scene {
     z.body.setSize(12, 35).setOffset(10, filaPies - 34);
     z.cuadrosDerrota = [6]; // al vencerlo se queda en el cuadro de golpe (con sangre)
     z.cuadroAtaque = 5;     // brazos extendidos
+    z.cuadroHerido = 6;     // el cuadro con sangre cuando lo golpean
+    z.salud = z.saludMax = SALUD_ZOMBI;
+    z.danoAlJugador = DANO_ZOMBI;
     z.animCaminar = variante + '-caminar';
     z.minX = P(desde);
     z.maxX = P(hasta);
@@ -395,6 +450,8 @@ class EscenaPrueba extends Phaser.Scene {
     m.body.setSize(12, 34).setOffset(12, 1); // el cuerpo; los pies en la fila 34 del dibujo
     m.cuadrosDerrota = [6]; // al vencerlo se queda en el cuadro de golpe
     m.cuadroAtaque = 5;     // ataque con la regla
+    m.salud = m.saludMax = SALUD_MARLON;
+    m.danoAlJugador = DANO_MARLON;
     m.animCaminar = 'marlon-caminar';
     m.minX = P(desde);
     m.maxX = P(hasta);
@@ -407,8 +464,18 @@ class EscenaPrueba extends Phaser.Scene {
   }
 
   actualizarMarcadores() {
-    this.textoVidas.setText('Vida: ' + '♥'.repeat(this.vidas));
+    this.textoVidas.setText('Vidas: ' + '♥'.repeat(Math.max(this.vidas, 0)));
     this.textoZombies.setText('Zombies: ' + this.zombiesEliminados);
+    // Barras de vida de los jugadores.
+    const g = this.hudBarras;
+    g.clear();
+    this.jugadores.forEach((j, i) => {
+      const x = ANCHO - 98;
+      const y = 7 + i * 14;
+      const parte = Phaser.Math.Clamp(j.salud / SALUD_JUGADOR, 0, 1);
+      g.fillStyle(0x000000, 0.7).fillRect(x - 1, y - 1, 92, 8);
+      g.fillStyle(parte > 0.35 ? 0x44cc44 : 0xdd3333).fillRect(x, y, Math.round(90 * parte), 6);
+    });
   }
 
   // Mensaje grande y corto arriba de la pantalla; se desvanece solo.
@@ -467,13 +534,15 @@ class EscenaPrueba extends Phaser.Scene {
     if (jugador.invulnerable) return;
 
     this.atacarEnemigo(zombie);
-    this.vidas--; // las vidas son compartidas
+    // El golpe baja la barra de ESTE jugador. Si se vacía, el equipo pierde una vida.
+    jugador.salud = Math.max(0, jugador.salud - (zombie.danoAlJugador || DANO_ZOMBI));
     this.actualizarMarcadores();
-    if (this.vidas <= 0) {
-      this.morir();
+    if (jugador.salud <= 0) {
+      this.perderVida(jugador);
       return;
     }
 
+    this.terminarGolpe(jugador); // si estaba golpeando, se interrumpe
     const direccion = sprite.x < zombie.x ? -1 : 1;
     jugador.escalando = false;
     jugador.rampa = null;
@@ -536,23 +605,108 @@ class EscenaPrueba extends Phaser.Scene {
     });
   }
 
-  morir() {
+  // Se le acabó la barra a un jugador: el equipo pierde UNA vida y el nivel vuelve a empezar.
+  // Si ya no quedan vidas, se pierde el juego y todo vuelve a empezar con las 3 vidas.
+  perderVida(culpable) {
+    if (this.muerto) return;
     this.muerto = true;
+    this.vidas--;
+    this.actualizarMarcadores();
     for (const j of this.jugadores) {
+      this.terminarGolpe(j);
       j.sprite.body.allowGravity = true;
       j.sprite.setVelocity(0, -200);
       j.sprite.setTint(0xff0000);
     }
+    const quedan = this.vidas;
+    const mensaje =
+      quedan > 0
+        ? `${culpable.nombre === 'camilo' ? 'Camilo' : 'Mariana'} cayó...\nQuedan ${quedan} vida${quedan === 1 ? '' : 's'}`
+        : 'Los infectaron...';
     this.add
-      .text(ANCHO / 2, ALTO / 2 - 20, 'Los infectaron...', {
+      .text(ANCHO / 2, ALTO / 2 - 20, mensaje, {
         fontFamily: 'monospace',
-        fontSize: '24px',
+        fontSize: quedan > 0 ? '16px' : '24px',
         color: '#ff4444',
+        align: 'center',
       })
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(10);
-    this.time.delayedCall(2000, () => this.scene.restart());
+    this.time.delayedCall(2000, () => this.scene.restart({ vidas: quedan > 0 ? quedan : 3 }));
+  }
+
+  // --- Combate cuerpo a cuerpo ---------------------------------------------------------
+  // Empieza un golpe: muestra el dibujo de ataque y, a los `impacto` ms, daña a los
+  // enemigos que estén delante.
+  golpear(j) {
+    const arma = ARMAS[j.arma];
+    if (j.atacando || j.escalando || j.rampa || j.golpeado || this.time.now < j.proximoGolpe) return;
+    j.atacando = true;
+    const id = ++j.golpeId;
+    j.proximoGolpe = this.time.now + arma.duracion + arma.espera;
+    j.sprite.anims.stop();
+    j.sprite.setVisible(false);
+    j.imagenAtaque.setFrame(arma.cuadro).setVisible(true);
+    this.colocarImagenAtaque(j);
+
+    this.time.delayedCall(arma.impacto, () => {
+      if (!j.atacando || j.golpeId !== id) return;
+      const cuerpo = j.sprite.body;
+      const dir = j.mirando ? 1 : -1;
+      // La zona del golpe: un rectángulo delante del jugador, del alto de su cuerpo.
+      const x0 = dir > 0 ? cuerpo.center.x : cuerpo.center.x - cuerpo.halfWidth - arma.alcance;
+      const zona = new Phaser.Geom.Rectangle(x0, cuerpo.y, cuerpo.halfWidth + arma.alcance, cuerpo.height);
+      for (const z of this.zombies.getChildren()) {
+        if (z.muriendo || !z.body.enable) continue;
+        const caja = new Phaser.Geom.Rectangle(z.body.x, z.body.y, z.body.width, z.body.height);
+        if (Phaser.Geom.Intersects.RectangleToRectangle(zona, caja)) {
+          this.herirEnemigo(z, arma.dano, dir);
+        }
+      }
+    });
+    this.time.delayedCall(arma.duracion, () => {
+      if (j.golpeId === id) this.terminarGolpe(j);
+    });
+  }
+
+  // Pone el dibujo de ataque justo donde está el jugador (mirando hacia donde mira él).
+  colocarImagenAtaque(j) {
+    const c = j.sprite.body;
+    j.imagenAtaque.setPosition(Math.round(c.center.x), Math.round(c.bottom));
+    j.imagenAtaque.setFlipX(!j.mirando); // el dibujo mira a la DERECHA
+    j.imagenAtaque.setAlpha(j.sprite.alpha);
+  }
+
+  terminarGolpe(j) {
+    if (!j.atacando) return;
+    j.atacando = false;
+    j.imagenAtaque.setVisible(false);
+    j.sprite.setVisible(true);
+  }
+
+  // Un golpe llega a un enemigo: le baja la vida, lo empuja y muestra su dibujo de herido.
+  // Marlon todavía no recibe daño (los puños no le hacen nada; falta la maleta).
+  herirEnemigo(z, dano, dir) {
+    if (z.esJefe) dano = 0;
+    z.salud -= dano;
+    if (z.salud <= 0) {
+      this.derrotarZombie(z);
+      return;
+    }
+    if (z.esJefe) {
+      z.setTintFill(0xffffff); // destello blanco: "no te hace nada"
+      this.time.delayedCall(80, () => z.active && z.clearTint());
+      return;
+    }
+    z.atacando = false;
+    z.anims.stop();
+    z.setFrame(z.cuadroHerido);
+    z.setVelocityX(dir * 110);
+    z.golpeadoHasta = this.time.now + 250;
+    this.time.delayedCall(250, () => {
+      if (z.active && !z.muriendo) z.anims.play(z.animCaminar);
+    });
   }
 
   // update() corre ~60 veces por segundo.
@@ -564,6 +718,7 @@ class EscenaPrueba extends Phaser.Scene {
     // Los zombies caminan entre sus dos límites.
     this.zombies.getChildren().forEach((z) => {
       if (z.muriendo) return;
+      if (z.golpeadoHasta && this.time.now < z.golpeadoHasta) return; // sigue el empujón
       if (z.atacando) {
         z.setVelocityX(0);
         return;
@@ -574,8 +729,24 @@ class EscenaPrueba extends Phaser.Scene {
       z.setFlipX(z.dir > 0); // el dibujo mira a la izquierda: se voltea al ir a la derecha
     });
 
+    // Barra de vida sobre cada enemigo herido (la de Marlon se ve siempre).
+    const barra = this.barrasEnemigos;
+    barra.clear();
+    for (const z of this.zombies.getChildren()) {
+      if (z.muriendo || !z.body.enable) continue;
+      if (z.salud >= z.saludMax && !z.esJefe) continue;
+      const ancho = z.esJefe ? 30 : 20;
+      const x = Math.round(z.body.center.x - ancho / 2);
+      const y = Math.round(z.body.top - (z.esJefe ? 14 : 8));
+      barra.fillStyle(0x000000, 0.7).fillRect(x - 1, y - 1, ancho + 2, 5);
+      barra.fillStyle(0xdd3333).fillRect(x, y, Math.round(ancho * Phaser.Math.Clamp(z.salud / z.saludMax, 0, 1)), 3);
+    }
+
     if (this.muerto) return;
-    for (const j of this.jugadores) this.moverJugador(j);
+    for (const j of this.jugadores) {
+      if (Phaser.Input.Keyboard.JustDown(j.teclas.golpear)) this.golpear(j);
+      this.moverJugador(j);
+    }
 
     // Salida: con la reja abierta, los DOS deben estar en el pasillo de la planta baja.
     if (this.rejaAbierta && !this.salio) {
@@ -705,6 +876,13 @@ class EscenaPrueba extends Phaser.Scene {
   // Controla a UN jugador: caminar, saltar, trepar escaleras y animarse.
   moverJugador(j) {
     if (j.golpeado) return;
+
+    // Mientras golpea se queda en su sitio (si está en el suelo) y se ve el dibujo de ataque.
+    if (j.atacando) {
+      if (j.sprite.body.blocked.down) j.sprite.setVelocityX(0);
+      this.colocarImagenAtaque(j);
+      return;
+    }
 
     const sprite = j.sprite;
     const t = j.teclas;
