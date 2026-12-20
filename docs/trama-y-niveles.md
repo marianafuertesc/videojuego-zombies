@@ -57,7 +57,7 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 
 | # | Lugar | Obstáculo principal | Objetivo (💡) | Jefe |
 |---|-------|---------------------|---------------|------|
-| 1 | Salones de clase | Zombies | Salir del edificio (llave) | ❓ |
+| 1 | Salones de clase (edificio de 3 pisos) | Zombies | Salir del edificio: la llave está en el bolsillo del jefe | ✅ jefe: profe de Aplicadas zombi |
 | 2 | Pasillos | Zombies | Llegar a las escaleras (subir/bajar pisos) | ❓ |
 | 3 | Zona verde | Zombies | Cruzar el campus | ❓ |
 | 4 | Alcantarillas | Zombies + ratas / agua (💡); se baja | Encontrar la salida | ❓ |
@@ -89,3 +89,15 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 5. Ropa de Mariana y Camilo, y cómo se ve Soto (cuando los dibujes).
 6. Soto: ¿en qué niveles aparece y qué hay que encontrar con él?
 7. Botiquines: ¿cuántos por nivel? ¿cómo se ve la planta mágica?
+
+## Nivel 1: edificio de la universidad (decidido)
+
+- ✅ **Escenario**: una sola imagen grande del edificio (3 pisos, escaleras en diagonal, ventanales). Original en `arte/nivel1_original.png`; el juego la usa en `public/assets/niveles/nivel1.png` reducida al 60 %.
+- ✅ **Cámara**: sigue a los dos personajes; no se ve todo el edificio de una vez.
+- ✅ **Escaleras**: se sube y se baja caminando por las escaleras diagonales de la imagen.
+- ✅ **Objetivo que evoluciona**:
+  1. "Sal del salón"
+  2. "Consigue la llave de la salida de emergencia"
+  3. "Sobrevive al jefe y escapa al campus"
+- ✅ **Jefe**: el profesor de Aplicadas, zombi. Lleva la llave en el bolsillo.
+- ❓ Pendiente: cómo se llega al balcón izquierdo del tercer piso, dónde empieza la pelea con el jefe, dónde sale Soto, qué coleccionable hay.

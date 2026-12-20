@@ -5,11 +5,31 @@ const ANCHO = 480;
 const ALTO = 270;
 const BLOQUE = 16;
 
-// El MUNDO es más grande que la pantalla: 80x40 bloques.
-const COLUMNAS = 80;
-const FILAS = 40;
-const MUNDO_ANCHO = COLUMNAS * BLOQUE; // 1280 px
-const MUNDO_ALTO = FILAS * BLOQUE;     // 640 px
+// El Nivel 1 es TU imagen del edificio (1493 x 640 px). La reducimos al 60 % para que
+// los personajes (32 px) se vean del tamaño correcto al lado de las puertas.
+const ESC = 0.6;
+const IMAGEN_ANCHO = 1493;
+const IMAGEN_ALTO = 640;
+const MUNDO_ANCHO = Math.round(IMAGEN_ANCHO * ESC); // 896 px
+const MUNDO_ALTO = Math.round(IMAGEN_ALTO * ESC);   // 384 px
+// Convierte una medida de la imagen original a una medida del mundo.
+const P = (v) => v * ESC;
+
+// Pisos por donde se camina (medidos sobre la imagen): [desde x, hasta x, altura y].
+const PISOS = [
+  [0, 1493, 590],     // planta baja
+  [0, 1465, 416],     // segundo piso (incluye el tramo del centro)
+  [556, 648, 310],    // descanso de la escalera
+  [800, 1470, 190],   // tercer piso, lado derecho
+  [0, 490, 228],      // tercer piso, balcón izquierdo (aún sin acceso)
+];
+
+// Escaleras en diagonal: del extremo de ABAJO (x0, y0) al extremo de ARRIBA (x1, y1).
+const RAMPAS = [
+  { x0: 525, y0: 590, x1: 800, y1: 416 }, // planta baja -> segundo piso
+  { x0: 800, y0: 416, x1: 648, y1: 312 }, // segundo piso -> descanso
+  { x0: 650, y0: 310, x1: 800, y1: 192 }, // descanso -> tercer piso
+];
 
 class EscenaPrueba extends Phaser.Scene {
   constructor() {
@@ -18,6 +38,7 @@ class EscenaPrueba extends Phaser.Scene {
 
   // preload() carga las imágenes ANTES de que empiece la escena.
   preload() {
+    this.load.image('nivel1', 'assets/niveles/nivel1.png');
     // Una "hoja de sprites": una sola imagen con 4 cuadros de 32x32 en fila.
     for (const nombre of ['camilo', 'mariana']) {
       this.load.spritesheet(nombre, `assets/personajes/${nombre}_caminar.png`, {
@@ -41,11 +62,10 @@ class EscenaPrueba extends Phaser.Scene {
 
     this.crearTexturas();
 
-    // --- Fondo con "parallax": se mueve más lento que el mundo ---------------
-    this.fondo = this.add
-      .tileSprite(0, 0, ANCHO, ALTO, 'fondo')
-      .setOrigin(0)
-      .setScrollFactor(0); // 0 = se queda pegado a la pantalla (no al mundo)
+    // --- El edificio de fondo (tu imagen). No es pixel art puro, así que le pedimos
+    // suavizado en vez del modo "pixelado" del resto del juego.
+    this.textures.get('nivel1').setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.add.image(0, 0, 'nivel1').setOrigin(0).setScale(ESC);
 
     // --- El mundo y la cámara --------------------------------------------------
     this.physics.world.setBounds(0, 0, MUNDO_ANCHO, MUNDO_ALTO);
@@ -58,30 +78,30 @@ class EscenaPrueba extends Phaser.Scene {
 
     // --- Zombies (se crean antes que los jugadores para poder vigilar el choque) --
     this.zombies = this.physics.add.group();
-    // (x, y, límite izquierdo, límite derecho)
-    this.crearZombie(450, MUNDO_ALTO - 48, 300, 700);
-    this.crearZombie(900, MUNDO_ALTO - 48, 800, 1200);
-    this.crearZombie(250, 34 * BLOQUE - 40, 150, 370);
-    this.crearZombie(500, 28 * BLOQUE - 40, 400, 700);
-    this.crearZombie(750, 22 * BLOQUE - 40, 650, 900);
+    // (altura del piso, límite izquierdo, límite derecho): medidas sobre la imagen.
+    this.crearZombie(590, 150, 500);   // planta baja, izquierda
+    this.crearZombie(590, 850, 1300);  // planta baja, derecha
+    this.crearZombie(416, 60, 500);    // segundo piso, izquierda
+    this.crearZombie(416, 850, 1400);  // segundo piso, derecha
+    this.crearZombie(190, 850, 1250);  // tercer piso
     this.physics.add.collider(this.zombies, this.plataformas);
 
-    // --- Meta (arriba del todo) ----------------------------------------------------
-    this.meta = this.physics.add.staticSprite(75 * BLOQUE + 8, 10 * BLOQUE - 16, 'meta');
+    // --- Meta provisional: la puerta B-301 del tercer piso -----------------------------
+    this.meta = this.physics.add.staticSprite(P(1330), P(190) - 16, 'meta');
 
     // --- Los dos jugadores ------------------------------------------------------------
     // Provisional: los dos en el mismo teclado. Más adelante, cada uno en su computador.
     const KC = Phaser.Input.Keyboard.KeyCodes;
     const tecla = (codigo) => this.input.keyboard.addKey(codigo);
     this.jugadores = [
-      this.crearJugador('camilo', 40, {
+      this.crearJugador('camilo', P(60), {
         izq: tecla(KC.LEFT),
         der: tecla(KC.RIGHT),
         arriba: tecla(KC.UP),
         abajo: tecla(KC.DOWN),
         saltar: tecla(KC.ENTER),
       }),
-      this.crearJugador('mariana', 72, {
+      this.crearJugador('mariana', P(110), {
         izq: tecla(KC.A),
         der: tecla(KC.D),
         arriba: tecla(KC.W),
@@ -91,7 +111,7 @@ class EscenaPrueba extends Phaser.Scene {
     ];
 
     // La cámara sigue un punto invisible ubicado en el MEDIO entre los dos jugadores.
-    this.puntoCamara = this.add.rectangle(40, MUNDO_ALTO - 48, 1, 1).setVisible(false);
+    this.puntoCamara = this.add.rectangle(P(85), P(560), 1, 1).setVisible(false);
     this.cameras.main.startFollow(this.puntoCamara, true, 0.1, 0.1);
 
     // --- Marcadores (HUD): pegados a la pantalla con setScrollFactor(0) -----------
@@ -100,11 +120,11 @@ class EscenaPrueba extends Phaser.Scene {
     this.textoZombies = this.add.text(8, 20, '', estilo).setScrollFactor(0).setDepth(10);
     const ayuda = { fontFamily: 'monospace', fontSize: '8px', color: '#aaaaaa' };
     this.add
-      .text(8, ALTO - 24, 'Camilo: flechas · Enter salta · ↑↓ escalera', ayuda)
+      .text(8, ALTO - 24, 'Camilo: flechas · Enter salta · ↑ sube / ↓ baja escaleras', ayuda)
       .setScrollFactor(0)
       .setDepth(10);
     this.add
-      .text(8, ALTO - 14, 'Mariana: A D · Espacio salta · W S escalera', ayuda)
+      .text(8, ALTO - 14, 'Mariana: A D · Espacio salta · W sube / S baja escaleras', ayuda)
       .setScrollFactor(0)
       .setDepth(10);
     this.actualizarMarcadores();
@@ -117,10 +137,9 @@ class EscenaPrueba extends Phaser.Scene {
   crearJugador(nombre, x, teclas) {
     // Dibujo de 32x32, pero la "caja de choque" (hitbox) es más pequeña y ajustada
     // al cuerpo: 12 de ancho x 29 de alto, centrada en el dibujo.
-    const sprite = this.physics.add.sprite(x, MUNDO_ALTO - 48, nombre, 0);
+    const sprite = this.physics.add.sprite(x, P(590) - 20, nombre, 0);
     sprite.body.setSize(12, 29).setOffset(10, 2);
     sprite.setCollideWorldBounds(true);
-    this.physics.add.collider(sprite, this.plataformas);
 
     // Animación de caminar: los 4 cuadros en bucle (6 cuadros por segundo).
     const animacion = `caminar-${nombre}`;
@@ -144,9 +163,18 @@ class EscenaPrueba extends Phaser.Scene {
       balanceo: nombre === 'camilo' ? 1 : 0,
       escalando: false,      // true = está agarrado de una escalera
       escaleraActual: null,
+      rampa: null,           // la escalera diagonal que está usando (o null)
+      rampaIgnorada: null,   // escalera que acaba de soltar (no se agarra de nuevo ya)
+      ignorarHasta: 0,
+      ultimaSuelta: -1000,   // cuándo soltó la última escalera
+      sinSaltarArriba: false,
       golpeado: false,       // true = sin control por un momento (empujón)
       invulnerable: false,   // true = acaba de recibir daño
     };
+
+    // Los pisos lo detienen, EXCEPTO mientras sube por una escalera diagonal
+    // (así puede atravesar el piso de arriba por donde pasa la escalera).
+    this.physics.add.collider(sprite, this.plataformas, null, () => !jugador.rampa);
 
     this.physics.add.overlap(sprite, this.zombies, (s, zombie) =>
       this.tocarZombie(jugador, zombie)
@@ -197,23 +225,35 @@ class EscenaPrueba extends Phaser.Scene {
   // Todo se mide en BLOQUES (columna, fila), no en píxeles. La fila 0 es arriba.
   // ---------------------------------------------------------------------------
   construirNivel() {
-    // Suelo (fila 39, todo el ancho)
-    this.bloques(0, 39, COLUMNAS - 1, 39);
+    // Pisos INVISIBLES: tablas finas puestas justo donde la imagen muestra el piso.
+    for (const [x0, x1, y] of PISOS) {
+      const ancho = P(x1 - x0);
+      this.plataformas
+        .create(P(x0) + ancho / 2, P(y) + 6, 'bloque')
+        .setDisplaySize(ancho, 12)
+        .setVisible(false)
+        .refreshBody();
+    }
 
-    // Plataformas, cada una con un HUECO por donde pasa la escalera.
-    this.plataforma(8, 24, 34, 10);   // P1
-    this.plataforma(22, 44, 28, 23);  // P2
-    this.plataforma(36, 56, 22, 38);  // P3
-    this.plataforma(50, 70, 16, 52);  // P4
-    this.plataforma(62, 78, 10, 64);  // P5 (la de arriba)
+    // Escaleras diagonales: se guardan con su pendiente para calcular la altura
+    // exacta de la escalera en cada posición x.
+    this.rampas = RAMPAS.map((r) => {
+      const rampa = { x0: P(r.x0), y0: P(r.y0), x1: P(r.x1), y1: P(r.y1) };
+      rampa.pendiente = (rampa.y1 - rampa.y0) / (rampa.x1 - rampa.x0);
+      rampa.signoSubida = Math.sign(rampa.x1 - rampa.x0); // +1: se sube yendo a la derecha
+      rampa.minX = Math.min(rampa.x0, rampa.x1);
+      rampa.maxX = Math.max(rampa.x0, rampa.x1);
+      return rampa;
+    });
 
-    // Escaleras (columna, fila de arriba, fila de abajo).
-    // Sobresalen 2 bloques por encima de cada plataforma para poder bajarse.
-    this.escalera(10, 32, 38);
-    this.escalera(23, 26, 33);
-    this.escalera(38, 20, 27);
-    this.escalera(52, 14, 21);
-    this.escalera(64, 8, 15);
+    // Con ?debug en la dirección se dibujan los pisos (verde) y escaleras (rojo).
+    if (new URLSearchParams(window.location.search).has('debug')) {
+      const g = this.add.graphics().setDepth(5);
+      g.lineStyle(1, 0x00ff00);
+      for (const [x0, x1, y] of PISOS) g.lineBetween(P(x0), P(y), P(x1), P(y));
+      g.lineStyle(1, 0xff0000);
+      for (const r of this.rampas) g.lineBetween(r.x0, r.y0, r.x1, r.y1);
+    }
   }
 
   // Rellena un rectángulo de bloques (de columna c0,fila f0 a columna c1,fila f1).
@@ -238,10 +278,11 @@ class EscenaPrueba extends Phaser.Scene {
     }
   }
 
-  crearZombie(x, y, minX, maxX) {
-    const z = this.zombies.create(x, y, 'zombie');
-    z.minX = minX;
-    z.maxX = maxX;
+  // Los tres números están medidos sobre la imagen: altura del piso y límites de su ronda.
+  crearZombie(piso, desde, hasta) {
+    const z = this.zombies.create(P((desde + hasta) / 2), P(piso) - 18, 'zombie');
+    z.minX = P(desde);
+    z.maxX = P(hasta);
     z.dir = -1;
     return z;
   }
@@ -292,6 +333,8 @@ class EscenaPrueba extends Phaser.Scene {
 
     const direccion = sprite.x < zombie.x ? -1 : 1;
     jugador.escalando = false;
+    jugador.rampa = null;
+    sprite.body.allowGravity = true;
     sprite.setVelocity(direccion * 150, -200);
     jugador.golpeado = true;
     this.time.delayedCall(250, () => (jugador.golpeado = false));
@@ -335,11 +378,6 @@ class EscenaPrueba extends Phaser.Scene {
     const [a, b] = this.jugadores.map((j) => j.sprite);
     this.puntoCamara.setPosition((a.x + b.x) / 2, (a.y + b.y) / 2);
 
-    // El fondo se mueve a la mitad de velocidad que la cámara (efecto de profundidad).
-    const cam = this.cameras.main;
-    this.fondo.tilePositionX = cam.scrollX * 0.5;
-    this.fondo.tilePositionY = cam.scrollY * 0.5;
-
     // Los zombies caminan entre sus dos límites.
     this.zombies.getChildren().forEach((z) => {
       if (z.x <= z.minX) z.dir = 1;
@@ -350,6 +388,103 @@ class EscenaPrueba extends Phaser.Scene {
 
     if (this.muerto) return;
     for (const j of this.jugadores) this.moverJugador(j);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Escaleras DIAGONALES. Phaser no sabe de pendientes, así que lo hacemos a mano:
+  //  - Para agarrarse: estar en un extremo con los pies en el piso y pulsar
+  //    ↑ (en el extremo de abajo) o ↓ (en el extremo de arriba). También se "engancha"
+  //    si cae o salta sobre la escalera.
+  //  - Ya en la escalera: sin gravedad, avanza siguiendo la línea. ←/→ lo mueven de
+  //    lado a lado y ↑/↓ hacia arriba o abajo de la escalera. Salto = soltarse.
+  //  - En los extremos se suelta solo y queda parado en el piso.
+  // Devuelve true si el jugador está en una escalera en este cuadro.
+  // ---------------------------------------------------------------------------
+  manejarRampas(j, izquierda, derecha, arriba, abajo, saltar) {
+    const sprite = j.sprite;
+    const cuerpo = sprite.body;
+    const ahora = this.time.now;
+    const alturaPies = () => cuerpo.bottom;
+
+    if (!j.rampa) {
+      const x = sprite.x;
+      for (const r of this.rampas) {
+        if (r === j.rampaIgnorada && ahora < j.ignorarHasta) continue;
+        if (x < r.minX - 12 || x > r.maxX + 12) continue;
+        // (si está un poco fuera de los extremos, medimos la altura en el extremo)
+        const yLinea = r.y0 + (Phaser.Math.Clamp(x, r.minX, r.maxX) - r.x0) * r.pendiente;
+        const pies = alturaPies();
+        // "En el suelo" incluye el instante justo después de soltar otra escalera
+        // (así se pasa de una escalera a la siguiente sin saltar).
+        const enSuelo = cuerpo.blocked.down || ahora - j.ultimaSuelta < 150;
+        let entra = false;
+        if (enSuelo && Math.abs(pies - yLinea) <= 6) {
+          if (Math.abs(x - r.x0) <= 12 && arriba) entra = true; // extremo de abajo
+          if (Math.abs(x - r.x1) <= 12 && abajo) entra = true;  // extremo de arriba
+        } else if (!enSuelo && cuerpo.velocity.y > 30 && pies >= yLinea - 4 && pies <= yLinea + 12) {
+          entra = true; // cayó encima de la escalera
+        }
+        if (entra) {
+          j.rampa = r;
+          j.escalando = false;
+          break;
+        }
+      }
+      if (!j.rampa) return false;
+    }
+
+    const r = j.rampa;
+    cuerpo.allowGravity = false;
+
+    if (saltar) {
+      j.rampa = null;
+      j.rampaIgnorada = r;
+      j.ignorarHasta = ahora + 250;
+      cuerpo.allowGravity = true;
+      const lado = derecha ? 1 : izquierda ? -1 : 0;
+      if (lado) j.mirando = lado > 0;
+      sprite.setVelocity(lado * 100, -300);
+      return false;
+    }
+
+    // Hacia dónde avanza en x: ←/→ manda; si no, ↑ sube y ↓ baja por la escalera.
+    const horizontal = (derecha ? 1 : 0) - (izquierda ? 1 : 0);
+    const vertical = (arriba ? 1 : 0) - (abajo ? 1 : 0);
+    const dir = horizontal !== 0 ? horizontal : vertical * r.signoSubida;
+    const vx = dir * 90;
+    sprite.setVelocity(vx, vx * r.pendiente);
+
+    // Corrección: mantiene los pies EXACTAMENTE sobre la línea de la escalera.
+    const yLinea = r.y0 + (sprite.x - r.x0) * r.pendiente;
+    sprite.y += yLinea - alturaPies();
+
+    // ¿Llegó a un extremo? Entonces se suelta y queda parado sobre el piso.
+    const sube = dir * r.signoSubida > 0;
+    const finX = sube ? r.x1 : r.x0;
+    if (dir !== 0 && (sprite.x - finX) * dir >= 0) {
+      sprite.x = finX;
+      sprite.y += (sube ? r.y1 : r.y0) - alturaPies();
+      j.rampa = null;
+      j.rampaIgnorada = r;
+      j.ignorarHasta = ahora + 250;
+      j.ultimaSuelta = ahora;
+      j.sinSaltarArriba = true; // ↑ no salta hasta que la suelte
+      cuerpo.allowGravity = true;
+      sprite.setVelocity(0, 0);
+      return true;
+    }
+
+    // Dibujo: caminando mientras se mueve; quieto, de frente.
+    if (dir !== 0) {
+      j.mirando = dir > 0;
+      sprite.anims.play(j.animacion, true);
+      sprite.setFlipX(j.mirando);
+    } else {
+      sprite.anims.stop();
+      sprite.setTexture(`${j.nombre}_poses`, 0);
+      sprite.setFlipX(Math.floor(this.time.now / 700) % 2 === 0);
+    }
+    return true;
   }
 
   // Controla a UN jugador: caminar, saltar, trepar escaleras y animarse.
@@ -364,6 +499,9 @@ class EscenaPrueba extends Phaser.Scene {
     const abajo = t.abajo.isDown;
     const saltar = Phaser.Input.Keyboard.JustDown(t.saltar);
     const cuerpo = sprite.body;
+
+    // ¿Está en una escalera diagonal? Si sí, ella se encarga de todo este cuadro.
+    if (this.manejarRampas(j, izquierda, derecha, arriba, abajo, saltar)) return;
 
     // ¿Está tocando una escalera?
     let sobreEscalera = false;
@@ -461,7 +599,8 @@ class EscenaPrueba extends Phaser.Scene {
     }
 
     // Saltar: su tecla de salto (o ↑/W cuando no hay escalera cerca).
-    if ((saltar || arriba) && cuerpo.blocked.down) {
+    if (!arriba) j.sinSaltarArriba = false;
+    if ((saltar || (arriba && !j.sinSaltarArriba)) && cuerpo.blocked.down) {
       sprite.setVelocityY(-340);
     }
   }
