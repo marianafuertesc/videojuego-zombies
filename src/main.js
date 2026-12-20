@@ -47,7 +47,7 @@ const ARMAS = {
 // Alturas de los pisos (donde pisan los pies), medidas sobre la imagen.
 const PLANTA_BAJA = 1770;
 const SEGUNDO = 1052;
-const DESCANSO = 825;      // el descansillo de las escaleras
+const DESCANSO = 672;      // el descansillo de las escaleras (casi a la altura del balcón)
 const TERCERO_IZQ = 645;   // balcón de la maleta
 const TERCERO_DER = 553;   // pasillo de la puerta B-301
 const BASE_ESC_BAJA = 1408; // arriba de las escaleras del fondo de la planta baja
@@ -60,9 +60,9 @@ const PAREDES = [
   [3960, 400, TERCERO_DER],    // tercer piso (puerta B-301), extremo derecho
   // Descansillo de las escaleras: una barandilla BAJA en su borde izquierdo. No deja caminar
   // hacia afuera y caer, pero sí se puede SALTAR por encima para llegar al balcón de la maleta.
-  [1590, DESCANSO - 52, DESCANSO, 'izq'],
+  [1610, DESCANSO - 52, DESCANSO, 'izq'],
   // Balcón izquierdo del 3.er piso (el de la maleta), en su borde derecho: también baranda baja.
-  [1560, TERCERO_IZQ - 52, TERCERO_IZQ],
+  [1430, TERCERO_IZQ - 52, TERCERO_IZQ],
 ];
 
 // La reja del pasillo de salida, en la planta baja (A-114). Medidas sobre la imagen.
@@ -74,17 +74,17 @@ const SALIDA = { desde: 2760, hasta: 3460 };
 const PISOS = [
   [0, 4200, PLANTA_BAJA],       // planta baja
   [0, 4130, SEGUNDO],           // segundo piso
-  [1590, 1905, DESCANSO],       // descansillo de la escalera
+  [1610, 2085, DESCANSO],       // descansillo de la escalera
   [2350, 3960, TERCERO_DER],    // tercer piso, lado derecho (B-301)
-  [0, 1560, TERCERO_IZQ],       // tercer piso, balcón izquierdo (el de la maleta)
+  [0, 1430, TERCERO_IZQ],       // tercer piso, balcón izquierdo (el de la maleta)
   [3560, 3665, BASE_ESC_BAJA],  // arriba de las escaleras del fondo (detrás del pilar)
 ];
 
 // Escaleras en diagonal: del extremo de ABAJO (x0, y0) al extremo de ARRIBA (x1, y1).
 const RAMPAS = [
   { x0: 3990, y0: PLANTA_BAJA, x1: 3650, y1: BASE_ESC_BAJA }, // planta baja -> pilar del fondo
-  { x0: 2210, y0: SEGUNDO, x1: 1850, y1: DESCANSO },          // segundo piso -> descansillo
-  { x0: 1862, y0: DESCANSO + 1, x1: 2350, y1: TERCERO_DER },  // descansillo -> tercer piso
+  { x0: 2290, y0: SEGUNDO, x1: 1905, y1: DESCANSO },          // segundo piso -> descansillo
+  { x0: 2085, y0: DESCANSO, x1: 2350, y1: TERCERO_DER },  // descansillo -> tercer piso
 ];
 
 // Las escaleras del fondo de la planta baja se pierden detrás de un pilar: arriba se cruza
