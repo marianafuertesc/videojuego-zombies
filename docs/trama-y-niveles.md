@@ -145,3 +145,9 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - ✅ Se dibuja en píxeles exactos (cada píxel de tu dibujo es un píxel del juego) y se amplía x2, así que es más grande que Camilo y Mariana.
 - ✅ Cuando Marlon golpea a alguien muestra el cuadro de ataque medio segundo.
 - ❓ Sigue pendiente: cuántos golpes aguanta, qué ataques tiene y qué dice.
+
+### Zombi, versión 2 (de lado, decidido)
+
+- ✅ Reemplaza al zombi anterior. 7 cuadros: quieto, 4 de caminar, **ataque con los brazos extendidos** y **golpe** (con sangre). Original en `arte/zombi_v2_original.png`; el anterior quedó en `arte/antiguos/zombi_v1.png`.
+- ✅ Píxeles exactos, ampliado x1.5 (unos 54 px: apenas más alto que Camilo y Mariana por el cono).
+- ✅ Todos los zombis muestran el cuadro de ataque medio segundo cuando golpean a alguien.

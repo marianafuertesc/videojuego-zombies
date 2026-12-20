@@ -19,8 +19,8 @@ const P = (v) => v * ESC;
 // Los personajes (y los zombis) se dibujan 25 % más grandes para que queden
 // proporcionales al edificio. La caja de choque crece con ellos.
 const TAMANO_PERSONAJE = 1.75;
-// El zombi se dibuja a 77 px de alto con el cono: este factor lo deja en ~49 px.
-const ESCALA_ZOMBI = 0.64;
+// El zombi (de lado, píxeles exactos) mide 36 px con el cono: x1.5 lo deja en ~54 px.
+const ESCALA_ZOMBI = 1.5;
 // Marlon es un jefe: su dibujo mide 34 px de alto y se amplía x2 (unos 68 px), más
 // grande que los jugadores (51 px). Escala entera = píxeles parejos.
 const ESCALA_MARLON = 2;
@@ -70,10 +70,11 @@ class EscenaPrueba extends Phaser.Scene {
   preload() {
     this.load.image('nivel1', 'assets/niveles/nivel1.png');
     this.load.image('reja', 'assets/niveles/reja.png');
-    // El zombi: 6 cuadros de 48x96 (0-3 caminar, 4 golpe, 5 aturdido). Mira a la IZQUIERDA.
+    // El zombi, de LADO y en píxeles exactos: 7 cuadros de 34x38.
+    //   0 = quieto · 1 a 4 = caminar · 5 = ataque (brazos extendidos) · 6 = golpe. Mira a la IZQUIERDA.
     this.load.spritesheet('zombi', 'assets/personajes/zombi.png', {
-      frameWidth: 48,
-      frameHeight: 96,
+      frameWidth: 34,
+      frameHeight: 38,
     });
     // Marlon (jefe #1), de LADO y en píxeles exactos: cuadros de 30x36.
     //   0 = quieto con la regla · 1 a 4 = caminar · 5 = ataque con la regla · 6 = golpe
@@ -111,7 +112,6 @@ class EscenaPrueba extends Phaser.Scene {
     // --- El edificio de fondo (tu imagen). No es pixel art puro, así que le pedimos
     // suavizado en vez del modo "pixelado" del resto del juego.
     this.textures.get('nivel1').setFilter(Phaser.Textures.FilterMode.LINEAR);
-    this.textures.get('zombi').setFilter(Phaser.Textures.FilterMode.LINEAR);
     this.anims.create({
       key: 'marlon-caminar',
       frames: this.anims.generateFrameNumbers('marlon', { start: 1, end: 4 }),
@@ -120,7 +120,7 @@ class EscenaPrueba extends Phaser.Scene {
     });
     this.anims.create({
       key: 'zombi-caminar',
-      frames: this.anims.generateFrameNumbers('zombi', { start: 0, end: 3 }),
+      frames: this.anims.generateFrameNumbers('zombi', { start: 1, end: 4 }),
       frameRate: 6,
       repeat: -1,
     });
@@ -355,12 +355,15 @@ class EscenaPrueba extends Phaser.Scene {
 
   // Los tres números están medidos sobre la imagen: altura del piso y límites de su ronda.
   crearZombie(piso, desde, hasta) {
-    // El dibujo mide 77 px de alto (con el cono); lo reducimos a unos 41 px en el mundo,
-    // un poco más alto que los jugadores (36 px), como en tu dibujo.
+    // El dibujo mide 36 px de alto (con el cono) y se amplía x1.5: unos 54 px en el mundo,
+    // un poco más alto que los jugadores (51 px) por el cono.
     const z = this.zombies.create(P((desde + hasta) / 2), P(piso) - 50, 'zombi', 0);
     z.setScale(ESCALA_ZOMBI);
-    // Caja de choque (en px del dibujo): el cuerpo sin los brazos; los pies en la fila 86.
-    z.body.setSize(20, 74).setOffset(14, 12);
+    // Caja de choque (en px del dibujo): el cuerpo sin los brazos; los pies en la fila 36.
+    z.body.setSize(12, 35).setOffset(10, 2);
+    z.cuadrosDerrota = [6]; // al vencerlo se queda en el cuadro de golpe (con sangre)
+    z.cuadroAtaque = 5;     // brazos extendidos
+    z.animCaminar = 'zombi-caminar';
     z.minX = P(desde);
     z.maxX = P(hasta);
     z.dir = -1;
@@ -376,6 +379,8 @@ class EscenaPrueba extends Phaser.Scene {
     m.setScale(ESCALA_MARLON);
     m.body.setSize(12, 34).setOffset(12, 1); // el cuerpo; los pies en la fila 34 del dibujo
     m.cuadrosDerrota = [6]; // al vencerlo se queda en el cuadro de golpe
+    m.cuadroAtaque = 5;     // ataque con la regla
+    m.animCaminar = 'marlon-caminar';
     m.minX = P(desde);
     m.maxX = P(hasta);
     m.dir = -1;
@@ -446,7 +451,7 @@ class EscenaPrueba extends Phaser.Scene {
 
     if (jugador.invulnerable) return;
 
-    if (zombie.esJefe) this.atacarJefe(zombie);
+    this.atacarEnemigo(zombie);
     this.vidas--; // las vidas son compartidas
     this.actualizarMarcadores();
     if (this.vidas <= 0) {
@@ -476,17 +481,18 @@ class EscenaPrueba extends Phaser.Scene {
     });
   }
 
-  // Marlon golpea con la regla: se detiene medio segundo mostrando el cuadro de ATAQUE (5).
-  atacarJefe(jefe) {
-    if (jefe.atacando || jefe.muriendo) return;
-    jefe.atacando = true;
-    jefe.anims.stop();
-    jefe.setFrame(5);
-    jefe.setVelocityX(0);
+  // Un enemigo golpea (Marlon con la regla, el zombi con los brazos): se detiene medio
+  // segundo mostrando su cuadro de ATAQUE.
+  atacarEnemigo(enemigo) {
+    if (enemigo.atacando || enemigo.muriendo) return;
+    enemigo.atacando = true;
+    enemigo.anims.stop();
+    enemigo.setFrame(enemigo.cuadroAtaque);
+    enemigo.setVelocityX(0);
     this.time.delayedCall(500, () => {
-      if (!jefe.active || jefe.muriendo) return;
-      jefe.atacando = false;
-      jefe.anims.play('marlon-caminar');
+      if (!enemigo.active || enemigo.muriendo) return;
+      enemigo.atacando = false;
+      enemigo.anims.play(enemigo.animCaminar);
     });
   }
 
