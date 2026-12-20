@@ -44,9 +44,11 @@ const SALUD_ZOMBI = 4;
 const SALUD_MARLON = 15;
 // Las armas. `cuadro` es el dibujo dentro de `<nombre>_ataque` (0 puño, 1 espada, 2 pistola);
 // `alcance` y `dano` están en px del mundo y en puntos de vida; los tiempos, en milisegundos.
-// Por ahora solo funcionan los puños; la espada y la pistola llegan con la maleta.
+// La pistola (cuadro 2) llega más adelante, con munición.
 const ARMAS = {
-  puno: { cuadro: 0, dano: 1, alcance: 24, impacto: 90, duracion: 280, espera: 150 },
+  puno: { nombre: 'Puños', cuadro: 0, dano: 1, alcance: 24, impacto: 90, duracion: 280, espera: 150 },
+  // La espada (sale de la maleta de Soto): pega 3 y es la única que le hace daño a Marlon.
+  espada: { nombre: 'Espada', cuadro: 1, dano: 3, alcance: 30, impacto: 110, duracion: 320, espera: 180 },
 };
 
 // Alturas de los pisos (donde pisan los pies), medidas sobre la imagen.
@@ -74,6 +76,24 @@ const PAREDES = [
 const REJA = { x: 2712, y: 1326, ancho: 800, alto: 422 };
 // Zona de salida (el pasillo): los DOS jugadores deben estar dentro, con la reja abierta.
 const SALIDA = { desde: 2760, hasta: 3460 };
+
+// Soto espera en el balcón de la maleta (3.er piso, izquierda). Medidas sobre la imagen.
+const SOTO = { x: 620, y: TERCERO_IZQ };
+
+// Mensaje de texto al empezar el nivel (escena importante: el juego se pausa).
+const DIALOGO_MENSAJE = [
+  ['Soto', '¡Camilo, Mariana! Estoy en el tercer piso, en el balcón del lado izquierdo.'],
+  ['Soto', 'Conseguí una maleta con armas. ¡Suban ya, hay zombis por todo el edificio!'],
+];
+// La charla cuando llegan hasta él.
+const DIALOGO_SOTO = [
+  ['Soto', '¡Por fin llegan! Esta es la maleta. Tomen, una espada para cada uno.'],
+  ['Mariana', 'Menos mal, Soto. Ya no podía más a puño limpio.'],
+  ['Soto', 'Cuidado: al abrirla sonó la alarma. Van a salir más zombis en el segundo piso.'],
+  ['Soto', 'La reja de abajo solo abre con la tarjeta de acceso. La tiene el profesor Marlon, en el salón B-301.'],
+  ['Camilo', '¿Marlon? ¿Nuestro profesor Marlon?'],
+  ['Soto', 'Ya no es el mismo. Con los puños no le harán nada, pero con la espada sí. ¡Suerte!'],
+];
 
 // Pisos por donde se camina: [desde x, hasta x, altura y].
 const PISOS = [
@@ -118,6 +138,9 @@ class EscenaPrueba extends Phaser.Scene {
     for (const v of ['zombi_chica', 'zombi_balde']) {
       this.load.spritesheet(v, `assets/personajes/${v}.png`, { frameWidth: 34, frameHeight: 42 });
     }
+    // Soto (el amigo de la maleta): 7 cuadros de 24x47, miran a la DERECHA.
+    //   0 = de frente · 1 a 4 = caminar · 5 = golpeado · 6 = pulgar arriba
+    this.load.spritesheet('soto', 'assets/personajes/soto.png', { frameWidth: 24, frameHeight: 47 });
     // Marlon (jefe #1), de LADO y en píxeles exactos: cuadros de 30x36.
     //   0 = quieto con la regla · 1 a 4 = caminar · 5 = ataque con la regla · 6 = golpe
     // Mira a la IZQUIERDA.
@@ -149,6 +172,7 @@ class EscenaPrueba extends Phaser.Scene {
   // Al reiniciar el nivel por perder una vida, las vidas que quedan pasan por aquí.
   init(datos) {
     this.vidasInicial = datos && datos.vidas ? datos.vidas : 3;
+    this.esReinicio = !!(datos && datos.reinicio); // si perdió una vida, no repite el mensaje
   }
 
   create() {
@@ -159,6 +183,8 @@ class EscenaPrueba extends Phaser.Scene {
     this.llego = false;
     this.rejaAbierta = false;
     this.salio = false;
+    this.enDialogo = false;
+    this.sotoHablo = false;
 
     this.crearTexturas();
 
@@ -258,10 +284,7 @@ class EscenaPrueba extends Phaser.Scene {
     // Barras de vida de los dos jugadores (arriba a la derecha): nombre + barra.
     this.hudBarras = this.add.graphics().setScrollFactor(0).setDepth(10);
     this.jugadores.forEach((j, i) => {
-      this.add
-        .text(ANCHO - 160, 6 + i * 14, j.nombre === 'camilo' ? 'Camilo' : 'Mariana', estilo)
-        .setScrollFactor(0)
-        .setDepth(10);
+      j.textoNombre = this.add.text(ANCHO - 200, 6 + i * 14, '', estilo).setScrollFactor(0).setDepth(10);
     });
     // Barras de los enemigos: un solo dibujo que se rehace en cada cuadro.
     this.barrasEnemigos = this.add.graphics().setDepth(6);
@@ -275,6 +298,121 @@ class EscenaPrueba extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(10);
     this.actualizarMarcadores();
+
+    // --- Soto, esperando en el balcón de la maleta (3.er piso, a la izquierda) ---------
+    this.soto = this.add.sprite(P(SOTO.x), P(SOTO.y), 'soto', 2).setOrigin(0.5, 1).setScale(1.5).setDepth(3);
+    this.teclasAvanzar = [tecla(KC.ENTER), tecla(KC.SPACE)];
+    // Mensaje de texto de Soto al empezar el nivel (solo la primera vez, no al reintentar).
+    if (!this.esReinicio) {
+      this.time.delayedCall(400, () => this.iniciarDialogo(DIALOGO_MENSAJE, null, true));
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // ESCENAS DE TEXTO (importantes): el juego se pausa, se muestra una caja abajo y se
+  // avanza con Enter o Espacio. `lineas` = [[quién, texto], ...].
+  // ---------------------------------------------------------------------------
+  iniciarDialogo(lineas, alTerminar, esMensaje = false) {
+    if (this.enDialogo) return;
+    this.enDialogo = true;
+    this.dialogoLineas = lineas;
+    this.dialogoPos = 0;
+    this.dialogoFin = alTerminar;
+    this.dialogoDesde = this.time.now;
+    this.physics.world.pause();
+    for (const j of this.jugadores) {
+      j.sprite.anims.stop();
+      j.sprite.setTexture(j.nombre, 0);
+    }
+    for (const z of this.zombies.getChildren()) z.anims.pause();
+    const caja = this.add.container(0, 0).setScrollFactor(0).setDepth(20);
+    const fondo = this.add.graphics();
+    fondo.fillStyle(esMensaje ? 0x10223a : 0x000000, 0.88).fillRect(8, ALTO - 62, ANCHO - 16, 54);
+    fondo.lineStyle(1, esMensaje ? 0x58c4ff : 0xffffff, 1).strokeRect(8, ALTO - 62, ANCHO - 16, 54);
+    this.dialogoNombre = this.add.text(14, ALTO - 58, '', { fontFamily: 'monospace', fontSize: '9px', color: '#ffd54a' });
+    this.dialogoTexto = this.add.text(14, ALTO - 46, '', {
+      fontFamily: 'monospace',
+      fontSize: '9px',
+      color: '#ffffff',
+      wordWrap: { width: ANCHO - 32 },
+      lineSpacing: 2,
+    });
+    this.dialogoPista = this.add
+      .text(ANCHO - 14, ALTO - 18, '▼ Enter', { fontFamily: 'monospace', fontSize: '8px', color: '#aaaaaa' })
+      .setOrigin(1, 0);
+    caja.add([fondo, this.dialogoNombre, this.dialogoTexto, this.dialogoPista]);
+    this.dialogoCaja = caja;
+    this.dialogoEsMensaje = esMensaje;
+    this.mostrarLineaDialogo();
+  }
+
+  mostrarLineaDialogo() {
+    const [quien, texto] = this.dialogoLineas[this.dialogoPos];
+    const colores = { Soto: '#7fd1ff', Camilo: '#ffd54a', Mariana: '#ff8a8a' };
+    this.dialogoNombre
+      .setText((this.dialogoEsMensaje ? '[Mensaje] ' : '') + quien)
+      .setColor(colores[quien] || '#ffffff');
+    this.dialogoTexto.setText(texto);
+  }
+
+  atenderDialogo() {
+    if (this.time.now - this.dialogoDesde < 250) return; // evita saltarse la línea sin querer
+    const pulsada = this.teclasAvanzar.some((k) => Phaser.Input.Keyboard.JustDown(k));
+    if (!pulsada) return;
+    this.dialogoDesde = this.time.now;
+    this.dialogoPos++;
+    if (this.dialogoPos < this.dialogoLineas.length) {
+      this.mostrarLineaDialogo();
+      return;
+    }
+    this.dialogoCaja.destroy();
+    this.enDialogo = false;
+    this.physics.world.resume();
+    for (const z of this.zombies.getChildren()) z.anims.resume();
+    if (this.dialogoFin) this.dialogoFin();
+  }
+
+  // Cuando un jugador llega hasta Soto: escena de la maleta.
+  revisarSoto() {
+    if (this.sotoHablo) return;
+    const cerca = this.jugadores.some(
+      (j) => Math.abs(j.sprite.x - this.soto.x) < 48 && Math.abs(j.sprite.body.bottom - this.soto.y) < 30
+    );
+    if (!cerca) return;
+    this.sotoHablo = true;
+    this.soto.setFrame(0);
+    this.iniciarDialogo(DIALOGO_SOTO, () => this.sacarArmas());
+  }
+
+  // Termina la charla: Soto abre la maleta, los dos reciben la espada y suena la alarma.
+  sacarArmas() {
+    this.soto.setFrame(6); // pulgar arriba
+    this.time.delayedCall(1800, () => this.soto && this.soto.active && this.soto.setFrame(2));
+    for (const j of this.jugadores) j.arma = 'espada';
+    this.actualizarMarcadores();
+    this.mostrarMensaje('¡Recibieron una espada cada uno!\n(pega 3 veces más fuerte que el puño)', '#7fd1ff');
+    // La alarma: destellos rojos y más zombis en el segundo piso.
+    this.time.delayedCall(2500, () => {
+      for (let i = 0; i < 3; i++) this.time.delayedCall(i * 500, () => this.cameras.main.flash(300, 255, 0, 0));
+      this.cameras.main.shake(600, 0.004);
+      this.mostrarMensaje('¡Sonó una alarma!\n¡Están saliendo zombis en el segundo piso!', '#ff6666');
+      [[1800, 'zombi'], [2400, 'zombi_chica'], [3000, 'zombi_balde']].forEach(([x, v], i) =>
+        this.time.delayedCall(1200 + i * 1500, () => this.aparecerZombi(SEGUNDO, x, v))
+      );
+      [[1500, 'zombi'], [3400, 'zombi_chica']].forEach(([x, v], i) =>
+        this.time.delayedCall(9000 + i * 2000, () => this.aparecerZombi(SEGUNDO, x, v))
+      );
+    });
+  }
+
+  // Un zombi que sale (con un fundido) y va directo a atacar.
+  aparecerZombi(piso, x, variante) {
+    if (this.muerto) return;
+    const z = this.crearZombie(piso, x - 400, x + 400, variante);
+    z.setPosition(P(x), P(piso) - 50);
+    z.setAlpha(0);
+    this.tweens.add({ targets: z, alpha: 1, duration: 400 });
+    return z;
   }
 
   // ---------------------------------------------------------------------------
@@ -507,10 +645,7 @@ class EscenaPrueba extends Phaser.Scene {
       if (!llego) continue;
       o.hecha = true;
       for (const [x, variante] of o.zombis) {
-        const z = this.crearZombie(o.piso, x - 300, x + 300, variante);
-        z.setPosition(P(x), P(o.piso) - 50);
-        z.setAlpha(0);
-        this.tweens.add({ targets: z, alpha: 1, duration: 400 });
+        this.aparecerZombi(o.piso, x, variante);
       }
     }
   }
@@ -566,6 +701,12 @@ class EscenaPrueba extends Phaser.Scene {
   actualizarMarcadores() {
     this.textoVidas.setText('Vidas: ' + '♥'.repeat(Math.max(this.vidas, 0)));
     this.textoZombies.setText('Zombies: ' + this.zombiesEliminados);
+    // Nombre y arma de cada jugador.
+    for (const j of this.jugadores) {
+      if (j.textoNombre) {
+        j.textoNombre.setText((j.nombre === 'camilo' ? 'Camilo' : 'Mariana') + ' · ' + ARMAS[j.arma].nombre);
+      }
+    }
     // Barras de vida de los jugadores.
     const g = this.hudBarras;
     g.clear();
@@ -733,7 +874,7 @@ class EscenaPrueba extends Phaser.Scene {
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(10);
-    this.time.delayedCall(2000, () => this.scene.restart({ vidas: quedan > 0 ? quedan : 3 }));
+    this.time.delayedCall(2000, () => this.scene.restart({ vidas: quedan > 0 ? quedan : 3, reinicio: quedan > 0 }));
   }
 
   // --- Combate cuerpo a cuerpo ---------------------------------------------------------
@@ -788,7 +929,7 @@ class EscenaPrueba extends Phaser.Scene {
   // Un golpe llega a un enemigo: le baja la vida, lo empuja y muestra su dibujo de herido.
   // Marlon todavía no recibe daño (los puños no le hacen nada; falta la maleta).
   herirEnemigo(z, dano, dir) {
-    if (z.esJefe) dano = 0;
+    if (z.esJefe && dano < 2) dano = 0; // los puños no le hacen nada, la espada sí
     z.salud -= dano;
     if (z.salud <= 0) {
       this.derrotarZombie(z);
@@ -844,6 +985,10 @@ class EscenaPrueba extends Phaser.Scene {
 
   // update() corre ~60 veces por segundo.
   update() {
+    if (this.enDialogo) {
+      this.atenderDialogo();
+      return;
+    }
     // La cámara apunta al punto medio entre los dos jugadores.
     const [a, b] = this.jugadores.map((j) => j.sprite);
     this.puntoCamara.setPosition((a.x + b.x) / 2, (a.y + b.y) / 2);
@@ -887,6 +1032,7 @@ class EscenaPrueba extends Phaser.Scene {
 
     if (this.muerto) return;
     this.revisarOleadas();
+    this.revisarSoto();
     for (const j of this.jugadores) {
       if (j.pasando) continue; // está en pleno fundido de un paso (ver PASOS)
       if (Phaser.Input.Keyboard.JustDown(j.teclas.golpear)) this.golpear(j);

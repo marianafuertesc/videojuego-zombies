@@ -196,3 +196,11 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - Cada zombi patrulla su zona, pero si ve a un jugador **en su mismo piso a menos de 190 px** (media pantalla) lo persigue (62 px/s; los jugadores corren a 120). No se sale de su piso.
 - Hay 11 enemigos al empezar (10 zombis + Marlon) y 4 **oleadas** que aparecen al cruzar una línea (2 en la planta baja, 2 en el segundo piso), con fundido, y salen directo a atacar.
 - Pendiente: zombis que salen de puertas, alarma al tomar la maleta, ajustar la dificultad probando a mano.
+
+## Soto y la maleta (versión 1)
+- Soto ya está en el juego (`soto.png`, 7 cuadros de 24x47 sacados de `arte/soto_original.png`; versión en píxeles exactos en `arte/soto_nativo.png`). Espera en el balcón de la maleta (3.er piso, izquierda).
+- Al empezar el nivel: **mensaje de texto de Soto** (escena importante: el juego se pausa, se avanza con Enter o Espacio). No se repite al reintentar tras perder una vida.
+- Al llegar hasta él: **charla** (Soto, Mariana, Camilo), recibe cada uno una **espada** (3 de daño; el HUD muestra el arma), Soto hace el pulgar arriba y **suena la alarma**: destellos rojos y salen 3 zombis en el segundo piso, y 2 más unos segundos después.
+- Marlon solo recibe daño con la espada (los puños no le hacen nada).
+- Diálogos escritos por mí como borrador: Mariana puede cambiarlos (constantes `DIALOGO_MENSAJE` y `DIALOGO_SOTO` en `src/main.js`).
+- Pendiente: la pistola con munición, pistas cortas (burbujas) sin pausa, Soto herido cuando llegan, Marlon (cómo habla), la tarjeta.
