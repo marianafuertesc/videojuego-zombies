@@ -319,12 +319,18 @@ class EscenaPrueba extends Phaser.Scene {
     this.dialogoPos = 0;
     this.dialogoFin = alTerminar;
     this.dialogoDesde = this.time.now;
+    this.dialogoEsMensaje = false;
     this.physics.world.pause();
     for (const j of this.jugadores) {
       j.sprite.anims.stop();
       j.sprite.setTexture(j.nombre, 0);
     }
     for (const z of this.zombies.getChildren()) z.anims.pause();
+    if (esMensaje) {
+      this.crearCelular();
+      this.mostrarLineaDialogo();
+      return;
+    }
     const caja = this.add.container(0, 0).setScrollFactor(0).setDepth(20);
     const fondo = this.add.graphics();
     fondo.fillStyle(esMensaje ? 0x10223a : 0x000000, 0.88).fillRect(8, ALTO - 62, ANCHO - 16, 54);
@@ -346,7 +352,73 @@ class EscenaPrueba extends Phaser.Scene {
     this.mostrarLineaDialogo();
   }
 
+  // El mensaje de texto se ve en un CELULAR en medio de la pantalla: cada Enter muestra el
+  // siguiente mensaje de Soto (como un chat) y el último Enter lo guarda.
+  crearCelular() {
+    const w = 130;
+    const h = 209;
+    const x = Math.round((ANCHO - w) / 2);
+    const y = 8;
+    const caja = this.add.container(0, 0).setScrollFactor(0).setDepth(20);
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.5).fillRect(0, 0, ANCHO, ALTO); // oscurece el juego
+    g.fillStyle(0x0b0b0f, 1).fillRoundedRect(x, y, w, h, 12); // el celular
+    g.lineStyle(1, 0x555566, 1).strokeRoundedRect(x, y, w, h, 12);
+    g.fillStyle(0xe6ebef, 1).fillRoundedRect(x + 5, y + 14, w - 10, h - 24, 5); // la pantalla
+    g.fillStyle(0x128c7e, 1).fillRect(x + 5, y + 14, w - 10, 24); // barra del contacto
+    g.fillStyle(0x222233, 1).fillRoundedRect(x + w / 2 - 14, y + 4, 28, 4, 2); // cámara
+    g.fillStyle(0xf4f4f4, 1).fillRoundedRect(x + 12, y + h - 9, w - 24, 2, 1); // barra inferior
+    const hora = this.add.text(x + 10, y + 3, '7:42', { fontFamily: 'monospace', fontSize: '6px', color: '#cccccc' });
+    const carita = this.add.image(x + 19, y + 17, 'soto', 0).setOrigin(0.5, 0).setScale(0.9).setCrop(0, 0, 24, 22);
+    const nombre = this.add.text(x + 32, y + 18, 'Soto', { fontFamily: 'monospace', fontSize: '9px', color: '#ffffff' });
+    const estado = this.add.text(x + 32, y + 29, 'en línea', { fontFamily: 'monospace', fontSize: '6px', color: '#c8f0e8' });
+    this.dialogoPista = this.add
+      .text(x + w / 2, y + h - 20, '▼ Enter', { fontFamily: 'monospace', fontSize: '7px', color: '#667788' })
+      .setOrigin(0.5, 0);
+    caja.add([g, hora, carita, nombre, estado, this.dialogoPista]);
+    this.dialogoCaja = caja;
+    this.dialogoEsMensaje = true;
+    this.celular = { x, y, w, h, siguienteY: y + 44 };
+    caja.y = 30;
+    caja.alpha = 0;
+    this.tweens.add({ targets: caja, y: 0, alpha: 1, duration: 300, ease: 'Sine.easeOut' });
+  }
+
+  // Un globo de chat de Soto (aparece con un fundido después de un instante, "escribiendo").
+  agregarBurbuja(texto) {
+    const c = this.celular;
+    const t = this.add.text(c.x + 14, c.siguienteY + 4, texto, {
+      fontFamily: 'monospace',
+      fontSize: '7px',
+      color: '#1b1b1b',
+      wordWrap: { width: c.w - 34 },
+      lineSpacing: 2,
+    });
+    const alto = Math.ceil(t.height) + 8;
+    const g = this.add.graphics();
+    g.fillStyle(0xffffff, 1).fillRoundedRect(c.x + 10, c.siguienteY, c.w - 26, alto, 4);
+    g.fillStyle(0xffffff, 1).fillTriangle(c.x + 10, c.siguienteY + 2, c.x + 6, c.siguienteY + 2, c.x + 10, c.siguienteY + 7);
+    const hora = this.add
+      .text(c.x + c.w - 18, c.siguienteY + alto - 7, '7:4' + (2 + this.dialogoPos), {
+        fontFamily: 'monospace',
+        fontSize: '5px',
+        color: '#8899aa',
+      })
+      .setOrigin(1, 0);
+    c.siguienteY += alto + 6;
+    for (const o of [g, t, hora]) {
+      o.setScrollFactor(0).setAlpha(0);
+      this.dialogoCaja.add(o);
+      this.tweens.add({ targets: o, alpha: 1, duration: 250, delay: 350 });
+    }
+    this.dialogoDesde = this.time.now + 350; // mientras "escribe", Enter no avanza
+  }
+
   mostrarLineaDialogo() {
+    if (this.dialogoEsMensaje) {
+      this.agregarBurbuja(this.dialogoLineas[this.dialogoPos][1]);
+      return;
+    }
     const [quien, texto] = this.dialogoLineas[this.dialogoPos];
     const colores = { Soto: '#7fd1ff', Camilo: '#ffd54a', Mariana: '#ff8a8a' };
     this.dialogoNombre

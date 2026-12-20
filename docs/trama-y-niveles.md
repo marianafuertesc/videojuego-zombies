@@ -204,3 +204,4 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - Marlon solo recibe daño con la espada (los puños no le hacen nada).
 - Diálogos escritos por mí como borrador: Mariana puede cambiarlos (constantes `DIALOGO_MENSAJE` y `DIALOGO_SOTO` en `src/main.js`).
 - Pendiente: la pistola con munición, pistas cortas (burbujas) sin pausa, Soto herido cuando llegan, Marlon (cómo habla), la tarjeta.
+- Actualización: el mensaje inicial de Soto ahora se ve como un **celular** en medio de la pantalla (chat con globos que aparecen uno por uno con Enter). La charla con Soto en el balcón sigue con la caja de texto de abajo.
