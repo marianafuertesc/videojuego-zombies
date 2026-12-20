@@ -167,3 +167,16 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - 📝 **Online**: cada jugador usará las **flechas** en SU computador. Por ahora, para probar, están los dos en el mismo teclado.
 - 📝 Fondo del nivel: dibujarlo por tramos (misma altura de pisos, solapando los bordes) da más resolución.
 - 📝 Final del nivel: serpentinas pequeñas, salto de celebración y pantalla en blanco.
+
+### Fondo del juego (decidido)
+
+- ❌ Convertir el fondo a pixel art **no se ve bien**: el fondo se queda en su estilo ilustrado (como el edificio actual). Se probó con la habitación inferior izquierda (`arte/habitacion_inferior_izquierda_original.png`).
+- 📝 Los tramos del mapa se dibujan en ese mismo estilo; la vista mostrará una habitación del tamaño de esa imagen. Pendiente: forma de los tramos (ancha 1493×640 o 16:9).
+
+### Soto (decidido) — dibujo en `arte/soto_original.png`
+
+- ✅ **Soto está en el tercer piso**, en el balcón izquierdo, **con la maleta de las armas**. No empieza con los jugadores.
+- ✅ Al empezar, Camilo y Mariana reciben un **mensaje de texto de Soto**: está en el tercer piso. Por eso saben que tienen que subir.
+- ✅ Cuando llegan, Soto les da la maleta y les explica que hay que **vencer a Marlon y quitarle la tarjeta** para abrir la reja.
+- 🎨 Sus cuadros: quieto, caminar, herido (con marcas rojas) y saludo con pulgar y brillitos.
+- ❓ Pendiente: qué hace Soto después de darles la maleta (¿se queda?, ¿lo vuelven a ver?).
