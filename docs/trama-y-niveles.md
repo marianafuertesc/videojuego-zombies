@@ -180,3 +180,13 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - ✅ Cuando llegan, Soto les da la maleta y les explica que hay que **vencer a Marlon y quitarle la tarjeta** para abrir la reja.
 - 🎨 Sus cuadros: quieto, caminar, herido (con marcas rojas) y saludo con pulgar y brillitos.
 - ❓ Pendiente: qué hace Soto después de darles la maleta (¿se queda?, ¿lo vuelven a ver?).
+
+## Mapa nuevo del Nivel 1 (hecho con los 9 tramos)
+
+- Los tramos 16 a 24 (`arte/tramos/`) se unieron en una sola imagen: `arte/mapa_nivel1_completo.png` (4200 x 1960). El juego usa una copia a la mitad (`public/assets/niveles/mapa1.png`, 2100 x 980) dibujada a escala 0.5, así que **4 px de la imagen = 1 px del mundo**.
+- Orden: planta baja = A-102 | pasillo de la basura | reja A-114 + escaleras del fondo; segundo piso = sala verde | escaleras en U | B-201; tercer piso = balcón de la maleta (A-302) | ventanas | pasillo de B-301.
+- Pisos (altura de los pies, sobre la imagen): planta baja 1770, segundo 1052, descansillo 825, balcón de la maleta 645, pasillo de B-301 553.
+- Escaleras del centro: 2.º piso → descansillo → 3.er piso (↑ abajo de cada tramo, ↓ arriba). Del descansillo se SALTA al balcón de la maleta.
+- Escaleras del fondo de la planta baja (nuevas, a la derecha): suben hasta un pilar; ahí se cruza al 2.º piso pulsando ↑ (y se vuelve pulsando ↓ en el 2.º piso, cerca de x=3700). **Pendiente de confirmar con Mariana** cómo quiere que lleguen al 2.º piso.
+- La reja se mueve sola (sube) y detrás queda un pasillo oscuro provisional.
+- Los fondos viejos pasaron a `arte/antiguos/`.
