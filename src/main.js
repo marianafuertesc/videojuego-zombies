@@ -24,6 +24,11 @@ class EscenaPrueba extends Phaser.Scene {
         frameWidth: 32,
         frameHeight: 32,
       });
+      // Poses de frente (cuadro 0) y de espalda (cuadro 1).
+      this.load.spritesheet(`${nombre}_poses`, `assets/personajes/${nombre}_poses.png`, {
+        frameWidth: 32,
+        frameHeight: 32,
+      });
     }
   }
 
@@ -401,12 +406,11 @@ class EscenaPrueba extends Phaser.Scene {
       sprite.setX(j.escaleraActual.x);
       sprite.setVelocityX(0);
       sprite.setVelocityY(arriba ? -90 : abajo ? 90 : 0);
-      if (arriba || abajo) {
-        sprite.anims.play(j.animacion, true);
-      } else {
-        sprite.anims.stop();
-        sprite.setFrame(0);
-      }
+      // En la escalera se ve de ESPALDA. Al subir o bajar alterna el lado (flipX)
+      // cada 180 ms, como si moviera brazos y piernas; si se detiene, queda quieto.
+      sprite.anims.stop();
+      sprite.setTexture(`${j.nombre}_poses`, 1);
+      sprite.setFlipX(arriba || abajo ? Math.floor(this.time.now / 180) % 2 === 0 : false);
       if (saltar) {
         // Salto para soltarse de la escalera (hacia el lado que estés pulsando).
         j.escalando = false;
@@ -431,15 +435,15 @@ class EscenaPrueba extends Phaser.Scene {
       sprite.setVelocityX(0);
     }
 
-    // Animación: en el aire = pose fija; caminando = animación; quieto = primer cuadro.
+    // Animación: en el aire = pose fija; caminando = animación; quieto = DE FRENTE.
     if (!cuerpo.blocked.down) {
       sprite.anims.stop();
-      sprite.setFrame(1);
+      sprite.setTexture(j.nombre, 1);
     } else if (izquierda || derecha) {
       sprite.anims.play(j.animacion, true);
     } else {
       sprite.anims.stop();
-      sprite.setFrame(0);
+      sprite.setTexture(`${j.nombre}_poses`, 0);
     }
 
     // Saltar: su tecla de salto (o ↑/W cuando no hay escalera cerca).
