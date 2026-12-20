@@ -15,6 +15,17 @@ const MUNDO_ALTO = Math.round(IMAGEN_ALTO * ESC);   // 384 px
 // Convierte una medida de la imagen original a una medida del mundo.
 const P = (v) => v * ESC;
 
+// Los personajes (y los zombis) se dibujan 25 % más grandes para que queden
+// proporcionales al edificio. La caja de choque crece con ellos.
+const TAMANO_PERSONAJE = 1.25;
+
+// Paredes invisibles para que nadie se caiga por el borde derecho de cada piso:
+// [x, desde y, hasta y] medidos sobre la imagen.
+const PAREDES = [
+  [1465, 250, 416],  // segundo piso
+  [1470, 30, 190],   // tercer piso
+];
+
 // Pisos por donde se camina (medidos sobre la imagen): [desde x, hasta x, altura y].
 const PISOS = [
   [0, 1493, 590],     // planta baja
@@ -137,7 +148,8 @@ class EscenaPrueba extends Phaser.Scene {
   crearJugador(nombre, x, teclas) {
     // Dibujo de 32x32, pero la "caja de choque" (hitbox) es más pequeña y ajustada
     // al cuerpo: 12 de ancho x 29 de alto, centrada en el dibujo.
-    const sprite = this.physics.add.sprite(x, P(590) - 20, nombre, 0);
+    const sprite = this.physics.add.sprite(x, P(590) - 30, nombre, 0);
+    sprite.setScale(TAMANO_PERSONAJE);
     sprite.body.setSize(12, 29).setOffset(10, 2);
     sprite.setCollideWorldBounds(true);
 
@@ -235,6 +247,15 @@ class EscenaPrueba extends Phaser.Scene {
         .refreshBody();
     }
 
+    // Paredes invisibles (12 px de grosor) en el borde derecho de los pisos.
+    for (const [x, desde, hasta] of PAREDES) {
+      this.plataformas
+        .create(P(x) + 6, P((desde + hasta) / 2), 'bloque')
+        .setDisplaySize(12, P(hasta - desde))
+        .setVisible(false)
+        .refreshBody();
+    }
+
     // Escaleras diagonales: se guardan con su pendiente para calcular la altura
     // exacta de la escalera en cada posición x.
     this.rampas = RAMPAS.map((r) => {
@@ -253,6 +274,8 @@ class EscenaPrueba extends Phaser.Scene {
       for (const [x0, x1, y] of PISOS) g.lineBetween(P(x0), P(y), P(x1), P(y));
       g.lineStyle(1, 0xff0000);
       for (const r of this.rampas) g.lineBetween(r.x0, r.y0, r.x1, r.y1);
+      g.lineStyle(1, 0x00aaff);
+      for (const [x, desde, hasta] of PAREDES) g.lineBetween(P(x), P(desde), P(x), P(hasta));
     }
   }
 
@@ -280,7 +303,8 @@ class EscenaPrueba extends Phaser.Scene {
 
   // Los tres números están medidos sobre la imagen: altura del piso y límites de su ronda.
   crearZombie(piso, desde, hasta) {
-    const z = this.zombies.create(P((desde + hasta) / 2), P(piso) - 18, 'zombie');
+    const z = this.zombies.create(P((desde + hasta) / 2), P(piso) - 26, 'zombie');
+    z.setScale(TAMANO_PERSONAJE);
     z.minX = P(desde);
     z.maxX = P(hasta);
     z.dir = -1;

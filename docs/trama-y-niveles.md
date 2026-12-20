@@ -101,3 +101,12 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
   3. "Sobrevive al jefe y escapa al campus"
 - ✅ **Jefe**: el profesor de Aplicadas, zombi. Lleva la llave en el bolsillo.
 - ❓ Pendiente: cómo se llega al balcón izquierdo del tercer piso, dónde empieza la pelea con el jefe, dónde sale Soto, qué coleccionable hay.
+
+### Nivel 1: flujo y salida (decidido)
+
+- ✅ **La maleta negra** está en el balcón izquierdo del tercer piso. Adentro hay **armas** útiles para vencer a Marlon (así que se empieza con los puños y la maleta da las primeras armas).
+- ✅ **La salida** es el pasillo abierto de la planta baja (el que se ve en el centro-derecha), cerrado con una **reja**.
+- ✅ **Marlon** está en los pisos de arriba. Hay que vencerlo (junto a los zombis) para llegar a la **sala del tercer piso** que abre la reja.
+- ✅ Al abrirse la reja, se baja **rápido** por las escaleras hasta la salida y se pasa al Nivel 2.
+- ✅ Los zombis deben morir con **puños, espadas y armas**, no solo saltándoles encima (la pisada se quita después).
+- ❓ Cómo se llega a la maleta (balcón izquierdo), cómo es Marlon y dónde/cómo es la pelea.
