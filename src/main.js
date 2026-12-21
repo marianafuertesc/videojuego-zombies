@@ -370,26 +370,33 @@ class EscenaPrueba extends Phaser.Scene {
     const ph = 87;
     const lcd = this.add.graphics().fillStyle(0xbab6a3, 1).fillRect(px, py, pw, ph);
     const oscuro = '#1b1b14';
-    const mini = { fontFamily: 'monospace', fontSize: '6px', color: oscuro };
+    const mini = { fontFamily: 'monospace', fontSize: '6px', fontStyle: 'bold', color: oscuro };
     const hora = this.add.text(px + 3, py + 2, '7:42', mini);
     // Rayitas de señal y batería, dibujadas con rectángulos (pixel art).
     const iconos = this.add.graphics().fillStyle(0x1b1b14, 1);
     [3, 5, 7].forEach((alto, k) => iconos.fillRect(px + pw - 28 + k * 3, py + 9 - alto, 2, alto));
     iconos.lineStyle(1, 0x1b1b14, 1).strokeRect(px + pw - 17, py + 3, 12, 6).fillRect(px + pw - 5, py + 5, 1, 2);
     iconos.fillRect(px + pw - 15, py + 5, 8, 2);
-    const de = this.add.text(px + 3, py + 13, 'De: Soto', { ...mini, fontStyle: 'bold' });
-    const linea = this.add.graphics().fillStyle(0x1b1b14, 1).fillRect(px + 3, py + 22, pw - 6, 1);
-    const texto = this.add.text(px + 3, py + 26, '', {
+    // Foto de perfil de Soto (su carita) en un marquito, y su nombre al lado.
+    const marco = this.add.graphics();
+    marco.fillStyle(0x8fb4a8, 1).fillRect(px + 3, py + 11, 18, 18);
+    marco.lineStyle(1, 0x1b1b14, 1).strokeRect(px + 3, py + 11, 18, 18);
+    const cara = this.add.image(px + 4 - 2 * 0.8, py + 12, 'soto', 0).setOrigin(0).setScale(0.8).setCrop(2, 0, 20, 20);
+    const de = this.add.text(px + 25, py + 13, 'Soto', { ...mini, fontSize: '8px', fontStyle: 'bold' });
+    const linea = this.add.graphics().fillStyle(0x1b1b14, 1).fillRect(px + 3, py + 31, pw - 6, 1);
+    const texto = this.add.text(px + 3, py + 34, '', {
       fontFamily: 'monospace',
-      fontSize: '7px',
-      color: oscuro,
-      wordWrap: { width: pw - 6 },
-      lineSpacing: 1,
+      fontSize: '8px',
+      fontStyle: 'bold',
+      color: '#0e0e0a',
+      wordWrap: { width: pw - 5 },
+      lineSpacing: 0,
     });
+    texto.setResolution(2);
     const izq = this.add.text(px + 3, py + ph - 9, 'Opciones', mini);
     const der = this.add.text(px + pw - 3, py + ph - 9, 'Siguiente', mini).setOrigin(1, 0);
-    const cuenta = this.add.text(px + pw - 3, py + 13, '', mini).setOrigin(1, 0);
-    caja.add([fondo, tel, lcd, hora, iconos, de, linea, texto, izq, der, cuenta]);
+    const cuenta = this.add.text(px + pw - 3, py + 20, '', mini).setOrigin(1, 0);
+    caja.add([fondo, tel, lcd, hora, iconos, marco, cara, de, linea, texto, izq, der, cuenta]);
     this.dialogoCaja = caja;
     this.dialogoEsMensaje = true;
     this.celular = { texto, der, cuenta };
