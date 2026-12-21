@@ -217,3 +217,13 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - `http://localhost:5173/?solo` → juega solo Camilo (flechas), sin Mariana.
 - `http://localhost:5173/?prueba` → lo mismo + teclas de ayuda: **1** inicio, **2** junto a la reja, **3** segundo piso izquierda, **4** pie de las escaleras, **5** balcón de Soto, **6** pasillo de B-301; **G** espada; **K** tarjeta; **V** no recibir daño (inmortal).
 - Los textos del celular de Soto ahora son HTML sobre el juego (nítidos, no pixelados).
+
+## Final del nivel: el beso (versión 1)
+- Cuando los dos están en el pasillo de la reja, **caminan solos el uno hacia el otro** (si estaban lejos) y se dan un beso con los 5 cuadros de `arte/beso_original.png` (procesados en `public/assets/personajes/beso.png`, 5 cuadros de 46x59), con corazones y **serpentinas chiquitas**; después la pantalla se vuelve **blanca** y sale "¡Nivel 1 superado!". En modo `?prueba` la tecla **7** abre la reja y lleva a los jugadores al pasillo para ver el final.
+- El texto del celular de Soto se dibuja ahora en un canvas con un pixelado MUY leve (constante `RES = 2` en `crearCelular`).
+- El lector de tarjeta ahora queda DETRÁS de los personajes.
+
+## Cambios que Mariana va a hacer en el mapa (pendientes de recibir)
+- La subida al balcón de Soto será una **escalera de incendios / escalera vertical de palo** pegada a la pared del fondo izquierda; Soto la baja luego, y las escaleras actuales van solo hacia Marlon.
+- Quizá quitar las barandas negras de los pisos de arriba y dejarlas solo en las escaleras.
+- Un fondo nuevo para lo que hay DETRÁS de la reja cuando sube.

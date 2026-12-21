@@ -152,6 +152,8 @@ class EscenaPrueba extends Phaser.Scene {
     }
     // Soto (el amigo de la maleta): 7 cuadros de 24x47, miran a la DERECHA.
     //   0 = de frente · 1 a 4 = caminar · 5 = golpeado · 6 = pulgar arriba
+    // El beso final de Camilo y Mariana: 5 cuadros de 46x59 (0-1 abrazados, 2-3 beso, 4 sonrisa).
+    this.load.spritesheet('beso', 'assets/personajes/beso.png', { frameWidth: 46, frameHeight: 59 });
     this.load.spritesheet('soto', 'assets/personajes/soto.png', { frameWidth: 24, frameHeight: 47 });
     // Marlon (jefe #1), de LADO y en píxeles exactos: cuadros de 30x36.
     //   0 = quieto con la regla · 1 a 4 = caminar · 5 = ataque con la regla · 6 = golpe
@@ -264,10 +266,10 @@ class EscenaPrueba extends Phaser.Scene {
     this.tarjetas = this.physics.add.group();
     this.physics.add.collider(this.tarjetas, this.plataformas);
     this.tieneTarjeta = false;
-    const lector = this.add.graphics().setDepth(2);
+    const lector = this.add.graphics().setDepth(-7);
     lector.fillStyle(0x222222, 1).fillRect(P(LECTOR.x) - 3, P(LECTOR.y) - 5, 6, 10);
     lector.lineStyle(1, 0x888888, 1).strokeRect(P(LECTOR.x) - 3, P(LECTOR.y) - 5, 6, 10);
-    this.ledLector = this.add.rectangle(P(LECTOR.x), P(LECTOR.y) - 2, 2, 2, 0xff3333).setDepth(3);
+    this.ledLector = this.add.rectangle(P(LECTOR.x), P(LECTOR.y) - 2, 2, 2, 0xff3333).setDepth(-6);
     this.tweens.add({ targets: this.ledLector, alpha: 0.3, duration: 500, yoyo: true, repeat: -1 });
     this.pistaLector = this.add
       .text(P(LECTOR.x), P(LECTOR.y) - 20, '↑ pasar la tarjeta', {
@@ -343,12 +345,12 @@ class EscenaPrueba extends Phaser.Scene {
     }
     if (PRUEBA) {
       this.add
-        .text(8, ALTO - 14, 'PRUEBA: 1-6 ir a · G espada · K tarjeta · V inmortal', { ...ayuda, color: '#ffcc66' })
+        .text(8, ALTO - 14, 'PRUEBA: 1-6 ir a · 7 final · G espada · K tarjeta · V inmortal', { ...ayuda, color: '#ffcc66' })
         .setScrollFactor(0)
         .setDepth(10);
       const KC2 = Phaser.Input.Keyboard.KeyCodes;
       this.teclasPrueba = {};
-      for (const n of ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'G', 'K', 'V']) {
+      for (const n of ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'G', 'K', 'V']) {
         this.teclasPrueba[n] = this.input.keyboard.addKey(KC2[n]);
       }
     }
@@ -435,57 +437,78 @@ class EscenaPrueba extends Phaser.Scene {
     const linea = this.add.graphics().fillStyle(0x1b1b14, 1).fillRect(px + 3, py + 31, pw - 6, 1);
     caja.add([fondo, tel, lcd, iconos, marco, cara, linea]);
 
-    // Los TEXTOS del celular son HTML por encima del juego: así las letras salen nítidas
-    // (el juego se dibuja en 400x225 y el texto de ahí se ve pixelado al agrandarlo).
-    // Todo se mide en "em": 1 em = 8 píxeles del juego, y el tamaño se ajusta a la ventana.
-    const dom = document.createElement('div');
-    Object.assign(dom.style, {
+    // Los TEXTOS del celular se dibujan en un <canvas> por encima del juego, al DOble de
+    // detalle que el juego (RES = 2): se leen bien pero conservan un pixelado MUY leve.
+    // (Con RES = 1 se ve igual de pixelado que el juego; con 4 casi no se nota.)
+    const RES = 2;
+    const lienzo = document.createElement('canvas');
+    lienzo.width = pw * RES;
+    lienzo.height = ph * RES;
+    Object.assign(lienzo.style, {
       position: 'fixed',
       pointerEvents: 'none',
       zIndex: '5',
-      fontFamily: 'Consolas, "Courier New", monospace',
-      fontWeight: 'bold',
-      color: '#14140e',
-      lineHeight: '1.1',
-      overflow: 'hidden',
+      imageRendering: 'pixelated',
       opacity: '0',
       transition: 'opacity 0.3s',
     });
-    // --u = cuánto mide en pantalla UN píxel del juego (se calcula al colocarlo).
-    const u = (v) => `calc(var(--u) * ${v})`;
-    const crear = (css, tam) => {
-      const e = document.createElement('div');
-      Object.assign(e.style, { position: 'absolute', whiteSpace: 'pre-wrap', fontSize: u(tam) }, css);
-      dom.appendChild(e);
-      return e;
+    const ctx = lienzo.getContext('2d');
+    const estado = { texto: '', der: 'Siguiente', cuenta: '' };
+    const dibujar = () => {
+      ctx.clearRect(0, 0, lienzo.width, lienzo.height);
+      ctx.fillStyle = '#14140e';
+      ctx.textBaseline = 'top';
+      const fuente = (px) => `bold ${px * RES}px Consolas, "Courier New", monospace`;
+      ctx.font = fuente(6.5);
+      ctx.fillText('7:42', 3 * RES, 1 * RES);
+      ctx.fillText('Opciones', 3 * RES, (ph - 9) * RES);
+      ctx.textAlign = 'right';
+      ctx.fillText(estado.der, (pw - 3) * RES, (ph - 9) * RES);
+      ctx.fillText(estado.cuenta, (pw - 3) * RES, 21 * RES);
+      ctx.textAlign = 'left';
+      ctx.font = fuente(9);
+      ctx.fillText('Soto', 25 * RES, 14 * RES);
+      ctx.font = fuente(8);
+      // El mensaje, partido en renglones según el ancho de la pantallita.
+      let linea = '';
+      let yy = 33;
+      for (const palabra of estado.texto.split(' ')) {
+        const prueba = linea ? linea + ' ' + palabra : palabra;
+        if (ctx.measureText(prueba).width > (pw - 6) * RES && linea) {
+          ctx.fillText(linea, 3 * RES, yy * RES);
+          yy += 9;
+          linea = palabra;
+        } else {
+          linea = prueba;
+        }
+      }
+      ctx.fillText(linea, 3 * RES, yy * RES);
     };
-    crear({ left: u(3), top: u(1) }, 6.5).textContent = '7:42';
-    crear({ left: u(25), top: u(14) }, 9).textContent = 'Soto';
-    const cuenta = crear({ right: u(3), top: u(21) }, 6.5);
-    const texto = crear({ left: u(3), top: u(33), width: u(pw - 6) }, 8);
-    crear({ left: u(3), bottom: u(2) }, 6.5).textContent = 'Opciones';
-    const der = crear({ right: u(3), bottom: u(2) }, 6.5);
-    document.body.appendChild(dom);
-    this.smsDom = dom;
-    this.smsRect = { px, py, pw, ph };
+    dibujar();
+    document.body.appendChild(lienzo);
+    this.smsDom = lienzo;
     this.colocarSmsDom = () => {
       const r = this.game.canvas.getBoundingClientRect();
       const k = r.width / ANCHO;
-      Object.assign(dom.style, {
+      Object.assign(lienzo.style, {
         left: `${r.left + px * k}px`,
         top: `${r.top + py * k}px`,
         width: `${pw * k}px`,
         height: `${ph * k}px`,
       });
-      dom.style.setProperty('--u', `${k}px`);
     };
     this.colocarSmsDom();
     window.addEventListener('resize', this.colocarSmsDom);
-    this.time.delayedCall(250, () => dom.style.opacity = '1');
-    const envolver = (el) => ({ setText: (t) => (el.textContent = t) });
+    this.time.delayedCall(250, () => (lienzo.style.opacity = '1'));
+    const envolver = (campo) => ({
+      setText: (t) => {
+        estado[campo] = t;
+        dibujar();
+      },
+    });
     this.dialogoCaja = caja;
     this.dialogoEsMensaje = true;
-    this.celular = { texto: envolver(texto), der: envolver(der), cuenta: envolver(cuenta) };
+    this.celular = { texto: envolver('texto'), der: envolver('der'), cuenta: envolver('cuenta') };
     caja.y = 30;
     caja.alpha = 0;
     this.tweens.add({ targets: caja, y: 0, alpha: 1, duration: 300, ease: 'Sine.easeOut' });
@@ -512,6 +535,11 @@ class EscenaPrueba extends Phaser.Scene {
         j.sprite.setVelocity(0, 0);
       }
     }
+    if (Phaser.Input.Keyboard.JustDown(t.SEVEN)) {
+      // Abre la reja y lleva a los jugadores al pasillo para ver el final.
+      this.abrirReja();
+      this.jugadores.forEach((j, i) => j.sprite.setPosition(P(2900 + i * 300), P(PLANTA_BAJA) - 60));
+    }
     if (Phaser.Input.Keyboard.JustDown(t.G)) {
       for (const j of this.jugadores) j.arma = 'espada';
       this.actualizarMarcadores();
@@ -524,6 +552,117 @@ class EscenaPrueba extends Phaser.Scene {
       this.inmortal = !this.inmortal;
       this.mostrarMensaje(this.inmortal ? 'Inmortal: SÍ' : 'Inmortal: NO', '#ffcc66');
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // EL FINAL DEL NIVEL: los dos cruzan la reja, caminan solos el uno hacia el otro, se dan
+  // un beso (con corazones y serpentinas) y la pantalla se vuelve blanca.
+  // ---------------------------------------------------------------------------
+  iniciarFinal() {
+    this.terminando = true;
+    this.faseFinal = 'caminar';
+    this.textoObjetivo.setVisible(false);
+    this.pistaLector.setVisible(false);
+    for (const j of this.jugadores) {
+      this.terminarGolpe(j);
+      j.rampa = null;
+      j.escalando = false;
+      j.sprite.body.allowGravity = true;
+      j.sprite.setVelocity(0, 0);
+    }
+  }
+
+  // Se llama en cada cuadro durante el final: si están lejos, caminan uno hacia el otro.
+  actualizarFinal() {
+    if (this.faseFinal !== 'caminar') return;
+    const js = this.jugadores;
+    if (js.length < 2) {
+      // (modo de prueba con una sola persona: el beso sale donde está)
+      this.empezarBeso(js[0].sprite.x, js[0].sprite.body.bottom);
+      return;
+    }
+    const [a, b] = js[0].sprite.x <= js[1].sprite.x ? [js[0], js[1]] : [js[1], js[0]];
+    if (b.sprite.x - a.sprite.x > 22) {
+      for (const [j, dir] of [[a, 1], [b, -1]]) {
+        j.mirando = dir > 0;
+        j.sprite.setVelocityX(dir * 70);
+        j.sprite.anims.play(j.animacion, true);
+        j.sprite.setFlipX(j.mirando);
+      }
+      return;
+    }
+    for (const j of js) {
+      j.sprite.setVelocityX(0);
+      j.sprite.anims.stop();
+    }
+    this.empezarBeso((a.sprite.x + b.sprite.x) / 2, Math.max(a.sprite.body.bottom, b.sprite.body.bottom));
+  }
+
+  empezarBeso(x, y) {
+    this.faseFinal = 'beso';
+    for (const j of this.jugadores) j.sprite.setVisible(false);
+    const k = this.add.sprite(x, y, 'beso', 0).setOrigin(0.5, 1).setScale(1.3).setDepth(5);
+    const orden = [0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 4, 4, 4, 4];
+    let n = 0;
+    this.time.addEvent({
+      delay: 300,
+      repeat: orden.length - 1,
+      callback: () => {
+        k.setFrame(orden[n]);
+        if (n === 4) this.lanzarSerpentinas();
+        if (n === orden.length - 1) this.time.delayedCall(900, () => this.pantallaBlanca());
+        n++;
+      },
+    });
+  }
+
+  // Serpentinas chiquitas de colores que caen por toda la pantalla.
+  lanzarSerpentinas() {
+    const colores = [0xff5577, 0xffd54a, 0x55ccff, 0x77dd77, 0xff9944, 0xcc77ff];
+    const vista = this.cameras.main.worldView;
+    for (let i = 0; i < 60; i++) {
+      const c = this.add
+        .rectangle(
+          vista.x + Phaser.Math.Between(0, ANCHO),
+          vista.y - Phaser.Math.Between(0, 60),
+          Phaser.Math.Between(1, 2),
+          Phaser.Math.Between(4, 8),
+          Phaser.Utils.Array.GetRandom(colores)
+        )
+        .setDepth(6)
+        .setAngle(Phaser.Math.Between(0, 180));
+      this.tweens.add({
+        targets: c,
+        y: vista.y + ALTO + 10,
+        x: c.x + Phaser.Math.Between(-30, 30),
+        angle: c.angle + Phaser.Math.Between(-360, 360),
+        duration: Phaser.Math.Between(1800, 3200),
+        delay: Phaser.Math.Between(0, 900),
+        onComplete: () => c.destroy(),
+      });
+    }
+  }
+
+  // Todo se vuelve blanco y aparece el cartel del final del nivel.
+  pantallaBlanca() {
+    const blanco = this.add.rectangle(0, 0, ANCHO, ALTO, 0xffffff).setOrigin(0).setScrollFactor(0).setDepth(30).setAlpha(0);
+    this.tweens.add({
+      targets: blanco,
+      alpha: 1,
+      duration: 1500,
+      onComplete: () => {
+        this.add
+          .text(ANCHO / 2, ALTO / 2, '¡Nivel 1 superado!\n(El Nivel 2 viene pronto)', {
+            fontFamily: 'monospace',
+            fontSize: '14px',
+            color: '#333333',
+            align: 'center',
+          })
+          .setOrigin(0.5)
+          .setScrollFactor(0)
+          .setDepth(31);
+      },
+    });
   }
 
   quitarSmsDom() {
@@ -1027,7 +1166,7 @@ class EscenaPrueba extends Phaser.Scene {
 
   // Se llama cuando un jugador y un zombie se tocan.
   tocarZombie(jugador, zombie) {
-    if (this.muerto) return;
+    if (this.muerto || this.terminando) return;
     const sprite = jugador.sprite;
 
     const leCayoEncima =
@@ -1306,6 +1445,10 @@ class EscenaPrueba extends Phaser.Scene {
       barra.fillStyle(0xdd3333).fillRect(x, y, Math.round(ancho * Phaser.Math.Clamp(z.salud / z.saludMax, 0, 1)), 3);
     }
 
+    if (this.terminando) {
+      this.actualizarFinal();
+      return;
+    }
     if (this.muerto) return;
     this.revisarOleadas();
     this.revisarSoto();
@@ -1331,12 +1474,7 @@ class EscenaPrueba extends Phaser.Scene {
       );
       if (adentro) {
         this.salio = true;
-        // Los personajes desaparecen por el pasillo (más adelante aparecen en el Nivel 2).
-        for (const j of this.jugadores) {
-          j.sprite.setVelocity(0, 0);
-          this.tweens.add({ targets: j.sprite, alpha: 0, duration: 900 });
-        }
-        this.mostrarMensaje('¡Salieron del edificio!\n(El Nivel 2 viene pronto)', '#66ff88');
+        this.iniciarFinal();
       }
     }
   }
