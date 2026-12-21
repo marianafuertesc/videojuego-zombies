@@ -74,6 +74,8 @@ const PAREDES = [
 
 // La reja del pasillo de salida, en la planta baja (A-114). Medidas sobre la imagen.
 const REJA = { x: 2712, y: 1326, ancho: 800, alto: 422 };
+// El lector de tarjetas, pegado al pilar a la derecha de la reja (sobre la imagen).
+const LECTOR = { x: 3545, y: 1600 };
 // Zona de salida (el pasillo): los DOS jugadores deben estar dentro, con la reja abierta.
 const SALIDA = { desde: 2760, hasta: 3460 };
 
@@ -249,8 +251,26 @@ class EscenaPrueba extends Phaser.Scene {
     ];
     this.physics.add.collider(this.zombies, this.plataformas);
 
-    // --- Puerta B-301 del tercer piso (provisional): al tocarla se abre la reja --------
-    this.meta = this.physics.add.staticSprite(P(3640), P(TERCERO_DER) - 16, 'meta');
+    // --- La tarjeta de acceso (la suelta Marlon) y el lector junto a la reja -------------
+    this.tarjetas = this.physics.add.group();
+    this.physics.add.collider(this.tarjetas, this.plataformas);
+    this.tieneTarjeta = false;
+    const lector = this.add.graphics().setDepth(2);
+    lector.fillStyle(0x222222, 1).fillRect(P(LECTOR.x) - 3, P(LECTOR.y) - 5, 6, 10);
+    lector.lineStyle(1, 0x888888, 1).strokeRect(P(LECTOR.x) - 3, P(LECTOR.y) - 5, 6, 10);
+    this.ledLector = this.add.rectangle(P(LECTOR.x), P(LECTOR.y) - 2, 2, 2, 0xff3333).setDepth(3);
+    this.tweens.add({ targets: this.ledLector, alpha: 0.3, duration: 500, yoyo: true, repeat: -1 });
+    this.pistaLector = this.add
+      .text(P(LECTOR.x), P(LECTOR.y) - 20, '↑ pasar la tarjeta', {
+        fontFamily: 'monospace',
+        fontSize: '8px',
+        color: '#ffffff',
+        backgroundColor: '#000000aa',
+        padding: { x: 3, y: 1 },
+      })
+      .setOrigin(0.5)
+      .setDepth(6)
+      .setVisible(false);
 
     // --- Los dos jugadores ------------------------------------------------------------
     // Provisional: los dos en el mismo teclado. Más adelante, cada uno en su computador.
@@ -283,6 +303,11 @@ class EscenaPrueba extends Phaser.Scene {
     const estilo = { fontFamily: 'monospace', fontSize: '10px', color: '#ffffff' };
     this.textoVidas = this.add.text(8, 6, '', estilo).setScrollFactor(0).setDepth(10);
     this.textoZombies = this.add.text(8, 20, '', estilo).setScrollFactor(0).setDepth(10);
+    this.textoObjetivo = this.add
+      .text(8, 34, '', { fontFamily: 'monospace', fontSize: '7px', color: '#ffe08a', backgroundColor: '#00000099', padding: { x: 2, y: 1 }, wordWrap: { width: 190 } })
+      .setScrollFactor(0)
+      .setDepth(10);
+    this.setObjetivo('Sube al tercer piso: Soto los espera con la maleta');
     // Barras de vida de los dos jugadores (arriba a la derecha): nombre + barra.
     this.hudBarras = this.add.graphics().setScrollFactor(0).setDepth(10);
     this.jugadores.forEach((j, i) => {
@@ -469,6 +494,7 @@ class EscenaPrueba extends Phaser.Scene {
     this.soto.setFrame(6); // pulgar arriba
     this.time.delayedCall(1800, () => this.soto && this.soto.active && this.soto.setFrame(2));
     for (const j of this.jugadores) j.arma = 'espada';
+    this.setObjetivo('Vence a Marlon, en el pasillo del salón B-301 (a la derecha)');
     this.actualizarMarcadores();
     this.mostrarMensaje('¡Recibieron una espada cada uno!\n(pega 3 veces más fuerte que el puño)', '#7fd1ff');
     // La alarma: destellos rojos y más zombis en el segundo piso.
@@ -558,7 +584,7 @@ class EscenaPrueba extends Phaser.Scene {
     this.physics.add.overlap(sprite, this.zombies, (s, zombie) =>
       this.tocarZombie(jugador, zombie)
     );
-    this.physics.add.overlap(sprite, this.meta, () => this.llegarALaMeta());
+    this.physics.add.overlap(sprite, this.tarjetas, (s, t) => this.recogerTarjeta(t));
     return jugador;
   }
 
@@ -582,6 +608,14 @@ class EscenaPrueba extends Phaser.Scene {
     g.clear();
     g.fillStyle(0xffd700).fillRect(0, 0, 16, 32);
     g.generateTexture('meta', 16, 32);
+
+    // Tarjeta de acceso: 12x8, blanca con franja azul y chip dorado.
+    g.clear();
+    g.fillStyle(0xffffff).fillRect(0, 0, 12, 8);
+    g.fillStyle(0x2255aa).fillRect(0, 5, 12, 2);
+    g.fillStyle(0xffd700).fillRect(2, 1, 3, 3);
+    g.lineStyle(1, 0x222222).strokeRect(0, 0, 12, 8);
+    g.generateTexture('tarjeta', 12, 8);
 
     // Fondo: cuadro oscuro con unos puntitos.
     g.clear();
@@ -816,17 +850,66 @@ class EscenaPrueba extends Phaser.Scene {
     this.tweens.add({ targets: t, alpha: 0, delay: 3500, duration: 800, onComplete: () => t.destroy() });
   }
 
-  // Provisional: llegar a la puerta B-301 abre la reja (más adelante será al vencer a Marlon).
-  llegarALaMeta() {
-    if (this.llego) return;
-    this.llego = true;
-    this.abrirReja();
+  // Marlon cae y suelta la tarjeta de acceso (una tarjeta chiquita que brilla).
+  soltarTarjeta(x, y) {
+    const t = this.tarjetas.create(x, y - 20, 'tarjeta');
+    t.setBounce(0.35).setDepth(4);
+    t.setVelocity(Phaser.Math.Between(-40, 40), -160);
+    this.tweens.add({ targets: t, scale: 1.3, duration: 500, yoyo: true, repeat: -1 });
+    this.mostrarMensaje('¡Marlon soltó la tarjeta de acceso!\nRecójanla.', '#7fd1ff');
+  }
+
+  recogerTarjeta(t) {
+    if (this.tieneTarjeta) return;
+    this.tieneTarjeta = true;
+    t.destroy();
+    this.setObjetivo('Baja a la planta baja y pasa la tarjeta en el lector de la reja');
+    this.mostrarMensaje('¡Tienen la tarjeta de acceso!\nBajen a la reja y úsenla.', '#66ff88');
+    this.actualizarMarcadores();
+  }
+
+  // El texto de arriba a la izquierda que dice qué hay que hacer ahora.
+  setObjetivo(texto) {
+    this.textoObjetivo.setText('Objetivo: ' + texto);
+  }
+
+  // Parado junto al lector con la tarjeta y pulsando ↑: la pasa y la reja se abre.
+  usarTarjeta(j) {
+    if (!this.tieneTarjeta || this.rejaAbierta) return false;
+    const s = j.sprite;
+    if (j.rampa || j.escalando || j.atacando || j.golpeado || !s.body.blocked.down) return false;
+    if (Math.abs(s.x - P(LECTOR.x)) > 22 || Math.abs(s.body.bottom - P(PLANTA_BAJA)) > 8) return false;
+    if (!Phaser.Input.Keyboard.JustDown(j.teclas.arriba)) return false;
+    j.pasando = true;
+    s.setVelocity(0, 0);
+    s.anims.stop();
+    s.setTexture(j.nombre, 0);
+    s.setFlipX(s.x > P(LECTOR.x) ? false : true);
+    // La tarjetita sube a la altura del lector y suena el "bip": el LED se pone verde.
+    const tarjeta = this.add.image(s.x, s.y - 20, 'tarjeta').setDepth(7);
+    this.tweens.add({
+      targets: tarjeta,
+      x: P(LECTOR.x),
+      y: P(LECTOR.y),
+      duration: 500,
+      onComplete: () => {
+        tarjeta.destroy();
+        this.ledLector.setFillStyle(0x33ff66).setAlpha(1);
+        this.tweens.killTweensOf(this.ledLector);
+        this.time.delayedCall(400, () => {
+          j.pasando = false;
+          this.abrirReja();
+        });
+      },
+    });
+    return true;
   }
 
   // La reja sube enrollándose en su caja y se quita la pared invisible.
   abrirReja() {
     if (this.rejaAbierta) return;
     this.rejaAbierta = true;
+    this.setObjetivo('Crucen los dos la reja y entren al pasillo');
     this.cameras.main.shake(400, 0.003);
     this.tweens.add({
       targets: this.reja,
@@ -834,7 +917,7 @@ class EscenaPrueba extends Phaser.Scene {
       duration: 2500,
       ease: 'Sine.easeInOut',
     });
-    this.mostrarMensaje('¡Se abrió la reja de la planta baja!\n¡Bajen rápido a la salida!');
+    this.mostrarMensaje('¡Se abrió la reja!\n¡Entren al pasillo los dos!');
   }
 
   // Se llama cuando un jugador y un zombie se tocan.
@@ -911,6 +994,10 @@ class EscenaPrueba extends Phaser.Scene {
     zombie.body.enable = false; // ya no hace daño ni se puede volver a golpear
     this.zombiesEliminados++;
     this.actualizarMarcadores();
+    if (zombie.esJefe) {
+      this.soltarTarjeta(zombie.x, zombie.y);
+      this.setObjetivo('Recoge la tarjeta de acceso');
+    }
     // Cada enemigo trae sus cuadros: el zombi usa golpe (4) y aturdido (5); Marlon, el 6.
     const [golpe, aturdido] = zombie.cuadrosDerrota || [4, 5];
     zombie.setFrame(golpe);
@@ -1113,10 +1200,15 @@ class EscenaPrueba extends Phaser.Scene {
     if (this.muerto) return;
     this.revisarOleadas();
     this.revisarSoto();
+    this.pistaLector.setVisible(
+      this.tieneTarjeta &&
+        !this.rejaAbierta &&
+        this.jugadores.some((j) => Math.abs(j.sprite.x - P(LECTOR.x)) < 40 && j.sprite.body.bottom > P(PLANTA_BAJA - 40))
+    );
     for (const j of this.jugadores) {
       if (j.pasando) continue; // está en pleno fundido de un paso (ver PASOS)
       if (Phaser.Input.Keyboard.JustDown(j.teclas.golpear)) this.golpear(j);
-      if (this.pasarPaso(j)) continue;
+      if (this.pasarPaso(j) || this.usarTarjeta(j)) continue;
       this.moverJugador(j);
     }
 
