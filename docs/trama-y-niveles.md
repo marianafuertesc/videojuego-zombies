@@ -212,3 +212,8 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - Ya no hay "puerta dorada" que abre la reja. Ahora: con la tarjeta, bajar a la planta baja, pararse junto al **lector** (a la derecha de la reja) y pulsar ↑: la tarjeta vuela al lector, el LED se pone verde y la reja sube.
 - Arriba a la izquierda hay un texto de **Objetivo** que cambia en cada paso (subir con Soto → vencer a Marlon → recoger la tarjeta → bajar y usar la tarjeta → cruzar la reja).
 - Pendiente: cómo habla Marlon (escena/burbuja), la celebración con serpentinas y pantalla blanca al cruzar, la pistola con munición.
+
+## Modos para probar solo/a (se agregan a la dirección del juego)
+- `http://localhost:5173/?solo` → juega solo Camilo (flechas), sin Mariana.
+- `http://localhost:5173/?prueba` → lo mismo + teclas de ayuda: **1** inicio, **2** junto a la reja, **3** segundo piso izquierda, **4** pie de las escaleras, **5** balcón de Soto, **6** pasillo de B-301; **G** espada; **K** tarjeta; **V** no recibir daño (inmortal).
+- Los textos del celular de Soto ahora son HTML sobre el juego (nítidos, no pixelados).

@@ -2,6 +2,14 @@ import Phaser from 'phaser';
 
 // Lo que se ve en pantalla: 480x270 = 30x17 bloques de 16 px.
 // (Antes 480x270. Con 400x225 todo se ve 20 % más grande, o sea "más zoom".)
+// Modos para probar el juego (se agregan a la dirección):
+//   ?solo    -> juega solo Camilo (una persona, flechas).
+//   ?prueba  -> lo mismo + teclas de ayuda: 1-6 te llevan a cada parte del nivel,
+//               G = espada, K = tarjeta, V = no recibir daño.
+const PARAMS = new URLSearchParams(window.location.search);
+const PRUEBA = PARAMS.has('prueba');
+const SOLO = PARAMS.has('solo') || PRUEBA;
+
 const ANCHO = 400;
 const ALTO = 225;
 const BLOQUE = 16;
@@ -190,6 +198,7 @@ class EscenaPrueba extends Phaser.Scene {
     this.enDialogo = false;
     this.sotoHablo = false;
 
+    this.events.once('shutdown', () => this.quitarSmsDom());
     this.crearTexturas();
 
     // --- El edificio de fondo (tu imagen). No es pixel art puro, así que le pedimos
@@ -295,6 +304,12 @@ class EscenaPrueba extends Phaser.Scene {
       }),
     ];
 
+    if (SOLO) {
+      // Una sola persona: Mariana no existe.
+      const sobra = this.jugadores.pop();
+      sobra.sprite.destroy();
+      sobra.imagenAtaque.destroy();
+    }
     // La cámara sigue un punto invisible ubicado en el MEDIO entre los dos jugadores.
     this.puntoCamara = this.add.rectangle(P(350), P(PLANTA_BAJA - 40), 1, 1).setVisible(false);
     this.cameras.main.startFollow(this.puntoCamara, true, 0.1, 0.1);
@@ -320,10 +335,23 @@ class EscenaPrueba extends Phaser.Scene {
       .text(8, ALTO - 24, 'Camilo: flechas · Enter salta · Shift golpea', ayuda)
       .setScrollFactor(0)
       .setDepth(10);
-    this.add
-      .text(8, ALTO - 14, 'Mariana: A D W S · Espacio salta · F golpea', ayuda)
-      .setScrollFactor(0)
-      .setDepth(10);
+    if (!SOLO) {
+      this.add
+        .text(8, ALTO - 14, 'Mariana: A D W S · Espacio salta · F golpea', ayuda)
+        .setScrollFactor(0)
+        .setDepth(10);
+    }
+    if (PRUEBA) {
+      this.add
+        .text(8, ALTO - 14, 'PRUEBA: 1-6 ir a · G espada · K tarjeta · V inmortal', { ...ayuda, color: '#ffcc66' })
+        .setScrollFactor(0)
+        .setDepth(10);
+      const KC2 = Phaser.Input.Keyboard.KeyCodes;
+      this.teclasPrueba = {};
+      for (const n of ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'G', 'K', 'V']) {
+        this.teclasPrueba[n] = this.input.keyboard.addKey(KC2[n]);
+      }
+    }
     this.actualizarMarcadores();
 
     // --- Soto, esperando en el balcón de la maleta (3.er piso, a la izquierda) ---------
@@ -394,9 +422,6 @@ class EscenaPrueba extends Phaser.Scene {
     const pw = 96;
     const ph = 87;
     const lcd = this.add.graphics().fillStyle(0xbab6a3, 1).fillRect(px, py, pw, ph);
-    const oscuro = '#1b1b14';
-    const mini = { fontFamily: 'monospace', fontSize: '6px', fontStyle: 'bold', color: oscuro };
-    const hora = this.add.text(px + 3, py + 2, '7:42', mini);
     // Rayitas de señal y batería, dibujadas con rectángulos (pixel art).
     const iconos = this.add.graphics().fillStyle(0x1b1b14, 1);
     [3, 5, 7].forEach((alto, k) => iconos.fillRect(px + pw - 28 + k * 3, py + 9 - alto, 2, alto));
@@ -407,27 +432,106 @@ class EscenaPrueba extends Phaser.Scene {
     marco.fillStyle(0x8fb4a8, 1).fillRect(px + 3, py + 11, 18, 18);
     marco.lineStyle(1, 0x1b1b14, 1).strokeRect(px + 3, py + 11, 18, 18);
     const cara = this.add.image(px + 4 - 2 * 0.8, py + 12, 'soto', 0).setOrigin(0).setScale(0.8).setCrop(2, 0, 20, 20);
-    const de = this.add.text(px + 25, py + 13, 'Soto', { ...mini, fontSize: '8px', fontStyle: 'bold' });
     const linea = this.add.graphics().fillStyle(0x1b1b14, 1).fillRect(px + 3, py + 31, pw - 6, 1);
-    const texto = this.add.text(px + 3, py + 34, '', {
-      fontFamily: 'monospace',
-      fontSize: '8px',
-      fontStyle: 'bold',
-      color: '#0e0e0a',
-      wordWrap: { width: pw - 5 },
-      lineSpacing: 0,
+    caja.add([fondo, tel, lcd, iconos, marco, cara, linea]);
+
+    // Los TEXTOS del celular son HTML por encima del juego: así las letras salen nítidas
+    // (el juego se dibuja en 400x225 y el texto de ahí se ve pixelado al agrandarlo).
+    // Todo se mide en "em": 1 em = 8 píxeles del juego, y el tamaño se ajusta a la ventana.
+    const dom = document.createElement('div');
+    Object.assign(dom.style, {
+      position: 'fixed',
+      pointerEvents: 'none',
+      zIndex: '5',
+      fontFamily: 'Consolas, "Courier New", monospace',
+      fontWeight: 'bold',
+      color: '#14140e',
+      lineHeight: '1.1',
+      overflow: 'hidden',
+      opacity: '0',
+      transition: 'opacity 0.3s',
     });
-    texto.setResolution(2);
-    const izq = this.add.text(px + 3, py + ph - 9, 'Opciones', mini);
-    const der = this.add.text(px + pw - 3, py + ph - 9, 'Siguiente', mini).setOrigin(1, 0);
-    const cuenta = this.add.text(px + pw - 3, py + 20, '', mini).setOrigin(1, 0);
-    caja.add([fondo, tel, lcd, hora, iconos, marco, cara, de, linea, texto, izq, der, cuenta]);
+    // --u = cuánto mide en pantalla UN píxel del juego (se calcula al colocarlo).
+    const u = (v) => `calc(var(--u) * ${v})`;
+    const crear = (css, tam) => {
+      const e = document.createElement('div');
+      Object.assign(e.style, { position: 'absolute', whiteSpace: 'pre-wrap', fontSize: u(tam) }, css);
+      dom.appendChild(e);
+      return e;
+    };
+    crear({ left: u(3), top: u(1) }, 6.5).textContent = '7:42';
+    crear({ left: u(25), top: u(14) }, 9).textContent = 'Soto';
+    const cuenta = crear({ right: u(3), top: u(21) }, 6.5);
+    const texto = crear({ left: u(3), top: u(33), width: u(pw - 6) }, 8);
+    crear({ left: u(3), bottom: u(2) }, 6.5).textContent = 'Opciones';
+    const der = crear({ right: u(3), bottom: u(2) }, 6.5);
+    document.body.appendChild(dom);
+    this.smsDom = dom;
+    this.smsRect = { px, py, pw, ph };
+    this.colocarSmsDom = () => {
+      const r = this.game.canvas.getBoundingClientRect();
+      const k = r.width / ANCHO;
+      Object.assign(dom.style, {
+        left: `${r.left + px * k}px`,
+        top: `${r.top + py * k}px`,
+        width: `${pw * k}px`,
+        height: `${ph * k}px`,
+      });
+      dom.style.setProperty('--u', `${k}px`);
+    };
+    this.colocarSmsDom();
+    window.addEventListener('resize', this.colocarSmsDom);
+    this.time.delayedCall(250, () => dom.style.opacity = '1');
+    const envolver = (el) => ({ setText: (t) => (el.textContent = t) });
     this.dialogoCaja = caja;
     this.dialogoEsMensaje = true;
-    this.celular = { texto, der, cuenta };
+    this.celular = { texto: envolver(texto), der: envolver(der), cuenta: envolver(cuenta) };
     caja.y = 30;
     caja.alpha = 0;
     this.tweens.add({ targets: caja, y: 0, alpha: 1, duration: 300, ease: 'Sine.easeOut' });
+  }
+
+  // Teclas de ayuda del modo ?prueba.
+  atenderTeclasPrueba() {
+    const t = this.teclasPrueba;
+    const sitios = {
+      ONE: [300, PLANTA_BAJA],
+      TWO: [3400, PLANTA_BAJA],
+      THREE: [300, SEGUNDO],
+      FOUR: [2400, SEGUNDO],
+      FIVE: [900, TERCERO_IZQ],
+      SIX: [2600, TERCERO_DER],
+    };
+    for (const [tecla, [x, piso]] of Object.entries(sitios)) {
+      if (!Phaser.Input.Keyboard.JustDown(t[tecla])) continue;
+      for (const j of this.jugadores) {
+        j.rampa = null;
+        j.escalando = false;
+        j.sprite.body.allowGravity = true;
+        j.sprite.setPosition(P(x), P(piso) - 60);
+        j.sprite.setVelocity(0, 0);
+      }
+    }
+    if (Phaser.Input.Keyboard.JustDown(t.G)) {
+      for (const j of this.jugadores) j.arma = 'espada';
+      this.actualizarMarcadores();
+    }
+    if (Phaser.Input.Keyboard.JustDown(t.K)) {
+      this.tieneTarjeta = true;
+      this.setObjetivo('Baja a la planta baja y pasa la tarjeta en el lector de la reja');
+    }
+    if (Phaser.Input.Keyboard.JustDown(t.V)) {
+      this.inmortal = !this.inmortal;
+      this.mostrarMensaje(this.inmortal ? 'Inmortal: SÍ' : 'Inmortal: NO', '#ffcc66');
+    }
+  }
+
+  quitarSmsDom() {
+    if (this.smsDom) {
+      window.removeEventListener('resize', this.colocarSmsDom);
+      this.smsDom.remove();
+      this.smsDom = null;
+    }
   }
 
   // Muestra un mensaje en la pantallita (reemplaza al anterior, como un SMS de Nokia).
@@ -471,6 +575,7 @@ class EscenaPrueba extends Phaser.Scene {
       return;
     }
     this.dialogoCaja.destroy();
+    this.quitarSmsDom();
     this.enDialogo = false;
     this.physics.world.resume();
     for (const z of this.zombies.getChildren()) z.anims.resume();
@@ -935,7 +1040,7 @@ class EscenaPrueba extends Phaser.Scene {
       return;
     }
 
-    if (jugador.invulnerable) return;
+    if (jugador.invulnerable || this.inmortal) return;
 
     this.atacarEnemigo(zombie);
     // El golpe baja la barra de ESTE jugador. Si se vacía, el equipo pierde una vida.
@@ -1157,8 +1262,12 @@ class EscenaPrueba extends Phaser.Scene {
       return;
     }
     // La cámara apunta al punto medio entre los dos jugadores.
-    const [a, b] = this.jugadores.map((j) => j.sprite);
-    this.puntoCamara.setPosition((a.x + b.x) / 2, (a.y + b.y) / 2);
+    const cuerpos = this.jugadores.map((j) => j.sprite);
+    this.puntoCamara.setPosition(
+      cuerpos.reduce((t, c) => t + c.x, 0) / cuerpos.length,
+      cuerpos.reduce((t, c) => t + c.y, 0) / cuerpos.length
+    );
+    if (PRUEBA) this.atenderTeclasPrueba();
 
     // Los zombies caminan entre sus dos límites.
     this.zombies.getChildren().forEach((z) => {
