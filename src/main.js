@@ -14,15 +14,15 @@ const ANCHO = 400;
 const ALTO = 225;
 const BLOQUE = 16;
 
-// El Nivel 1 es el mapa que armamos con tus 9 tramos (arte/mapa_nivel1_completo.png,
-// 4200 x 1960 px). Todas las medidas de abajo están en PÍXELES DE ESA IMAGEN y la función
+// El Nivel 1 es el mapa que armamos con tus 12 tramos nuevos (arte/mapa_nivel1_completo.png,
+// 6020 x 2490 px). Todas las medidas de abajo están en PÍXELES DE ESA IMAGEN y la función
 // P() las pasa al mundo del juego: 4 píxeles de la imagen = 1 del mundo (ESC = 0.25).
-// (El archivo del juego, mapa1.png, está a la mitad: 2100 x 980, y se dibuja a escala 0.5.)
+// (El archivo del juego, mapa1.png, está a la mitad: 3010 x 1245, y se dibuja a escala 0.5.)
 const ESC = 0.25;
-const IMAGEN_ANCHO = 4200;
-const IMAGEN_ALTO = 1960;
-const MUNDO_ANCHO = Math.round(IMAGEN_ANCHO * ESC); // 1050 px
-const MUNDO_ALTO = Math.round(IMAGEN_ALTO * ESC);   // 490 px
+const IMAGEN_ANCHO = 6020;
+const IMAGEN_ALTO = 2490;
+const MUNDO_ANCHO = Math.round(IMAGEN_ANCHO * ESC); // 1505 px
+const MUNDO_ALTO = Math.round(IMAGEN_ALTO * ESC);   // 623 px
 const ESC_TEXTURA = 0.5; // los archivos .png del mapa están a la mitad de la imagen grande
 // Convierte una medida de la imagen original a una medida del mundo.
 const P = (v) => v * ESC;
@@ -60,40 +60,42 @@ const ARMAS = {
 };
 
 // Alturas de los pisos (donde pisan los pies), medidas sobre la imagen.
-const PLANTA_BAJA = 1770;
-const SEGUNDO = 1052;
-const DESCANSO = 672;      // el descansillo de las escaleras (casi a la altura del balcón)
-const TERCERO_IZQ = 645;   // balcón de la maleta
-const TERCERO_DER = 553;   // pasillo de la puerta B-301
-const BASE_ESC_BAJA = 1408; // arriba de las escaleras del fondo de la planta baja
+const PLANTA_BAJA = 2325;
+const SEGUNDO = 1642;
+const TERCERO_IZQ = 800;   // balcón de Soto y la maleta (más bajo que el pasillo de la derecha)
+const TERCERO_DER = 733;   // pasillo de la puerta B-301
+
+// La escalera de mano (de palo) del extremo izquierdo: sube del segundo piso al balcón de
+// Soto. `mitad` es la mitad del hueco que lleva el piso del balcón (por ahí se trepa).
+const ESCALERA_MANO = { x: 537, mitad: 70 };
 
 // Paredes invisibles para que nadie se caiga por el borde de cada piso:
 // [x, desde y, hasta y, lado]: medidos sobre la imagen. Sin 'lado' la pared queda hacia la
 // derecha de x; con 'izq', hacia la izquierda.
 const PAREDES = [
-  [4130, 900, SEGUNDO],        // segundo piso, extremo derecho
-  [3960, 400, TERCERO_DER],    // tercer piso (puerta B-301), extremo derecho
-  // Descansillo de las escaleras: una barandilla BAJA en su borde izquierdo. No deja caminar
-  // hacia afuera y caer, pero sí se puede SALTAR por encima para llegar al balcón de la maleta.
-  [1610, DESCANSO - 52, DESCANSO, 'izq'],
-  // Balcón izquierdo del 3.er piso (el de la maleta), en su borde derecho: también baranda baja.
-  [1430, TERCERO_IZQ - 52, TERCERO_IZQ],
+  [330, SEGUNDO - 400, SEGUNDO],            // segundo piso, extremo izquierdo
+  [5870, SEGUNDO - 400, SEGUNDO, 'izq'],    // segundo piso, extremo derecho
+  [308, TERCERO_IZQ - 400, TERCERO_IZQ],    // balcón de Soto, extremo izquierdo
+  [2012, TERCERO_IZQ - 400, TERCERO_IZQ, 'izq'], // balcón de Soto, extremo derecho
+  [3230, TERCERO_DER - 400, TERCERO_DER, 'izq'], // tercer piso, junto a las escaleras
+  [5900, TERCERO_DER - 400, TERCERO_DER, 'izq'], // tercer piso (B-301), extremo derecho
 ];
 
 // La reja del pasillo de salida, en la planta baja (A-114). Medidas sobre la imagen.
-const REJA = { x: 2712, y: 1326, ancho: 800, alto: 422 };
+// (Es solo la capa de BARROTES; lo que hay detrás ya está dibujado en el mapa.)
+const REJA = { x: 3393, y: 1808, ancho: 1240, alto: 452 };
 // El lector de tarjetas, pegado al pilar a la derecha de la reja (sobre la imagen).
-const LECTOR = { x: 3545, y: 1600 };
+const LECTOR = { x: 4735, y: 2155 };
 // Zona de salida (el pasillo): los DOS jugadores deben estar dentro, con la reja abierta.
-const SALIDA = { desde: 2760, hasta: 3460 };
+const SALIDA = { desde: 3440, hasta: 4590 };
 
 // Soto espera en el balcón de la maleta (3.er piso, izquierda). Medidas sobre la imagen.
-const SOTO = { x: 620, y: TERCERO_IZQ };
+const SOTO = { x: 1000, y: TERCERO_IZQ };
 
 // Mensaje de texto al empezar el nivel (escena importante: el juego se pausa).
 const DIALOGO_MENSAJE = [
   ['Soto', '¡Holaaaaaa!'],
-  ['Soto', '¡Camilo, Mariana! Estoy en el tercer piso, en el balcón del lado izquierdo.'],
+  ['Soto', '¡Camilo, Mariana! Estoy en el tercer piso, en el balcón del lado izquierdo. Suban por la escalera de mano, al fondo del segundo piso.'],
   ['Soto', 'Conseguí una maleta con armas. ¡Suban ya, hay zombis por todo el edificio!'],
 ];
 // La charla cuando llegan hasta él.
@@ -107,28 +109,23 @@ const DIALOGO_SOTO = [
 ];
 
 // Pisos por donde se camina: [desde x, hasta x, altura y].
+// El balcón de Soto lleva un HUECO por donde sube la escalera de mano.
 const PISOS = [
-  [0, 4200, PLANTA_BAJA],       // planta baja
-  [0, 4130, SEGUNDO],           // segundo piso
-  [1610, 2085, DESCANSO],       // descansillo de la escalera
-  [2350, 3960, TERCERO_DER],    // tercer piso, lado derecho (B-301)
-  [0, 1430, TERCERO_IZQ],       // tercer piso, balcón izquierdo (el de la maleta)
-  [3560, 3665, BASE_ESC_BAJA],  // arriba de las escaleras del fondo (detrás del pilar)
+  [0, IMAGEN_ANCHO, PLANTA_BAJA],              // planta baja
+  [330, 5870, SEGUNDO],                        // segundo piso
+  [3230, 5900, TERCERO_DER],                   // tercer piso, lado derecho (B-301)
+  [308, ESCALERA_MANO.x - ESCALERA_MANO.mitad, TERCERO_IZQ],  // balcón de Soto (izquierda del hueco)
+  [ESCALERA_MANO.x + ESCALERA_MANO.mitad, 2012, TERCERO_IZQ], // balcón de Soto (derecha del hueco)
 ];
 
 // Escaleras en diagonal: del extremo de ABAJO (x0, y0) al extremo de ARRIBA (x1, y1).
 const RAMPAS = [
-  { x0: 3990, y0: PLANTA_BAJA, x1: 3650, y1: BASE_ESC_BAJA }, // planta baja -> pilar del fondo
-  { x0: 2290, y0: SEGUNDO, x1: 1905, y1: DESCANSO },          // segundo piso -> descansillo
-  { x0: 2085, y0: DESCANSO, x1: 2350, y1: TERCERO_DER },  // descansillo -> tercer piso
+  { x0: 4636, y0: PLANTA_BAJA, x1: 5640, y1: SEGUNDO },   // planta baja -> segundo piso (derecha)
+  { x0: 2112, y0: SEGUNDO, x1: 3249, y1: TERCERO_DER },   // segundo piso -> tercer piso (centro)
 ];
 
-// Las escaleras del fondo de la planta baja se pierden detrás de un pilar: arriba se cruza
-// pulsando ↑ y abajo pulsando ↓ (un fundido). [x, altura de los pies, tecla, destino x, destino y]
-const PASOS = [
-  { x: 3650, y: BASE_ESC_BAJA, tecla: 'arriba', haciaX: 3700, haciaY: SEGUNDO },
-  { x: 3700, y: SEGUNDO, tecla: 'abajo', haciaX: 3650, haciaY: BASE_ESC_BAJA },
-];
+// Ya no hay "pasos" detrás de pilares: las dos escaleras se ven completas.
+const PASOS = [];
 
 class EscenaPrueba extends Phaser.Scene {
   constructor() {
@@ -138,7 +135,7 @@ class EscenaPrueba extends Phaser.Scene {
   // preload() carga las imágenes ANTES de que empiece la escena.
   preload() {
     this.load.image('mapa1', 'assets/niveles/mapa1.png');
-    this.load.image('reja', 'assets/niveles/reja1.png');
+    this.load.image('reja', 'assets/niveles/reja2.png');
     this.load.image('telefono', 'assets/ui/telefono.png'); // el celular del mensaje de Soto
     // El zombi, de LADO y en píxeles exactos: 7 cuadros de 34x38.
     //   0 = quieto · 1 a 4 = caminar · 5 = ataque (brazos extendidos) · 6 = golpe. Mira a la IZQUIERDA.
@@ -241,24 +238,24 @@ class EscenaPrueba extends Phaser.Scene {
     this.zombies = this.physics.add.group();
     // (altura del piso, límite izquierdo, límite derecho): medidas sobre la imagen.
     // (piso, desde x, hasta x de su ronda, dibujo). Patrullan hasta que ven a un jugador.
-    this.crearZombie(PLANTA_BAJA, 500, 1100);                 // planta baja, cerca del inicio
-    this.crearZombie(PLANTA_BAJA, 1300, 1900, 'zombi_balde');
-    this.crearZombie(PLANTA_BAJA, 2000, 2500, 'zombi_chica'); // por los botes de basura
-    this.crearZombie(PLANTA_BAJA, 2900, 3400);                // frente a la reja
-    this.crearZombie(SEGUNDO, 300, 800, 'zombi_balde');       // segundo piso, sala verde
-    this.crearZombie(SEGUNDO, 900, 1500, 'zombi_chica');
-    this.crearZombie(SEGUNDO, 2500, 3100);                    // después de las escaleras
-    this.crearZombie(SEGUNDO, 3300, 4000, 'zombi_balde');
-    this.crearZombie(TERCERO_IZQ, 500, 1100, 'zombi_chica');  // el balcón de la maleta
-    this.crearZombie(TERCERO_DER, 2500, 3000);                // pasillo de B-301
-    this.crearMarlon(TERCERO_DER, 3100, 3500);                // Marlon, cerca de B-301
+    this.crearZombie(PLANTA_BAJA, 700, 1500);                 // planta baja, cerca del inicio
+    this.crearZombie(PLANTA_BAJA, 1900, 2700, 'zombi_balde');
+    this.crearZombie(PLANTA_BAJA, 2800, 3300, 'zombi_chica'); // por los botes de basura
+    this.crearZombie(PLANTA_BAJA, 3600, 4300);                // frente a la reja
+    this.crearZombie(SEGUNDO, 500, 1200, 'zombi_balde');      // segundo piso, sala verde
+    this.crearZombie(SEGUNDO, 1300, 1900, 'zombi_chica');
+    this.crearZombie(SEGUNDO, 3300, 4100);                    // después de las escaleras
+    this.crearZombie(SEGUNDO, 4300, 5100, 'zombi_balde');
+    this.crearZombie(TERCERO_IZQ, 1250, 1900, 'zombi_chica'); // el balcón de la maleta
+    this.crearZombie(TERCERO_DER, 3500, 4100);                // pasillo de B-301
+    this.crearMarlon(TERCERO_DER, 4400, 5100);                // Marlon, cerca de B-301
     // Oleadas: cuando un jugador pasa por la línea x de ese piso, aparecen más zombis
     // (una sola vez) y salen directo a atacar.
     this.oleadas = [
-      { piso: PLANTA_BAJA, x: 1500, zombis: [[2300, 'zombi'], [2450, 'zombi_chica']] },
-      { piso: PLANTA_BAJA, x: 2700, zombis: [[3500, 'zombi_balde'], [3700, 'zombi']] },
-      { piso: SEGUNDO, x: 600, zombis: [[1400, 'zombi'], [1550, 'zombi_balde']] },
-      { piso: SEGUNDO, x: 2600, zombis: [[3600, 'zombi_chica'], [3800, 'zombi']] },
+      { piso: PLANTA_BAJA, x: 1900, zombis: [[2900, 'zombi'], [3100, 'zombi_chica']] },
+      { piso: PLANTA_BAJA, x: 3400, zombis: [[4500, 'zombi_balde'], [4700, 'zombi']] },
+      { piso: SEGUNDO, x: 800, zombis: [[1900, 'zombi'], [2100, 'zombi_balde']] },
+      { piso: SEGUNDO, x: 3500, zombis: [[4700, 'zombi_chica'], [4900, 'zombi']] },
     ];
     this.physics.add.collider(this.zombies, this.plataformas);
 
@@ -324,7 +321,7 @@ class EscenaPrueba extends Phaser.Scene {
       .text(8, 34, '', { fontFamily: 'monospace', fontSize: '7px', color: '#ffe08a', backgroundColor: '#00000099', padding: { x: 2, y: 1 }, wordWrap: { width: 190 } })
       .setScrollFactor(0)
       .setDepth(10);
-    this.setObjetivo('Sube al tercer piso: Soto los espera con la maleta');
+    this.setObjetivo('Suban por la escalera de mano (segundo piso, a la izquierda): Soto los espera con la maleta');
     // Barras de vida de los dos jugadores (arriba a la derecha): nombre + barra.
     this.hudBarras = this.add.graphics().setScrollFactor(0).setDepth(10);
     this.jugadores.forEach((j, i) => {
@@ -519,11 +516,11 @@ class EscenaPrueba extends Phaser.Scene {
     const t = this.teclasPrueba;
     const sitios = {
       ONE: [300, PLANTA_BAJA],
-      TWO: [3400, PLANTA_BAJA],
-      THREE: [300, SEGUNDO],
-      FOUR: [2400, SEGUNDO],
-      FIVE: [900, TERCERO_IZQ],
-      SIX: [2600, TERCERO_DER],
+      TWO: [4100, PLANTA_BAJA],
+      THREE: [700, SEGUNDO],
+      FOUR: [1900, SEGUNDO],
+      FIVE: [1100, TERCERO_IZQ],
+      SIX: [4600, TERCERO_DER],
     };
     for (const [tecla, [x, piso]] of Object.entries(sitios)) {
       if (!Phaser.Input.Keyboard.JustDown(t[tecla])) continue;
@@ -538,7 +535,7 @@ class EscenaPrueba extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(t.SEVEN)) {
       // Abre la reja y lleva a los jugadores al pasillo para ver el final.
       this.abrirReja();
-      this.jugadores.forEach((j, i) => j.sprite.setPosition(P(2900 + i * 300), P(PLANTA_BAJA) - 60));
+      this.jugadores.forEach((j, i) => j.sprite.setPosition(P(3700 + i * 300), P(PLANTA_BAJA) - 60));
     }
     if (Phaser.Input.Keyboard.JustDown(t.G)) {
       for (const j of this.jugadores) j.arma = 'espada';
@@ -738,7 +735,7 @@ class EscenaPrueba extends Phaser.Scene {
     this.soto.setFrame(6); // pulgar arriba
     this.time.delayedCall(1800, () => this.soto && this.soto.active && this.soto.setFrame(2));
     for (const j of this.jugadores) j.arma = 'espada';
-    this.setObjetivo('Vence a Marlon, en el pasillo del salón B-301 (a la derecha)');
+    this.setObjetivo('Bajen por la escalera de mano, suban por las escaleras grandes y venzan a Marlon (B-301, a la derecha)');
     this.actualizarMarcadores();
     this.mostrarMensaje('¡Recibieron una espada cada uno!\n(pega 3 veces más fuerte que el puño)', '#7fd1ff');
     // La alarma: destellos rojos y más zombis en el segundo piso.
@@ -746,10 +743,10 @@ class EscenaPrueba extends Phaser.Scene {
       for (let i = 0; i < 3; i++) this.time.delayedCall(i * 500, () => this.cameras.main.flash(300, 255, 0, 0));
       this.cameras.main.shake(600, 0.004);
       this.mostrarMensaje('¡Sonó una alarma!\n¡Están saliendo zombis en el segundo piso!', '#ff6666');
-      [[1800, 'zombi'], [2400, 'zombi_chica'], [3000, 'zombi_balde']].forEach(([x, v], i) =>
+      [[1500, 'zombi'], [2700, 'zombi_chica'], [3600, 'zombi_balde']].forEach(([x, v], i) =>
         this.time.delayedCall(1200 + i * 1500, () => this.aparecerZombi(SEGUNDO, x, v))
       );
-      [[1500, 'zombi'], [3400, 'zombi_chica']].forEach(([x, v], i) =>
+      [[900, 'zombi'], [4600, 'zombi_chica']].forEach(([x, v], i) =>
         this.time.delayedCall(9000 + i * 2000, () => this.aparecerZombi(SEGUNDO, x, v))
       );
     });
@@ -889,16 +886,17 @@ class EscenaPrueba extends Phaser.Scene {
 
     // La reja: es una imagen aparte que se ve por delante del pasillo. Una "máscara" la
     // recorta por arriba para que, al subir, parezca que se enrolla dentro de su caja.
-    // Detrás de la reja hay un pasillo oscuro que se descubre cuando ella sube.
-    this.add
-      .rectangle(P(REJA.x), P(REJA.y), P(REJA.ancho), P(REJA.alto), 0x1c2540)
-      .setOrigin(0)
-      .setDepth(-9);
+    // Detrás de la reja ya está dibujado el pasillo (patio, cartel, máquina) en el mapa:
+    // la imagen de la reja son SOLO los barrotes, y al subir dejan ver lo que hay detrás.
     this.reja = this.add.image(P(REJA.x), P(REJA.y), 'reja').setOrigin(0).setScale(ESC_TEXTURA).setDepth(-8);
     const mascara = this.make.graphics({ x: 0, y: 0, add: false });
     mascara.fillStyle(0xffffff).fillRect(P(REJA.x), P(REJA.y), P(REJA.ancho), P(REJA.alto) + 2);
     this.reja.setMask(mascara.createGeometryMask());
     // (La reja cerrada está "hacia el fondo": se puede caminar por delante de ella.)
+
+    // La escalera de mano: bloques de escalera (se trepan con ↑) desde el segundo piso hasta
+    // el balcón de Soto. El piso del balcón tiene un hueco justo ahí.
+    this.escaleraPx(ESCALERA_MANO.x, TERCERO_IZQ - 6, SEGUNDO);
 
     // Paredes invisibles (12 px de grosor): la pared queda hacia la derecha de x, o
     // hacia la izquierda si el dato 'izq' está puesto.
@@ -960,6 +958,14 @@ class EscenaPrueba extends Phaser.Scene {
   plataforma(c0, c1, fila, hueco) {
     for (let c = c0; c <= c1; c++) {
       if (c !== hueco) this.bloques(c, fila, c, fila);
+    }
+  }
+
+  // Una escalera vertical puesta en píxeles de la imagen: del piso de arriba (yArriba) al de
+  // abajo (yAbajo), con un bloque cada 16 px del mundo.
+  escaleraPx(xImg, yArriba, yAbajo) {
+    for (let y = P(yArriba) + BLOQUE / 2; y < P(yAbajo); y += BLOQUE) {
+      this.escaleras.create(P(xImg), y, 'escalera').setVisible(false);
     }
   }
 
