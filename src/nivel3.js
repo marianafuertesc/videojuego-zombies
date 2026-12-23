@@ -484,7 +484,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
       [
         [`◄  ${nombre(this.conductor)} maneja  ►`, '#ffd54a'],
         [`${nombre(this.artillero)} dispara`, '#7fd1ff'],
-        [''],
+        [this.conductor === 'mariana' ? '(Obviamente. ¿Quién más?)' : '(¿Seguro? Todos agárrense...)', '#ff9ecb'],
         [`${nombre(this.conductor)}: manejar con ${CONTROLES[this.conductor].manejar}`],
         [`${nombre(this.artillero)}: disparar con ${CONTROLES[this.artillero].disparar} (dejar presionada)`],
       ],
@@ -586,7 +586,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
 
   crearGigante() {
     const clave = Phaser.Math.RND.pick(['zombi', 'zombi_balde']);
-    const g = this.crearCosa('zombi', clave, Phaser.Math.RND.pick([-0.5, 0, 0.5]), LEJOS - 20);
+    const g = this.crearCosa('zombi', clave, Phaser.Math.RND.pick([-0.33, 0.33]), LEJOS - 20); // entre dos carriles
     g.tipo = 'gigante';
     g.salud = 10;
     g.propia = -13; // camina despacio: da tiempo de dispararle
@@ -867,7 +867,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
       if (c.s.texture.key.startsWith('carro-fuego')) c.s.setTexture(`carro-fuego-${Math.floor(tiempo / 130) % 2}`);
       if (c.huye) c.u = Phaser.Math.Clamp(c.u + c.huye * 1.6 * dt, -1.3, 1.3);
       // ¿Acaba de llegar a la altura del carro y está en nuestro camino?
-      if (c.tipo !== 'puente' && antes > CHOQUE && c.z <= CHOQUE && Math.abs(c.u - this.lado) < (c.tipo === 'zombi' ? 0.38 : 0.45)) {
+      if (c.tipo !== 'puente' && antes > CHOQUE && c.z <= CHOQUE && Math.abs(c.u - this.lado) < (c.tipo === 'zombi' ? 0.38 : c.tipo === 'gigante' ? 0.85 : 0.45)) {
         if (c.tipo === 'zombi') {
           sonar('atropello');
           this.cameras.main.shake(120, 0.006);
@@ -941,9 +941,10 @@ export default class EscenaNivel3 extends Phaser.Scene {
       const w = anchoDe(y);
       const escala = w / { lado: 64, poste: 80, obstaculo: 120, zombi: 105, gigante: 44, puente: 66 }[c.tipo];
       c.s.setVisible(c.z < LEJOS).setPosition(centro(y) + c.u * w, y).setScale(escala);
-      // Edificios, árboles y postes van detrás del puente, para que se vea por dónde sigue.
-      const orilla = c.tipo === 'lado' || c.tipo === 'poste';
-      c.s.setDepth(orilla ? 3 + (LEJOS - c.z) / LEJOS : 10 + (LEJOS - c.z));
+      // Lo más cercano tapa a lo más lejano: así el puente pasa por detrás de los edificios.
+      c.s.setDepth(10 + (LEJOS - c.z));
+      // El gigante es bien ancho: ocupa dos de los tres carriles.
+      if (c.tipo === 'gigante') c.s.setScale(w / 17, w / 28);
       if (c.tipo === 'zombi') c.s.setFlipX(c.huye > 0);
       // De noche, lo que está lejos se ve oscuro si las luces están apagadas.
       if (this.time.now < (c.destello || 0)) c.s.setTintFill(0xffffff);
