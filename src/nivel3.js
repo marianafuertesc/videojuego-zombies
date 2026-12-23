@@ -867,6 +867,44 @@ export default class EscenaNivel3 extends Phaser.Scene {
       g.lineBetween(x, 124, x + dir * 15, 144).lineBetween(x, 146, x + dir * 15, 172);
     }
     this.letras(294, 15, 'BOCHALEMA', 20, '#ffffff').setDepth(551);
+    this.porteria(g, poli);
+  }
+
+  // La caseta de la portería, al lado de la entrada, como quedó después del ataque.
+  porteria(g, poli) {
+    // La caseta y su techo, con un pedazo arrancado.
+    g.fillStyle(0x17121c).fillRect(184, 98, 66, 56);
+    g.fillStyle(0xd8d2c2).fillRect(186, 100, 62, 52);
+    g.fillStyle(0x8a3826).fillRect(186, 138, 62, 14);
+    poli(0x5e2a1e, [[178, 100], [180, 90], [236, 90], [240, 95], [247, 93], [256, 100]]);
+    // Ventana rota: oscura, con picos de vidrio y grietas.
+    g.fillStyle(0x17121c).fillRect(192, 108, 30, 24);
+    poli(0x7fb0c8, [[192, 108], [203, 108], [196, 115], [199, 119], [192, 122]]);
+    poli(0x7fb0c8, [[222, 132], [210, 132], [215, 125], [217, 129], [222, 118]]);
+    g.lineStyle(1, 0xdff4ff).lineBetween(206, 119, 195, 130).lineBetween(206, 119, 219, 110).lineBetween(206, 119, 210, 131);
+    // La puerta caída hacia un lado.
+    g.fillStyle(0x17121c).fillRect(228, 114, 16, 38);
+    poli(0x6b4a2e, [[234, 116], [247, 120], [240, 154], [227, 150]]);
+    // Grietas, hollín y manchas de sangre.
+    g.lineStyle(1, 0x3a3038).lineBetween(224, 100, 228, 108).lineBetween(228, 108, 224, 114).lineBetween(186, 136, 194, 140).lineBetween(194, 140, 192, 150);
+    g.fillStyle(0x2a2228, 0.6).fillCircle(240, 104, 6).fillCircle(234, 101, 4);
+    g.fillStyle(0x8a1d24);
+    for (const [x, y, r] of [[213, 141, 4], [218, 146, 2], [209, 146, 1.5], [233, 160, 4], [226, 164, 2]]) g.fillCircle(x, y, r);
+    g.fillRect(212, 143, 2, 8);
+    // La talanquera partida y vidrios en el piso.
+    g.fillStyle(0x17121c).fillRect(252, 134, 6, 22);
+    g.fillStyle(0xf2d04a).fillRect(253, 135, 4, 20);
+    for (let i = 0; i < 7; i++) g.fillStyle(i % 2 ? 0xf2f0ea : 0xc0392b).fillRect(196 + i * 8, 160 + i, 8, 4);
+    for (const [x, y] of [[190, 156], [199, 158], [215, 155], [222, 157], [206, 169]]) g.fillStyle(0xdff4ff).fillRect(x, y, 2, 1);
+    // El letrero torcido.
+    this.letras(216, 95, 'PORTERÍA', 7, '#ffffff').setDepth(552).setAngle(-6).setBackgroundColor('#2a3546').setPadding(2, 0, 2, 0);
+    // Fuego pequeño y humo que sale del techo.
+    const llama = this.add.circle(241, 93, 4, 0xff7a1f).setDepth(552);
+    this.tweens.add({ targets: llama, scale: 1.5, alpha: 0.6, duration: 140, yoyo: true, repeat: -1 });
+    for (let i = 0; i < 4; i++) {
+      const humo = this.add.circle(240, 90, 4, 0x55565e, 0.8).setDepth(551);
+      this.tweens.add({ targets: humo, x: 228, y: 52, scale: 2.5, alpha: 0, duration: 1800, delay: i * 450, repeat: -1 });
+    }
   }
 
   // El carro llega por la calle, voltea a la derecha y entra.
