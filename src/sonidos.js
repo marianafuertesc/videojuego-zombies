@@ -222,3 +222,78 @@ export function musicaAscensor() {
     volumen.gain.setTargetAtTime(0, ctx.currentTime, 0.3); // se apaga suavecito
   };
 }
+
+// Música dramática de noticiero (compuesta para el juego, en Re menor): un pulso de bajo que
+// no para, timbales, acordes de "trompetas" y un tema corto. Devuelve una función para
+// apagarla, o null si el navegador todavía no deja sonar.
+export function musicaNoticiero() {
+  if (!ctx || ctx.state !== 'running') return null;
+  const volumen = ctx.createGain();
+  volumen.gain.value = 0.55; // más bajita que los efectos, para que se pueda leer tranquilo
+  volumen.connect(salida);
+
+  // Una nota de un instrumento. `brillo` es hasta qué frecuencia deja pasar el filtro.
+  const nota = (hz, t, dur, vol, brillo, tipo = 'sawtooth') => {
+    const o = ctx.createOscillator();
+    const f = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    o.type = tipo;
+    o.frequency.value = hz;
+    f.type = 'lowpass';
+    f.frequency.value = brillo;
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(f).connect(g).connect(volumen);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  };
+  // El timbal: un golpe grave que cae.
+  const timbal = (t, vol) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.setValueAtTime(110, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.3);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+    o.connect(g).connect(volumen);
+    o.start(t);
+    o.stop(t + 0.42);
+  };
+
+  // Cada compás: la nota del bajo, el acorde de trompetas y el tema (en Hz; 0 = silencio).
+  const compases = [
+    [73.4, [293.7, 349.2, 440.0], [587.3, 0, 587.3, 587.3, 698.5, 0, 659.3, 0]], // Re menor
+    [73.4, [293.7, 349.2, 440.0], [587.3, 0, 587.3, 587.3, 880.0, 0, 0, 0]],
+    [58.3, [233.1, 293.7, 349.2], [698.5, 0, 698.5, 698.5, 932.3, 0, 880.0, 0]], // Si bemol
+    [55.0, [220.0, 277.2, 329.6], [659.3, 0, 659.3, 0, 554.4, 659.3, 880.0, 0]], // La (la tensión)
+  ];
+  const corchea = 60 / 132 / 2; // 132 pulsos por minuto
+  let n = 0;
+  let cuando = ctx.currentTime + 0.05;
+  const programar = () => {
+    while (cuando < ctx.currentTime + 1) {
+      const [bajo, acorde, tema] = compases[n % compases.length];
+      for (let i = 0; i < 8; i++) {
+        const t = cuando + i * corchea;
+        nota(bajo * (i % 4 === 3 ? 2 : 1), t, corchea * 0.8, 0.2, 500); // el pulso
+        nota(2400, t, 0.02, i % 2 ? 0.012 : 0.025, 6000, 'square'); // el "tic-tac" de urgencia
+        if (tema[i]) nota(tema[i], t, corchea * 0.95, 0.07, 2600, 'square');
+      }
+      for (const [i, largo] of [[0, 2.5], [3, 1], [6, 1.5]]) {
+        for (const hz of acorde) nota(hz, cuando + i * corchea, corchea * largo, 0.06, 1500);
+      }
+      timbal(cuando, 0.5);
+      timbal(cuando + 3 * corchea, 0.3);
+      if (n % compases.length === 3) [5, 6, 6.5, 7, 7.5].forEach((i) => timbal(cuando + i * corchea, 0.28)); // redoble
+      cuando += 8 * corchea;
+      n++;
+    }
+  };
+  programar();
+  const reloj = setInterval(programar, 300);
+  return () => {
+    clearInterval(reloj);
+    volumen.gain.setTargetAtTime(0, ctx.currentTime, 0.15);
+  };
+}

@@ -1,4 +1,4 @@
-import { sonar } from './sonidos.js';
+import { sonar, musicaNoticiero } from './sonidos.js';
 import Phaser from 'phaser';
 
 // La mini historia de antes del Nivel 1: un noticiero en pixel art.
@@ -388,6 +388,13 @@ export default class EscenaNoticiero extends Phaser.Scene {
     this.teclasSeguir = [this.input.keyboard.addKey(K.ENTER), this.input.keyboard.addKey(K.SPACE)];
     this.teclaSaltar = this.input.keyboard.addKey(K.ESC);
 
+    // El navegador no deja sonar nada hasta que hagan clic o toquen una tecla.
+    this.avisoSonido = texto(ANCHO / 2, 30, 'Haz clic para activar el sonido', 8, '#ffd54a', { backgroundColor: '#000000', padding: { x: 4, y: 2 } })
+      .setOrigin(0.5, 0)
+      .setDepth(7);
+    this.apagarMusica = null;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.callarMusica());
+
     this.pos = 0;
     this.terminado = false;
     this.mostrar();
@@ -442,12 +449,22 @@ export default class EscenaNoticiero extends Phaser.Scene {
   terminar() {
     if (this.terminado) return;
     this.terminado = true;
+    this.callarMusica();
     this.cameras.main.fadeOut(400, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('EscenaPrueba'));
   }
 
+  callarMusica() {
+    if (this.apagarMusica) this.apagarMusica();
+    this.apagarMusica = null;
+  }
+
   update(tiempo, delta) {
     if (this.terminado) return;
+    if (!this.apagarMusica) {
+      this.apagarMusica = musicaNoticiero(); // apenas el navegador deje, empieza
+      if (this.apagarMusica) this.avisoSonido.destroy();
+    }
     if (Phaser.Input.Keyboard.JustDown(this.teclaSaltar)) {
       this.terminar();
       return;
