@@ -6,6 +6,7 @@ let ctx = null;
 let salida = null;
 let ruidoBase = null;
 let silencio = false;
+let enPausa = false;
 const ultimo = {}; // para no repetir el mismo sonido demasiado seguido
 
 function audio() {
@@ -20,8 +21,16 @@ function audio() {
     const datos = ruidoBase.getChannelData(0);
     for (let i = 0; i < datos.length; i++) datos[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state === 'suspended' && !enPausa) ctx.resume();
   return ctx;
+}
+
+// Para el botón de pausa: detiene todo el sonido (también la música) y lo retoma.
+export function pausarSonido(si) {
+  enPausa = si;
+  if (!ctx) return;
+  if (si) ctx.suspend();
+  else ctx.resume();
 }
 
 // El navegador solo deja sonar después de que alguien toca una tecla o hace clic.

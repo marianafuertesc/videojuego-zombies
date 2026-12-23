@@ -5,6 +5,7 @@ import crearNivel2 from './nivel2.js';
 import EscenaNivel3 from './nivel3.js';
 import EscenaNivel4 from './nivel4.js';
 import EscenaNivel5 from './nivel5.js';
+import { ponerPausa } from './pausa.js';
 
 // Lo que se ve en pantalla: 480x270 = 30x17 bloques de 16 px.
 // (Antes 480x270. Con 400x225 todo se ve 20 % más grande, o sea "más zoom".)
@@ -1908,3 +1909,4 @@ const config = {
 
 // Guardamos el juego en window.juego solo para poder inspeccionarlo desde la consola.
 window.juego = new Phaser.Game(config);
+ponerPausa(window.juego);
