@@ -192,24 +192,35 @@ function crearDibujos(escena) {
     r('#0d0d10', 0, 64, 96, 2);
     for (let x = 1; x < 96; x += 6) r('#0d0d10', x, 45, 2, 25);
   });
-  // Puente de carros: dos columnas y, arriba, la vía con carros.
-  lienzo(escena, 'puente', 200, 92, (r) => {
-    for (const x of [8, 178]) {
+  // Puente de carros. Sigue a los dos lados y baja en rampa hasta el suelo: por ahí se
+  // entra y se sale. La parte del centro (200 px) es la que cruza sobre la calle.
+  lienzo(escena, 'puente', 600, 92, (r) => {
+    // Las rampas de los extremos, columna por columna.
+    for (let i = 0; i < 120; i++) {
+      const y = 20 + Math.round((72 * (120 - i)) / 120);
+      for (const x of [i, 599 - i]) {
+        r('#3a3d45', x, y, 1, Math.min(18, 92 - y));
+        r('#8a8f9c', x, y, 1, 4);
+        r('#c9ccd4', x, y - 6, 1, 1); // baranda
+        if (i % 10 === 0) r('#c9ccd4', x, y - 6, 2, 6);
+      }
+    }
+    for (const x of [130, 208, 378, 456]) {
       r('#4a4d55', x, 36, 14, 56);
       r('#62666f', x + 2, 36, 5, 56);
     }
-    r('#3a3d45', 0, 20, 200, 18);
-    r('#8a8f9c', 0, 20, 200, 4);
-    r('#f2d04a', 0, 33, 200, 2);
-    for (const [x, color] of [[26, '#3566b8'], [86, '#c23b32'], [142, '#3f8f5a']]) {
+    r('#3a3d45', 120, 20, 360, 18);
+    r('#8a8f9c', 120, 20, 360, 4);
+    r('#f2d04a', 120, 33, 360, 2);
+    for (const [x, color] of [[134, '#e0b030'], [226, '#3566b8'], [286, '#c23b32'], [342, '#3f8f5a'], [428, '#7a4a9a']]) {
       r(color, x, 9, 30, 9);
       r(color, x + 6, 3, 17, 7);
       r('#2b4256', x + 9, 5, 11, 4);
       r('#101014', x + 3, 16, 6, 5);
       r('#101014', x + 21, 16, 6, 5);
     }
-    for (let x = 0; x < 200; x += 10) r('#c9ccd4', x, 14, 2, 8); // la baranda
-    r('#c9ccd4', 0, 14, 200, 1);
+    for (let x = 120; x < 480; x += 10) r('#c9ccd4', x, 14, 2, 8); // la baranda
+    r('#c9ccd4', 120, 14, 360, 1);
   });
   lienzo(escena, 'semaforo', 16, 60, (r) => {
     r('#26272c', 7, 24, 3, 36);
@@ -749,7 +760,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
       for (let i = 0; i <= 5; i++) g.lineBetween(x + dir * i * 3, 122 + i * 4, x + dir * i * 3, 150 + i * 5);
       g.lineBetween(x, 124, x + dir * 15, 144).lineBetween(x, 146, x + dir * 15, 172);
     }
-    this.letras(294, 18, 'BOCHALEMA GRANDE', 9, '#ffffff').setDepth(551);
+    this.letras(294, 15, 'BOCHALEMA', 20, '#ffffff').setDepth(551);
   }
 
   // El carro llega por la calle, voltea a la derecha y entra.
@@ -929,7 +940,10 @@ export default class EscenaNivel3 extends Phaser.Scene {
       const y = yDe(c.z);
       const w = anchoDe(y);
       const escala = w / { lado: 64, poste: 80, obstaculo: 120, zombi: 105, gigante: 44, puente: 66 }[c.tipo];
-      c.s.setVisible(c.z < LEJOS).setPosition(centro(y) + c.u * w, y).setScale(escala).setDepth(10 + (LEJOS - c.z));
+      c.s.setVisible(c.z < LEJOS).setPosition(centro(y) + c.u * w, y).setScale(escala);
+      // Edificios, árboles y postes van detrás del puente, para que se vea por dónde sigue.
+      const orilla = c.tipo === 'lado' || c.tipo === 'poste';
+      c.s.setDepth(orilla ? 3 + (LEJOS - c.z) / LEJOS : 10 + (LEJOS - c.z));
       if (c.tipo === 'zombi') c.s.setFlipX(c.huye > 0);
       // De noche, lo que está lejos se ve oscuro si las luces están apagadas.
       if (this.time.now < (c.destello || 0)) c.s.setTintFill(0xffffff);
