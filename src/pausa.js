@@ -11,7 +11,8 @@ export function ponerPausa(juego) {
   let detenidas = null; // las escenas que detuvimos (null = no está en pausa)
 
   const pintar = () => {
-    boton.textContent = detenidas ? '▶ Continuar (P)' : '⏸ Pausa (P)';
+    boton.textContent = detenidas ? '▶' : '❚❚'; // los dos palitos
+    boton.title = detenidas ? 'Continuar (P)' : 'Pausa (P)';
     cortina.textContent = 'PAUSA';
     cortina.style.display = detenidas ? 'flex' : 'none';
   };
