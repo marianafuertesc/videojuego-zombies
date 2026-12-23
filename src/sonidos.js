@@ -181,7 +181,7 @@ export function musicaAscensor() {
     [98.0, [293.7, 392.0, 493.9], 493.9], // Sol
     [110.0, [277.2, 329.6, 440.0], 554.4], // La
   ];
-  const paso = 0.3; // segundos entre nota y nota
+  const paso = 0.48; // segundos entre nota y nota (más grande = más lenta)
   let n = 0;
   let cuando = ctx.currentTime + 0.1;
   const programar = () => {
