@@ -361,5 +361,11 @@ function afuera(escena) {
       });
     });
     despues(4800, () => letra(ANCHO / 2, 30, `¡Nivel 2 superado!  Zombis y ratas eliminados: ${escena.zombiesEliminados}`, 9, '#111111', '#ffffff'));
+    // Unos segundos para leerlo y empieza el Nivel 3, dentro del carro.
+    despues(8000, () => {
+      const c = escena.cameras.main;
+      c.fadeOut(500, 0, 0, 0);
+      c.once('camerafadeoutcomplete', () => escena.scene.start('Nivel3', { vidas: escena.vidas }));
+    });
   }
 }
