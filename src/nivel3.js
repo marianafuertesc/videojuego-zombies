@@ -38,8 +38,11 @@ const CAMARA_SIGUE = 0.4; // cuánto se mueve la vista con el carro (el resto se
 const yDe = (z) => HORIZONTE + CAMARA / z;
 const anchoDe = (y) => (y - HORIZONTE) * 1.5 + 4; // media carretera a la altura y
 
-// Lo que se dice antes de arrancar (lo dice quien maneja).
-const SALIDA = 'No sé a dónde vamos a ir, pero tenemos que salir de este lugar rápido.';
+// Lo que hablan apenas se montan al carro, antes de las instrucciones (se pasa con Enter).
+const CHARLA_CARRO = [
+  ['camilo', 'Mariana, conduce. ¡Tenemos que salir de aquí!'],
+  ['mariana', 'Amor, necesitaremos municiones para las armas.'],
+];
 // Y lo que conversan ya andando, sin detener el juego.
 const CHARLA_VIA = [
   ['mariana', 'Tenemos las armas, pero necesitamos ropa, comida y municiones.'],
@@ -382,7 +385,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     this.botonConfig.on('pointerdown', () => (this.configurando ? this.cerrarConfig() : this.abrirConfig()));
     if (this.reintento) this.arrancar();
-    else this.mostrarInstrucciones();
+    else this.siguienteFrase();
     this.dibujar();
   }
 
@@ -544,10 +547,21 @@ export default class EscenaNivel3 extends Phaser.Scene {
     );
   }
 
-  decirSalida() {
-    this.fase = 'salida';
+  // La charla de antes de salir: una frase por Enter; al terminar salen las instrucciones.
+  siguienteFrase() {
+    this.fase = 'charla';
+    this.frase++;
     this.desde = this.time.now;
-    this.hablar(this.conductor, SALIDA);
+    if (this.avisoEnter) this.avisoEnter.destroy();
+    if (this.frase >= CHARLA_CARRO.length) {
+      this.callar();
+      this.mostrarInstrucciones();
+      return;
+    }
+    const [nombre, texto] = CHARLA_CARRO[this.frase];
+    this.hablar(nombre, texto);
+    const quien = nombre === 'mariana' ? 'Mariana' : 'Camilo';
+    this.avisoEnter = this.letras(ANCHO / 2, 48, `${quien}: pulsa Enter ↵`, 8, '#ffd54a').setDepth(650).setBackgroundColor('#000000aa').setPadding(3, 1, 3, 1);
   }
 
   // Un globo sobre la cabeza de quien habla (va con el carro).
@@ -1034,13 +1048,10 @@ export default class EscenaNivel3 extends Phaser.Scene {
     }
     if (!this.manejando) {
       const listo = [una(t.ENTER), una(t.SPACE)].some(Boolean);
-      if (this.fase === 'instrucciones') {
-        if (listo || (DEMO && this.time.now - this.desde > 4500)) {
-          this.tablero.destroy();
-          this.tablero = null;
-          this.decirSalida();
-        }
-      } else if (listo || this.time.now - this.desde > 4500) this.arrancar();
+      if (this.fase === 'charla') {
+        const paso = this.time.now - this.desde;
+        if ((listo && paso > 300) || (DEMO && paso > 3500)) this.siguienteFrase();
+      } else if (listo || (DEMO && this.time.now - this.desde > 4500)) this.arrancar();
       return;
     }
     if (this.acabado) return;
