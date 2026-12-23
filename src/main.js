@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import EscenaNoticiero from './noticiero.js';
 
 // Lo que se ve en pantalla: 480x270 = 30x17 bloques de 16 px.
 // (Antes 480x270. Con 400x225 todo se ve 20 % más grande, o sea "más zoom".)
@@ -9,6 +10,8 @@ import Phaser from 'phaser';
 const PARAMS = new URLSearchParams(window.location.search);
 const PRUEBA = PARAMS.has('prueba');
 const SOLO = PARAMS.has('solo') || PRUEBA;
+// El noticiero sale antes del Nivel 1. En modo ?prueba se salta (para verlo: ?prueba&noticiero).
+const CON_NOTICIERO = !PRUEBA || PARAMS.has('noticiero');
 
 const ANCHO = 400;
 const ALTO = 225;
@@ -19,6 +22,7 @@ const BLOQUE = 16;
 // (tu mapa x4 = 5984 x 2560) y P() las pasa al mundo del juego (ESC = 0.25).
 // El archivo del juego, mapa1.webp, mide 4488 x 1920: tiene 3 píxeles por cada uno del mundo.
 const ESC = 0.25;
+const DANO_PISOTON = 0.5; // un zombi tiene 4 de salud: el puño quita 1 y el pisotón la mitad
 const IMAGEN_ANCHO = 5984;
 const IMAGEN_ALTO = 2560;
 const MUNDO_ANCHO = Math.round(IMAGEN_ANCHO * ESC); // 1496 px
@@ -126,7 +130,8 @@ const PISOS = [
 // Escaleras en diagonal: del extremo de ABAJO (x0, y0) al extremo de ARRIBA (x1, y1).
 const RAMPAS = [
   { x0: 4592, y0: PLANTA_BAJA, x1: 5620, y1: SEGUNDO },   // planta baja -> segundo piso (derecha)
-  { x0: 2040, y0: SEGUNDO, x1: 3260, y1: TERCERO_DER },   // segundo piso -> tercer piso (centro)
+  // (arriba hay una pared, así que también se baja simplemente caminando hacia la escalera)
+  { x0: 2040, y0: SEGUNDO, x1: 3260, y1: TERCERO_DER, bajaCaminando: true }, // 2.º -> 3.er piso (centro)
 ];
 
 // Ya no hay "pasos" detrás de pilares: las dos escaleras se ven completas.
@@ -473,8 +478,7 @@ class EscenaPrueba extends Phaser.Scene {
     this.dialogoEsMensaje = true;
     this.celular = { texto: mensaje, der, cuenta };
     caja.y = 30;
-    caja.alpha = 0;
-    this.tweens.add({ targets: caja, y: 0, alpha: 1, duration: 300, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: caja, y: 0, duration: 300, ease: 'Sine.easeOut' });
   }
 
   // Teclas de ayuda del modo ?prueba.
@@ -870,7 +874,7 @@ class EscenaPrueba extends Phaser.Scene {
     // Escaleras diagonales: se guardan con su pendiente para calcular la altura
     // exacta de la escalera en cada posición x.
     this.rampas = RAMPAS.map((r) => {
-      const rampa = { x0: P(r.x0), y0: P(r.y0), x1: P(r.x1), y1: P(r.y1) };
+      const rampa = { x0: P(r.x0), y0: P(r.y0), x1: P(r.x1), y1: P(r.y1), bajaCaminando: r.bajaCaminando };
       rampa.pendiente = (rampa.y1 - rampa.y0) / (rampa.x1 - rampa.x0);
       rampa.signoSubida = Math.sign(rampa.x1 - rampa.x0); // +1: se sube yendo a la derecha
       rampa.minX = Math.min(rampa.x0, rampa.x1);
@@ -1139,8 +1143,8 @@ class EscenaPrueba extends Phaser.Scene {
       sprite.body.velocity.y > 0 && sprite.body.bottom - zombie.body.top < 14;
 
     if (leCayoEncima) {
-      // Al jefe no se le vence pisándole la cabeza: solo rebotas.
-      if (!zombie.esJefe) this.derrotarZombie(zombie);
+      // Saltarle encima solo le hace un poquito de daño (y rebotas). A Marlon, nada.
+      if (!zombie.esJefe) this.herirEnemigo(zombie, DANO_PISOTON, sprite.x < zombie.x ? 1 : -1);
       sprite.setVelocityY(-220);
       return;
     }
@@ -1484,7 +1488,8 @@ class EscenaPrueba extends Phaser.Scene {
         let entra = false;
         if (enSuelo && Math.abs(pies - yLinea) <= 6) {
           if (Math.abs(x - r.x0) <= 12 && arriba) entra = true; // extremo de abajo
-          if (Math.abs(x - r.x1) <= 12 && abajo) entra = true;  // extremo de arriba
+          const haciaAbajo = r.signoSubida > 0 ? izquierda : derecha;
+          if (Math.abs(x - r.x1) <= 14 && (abajo || (r.bajaCaminando && haciaAbajo))) entra = true; // extremo de arriba
         } else if (
           !enSuelo &&
           cuerpo.velocity.y > 30 &&
@@ -1697,7 +1702,8 @@ const config = {
     default: 'arcade',
     arcade: { gravity: { y: 900 }, debug: false },
   },
-  scene: [EscenaPrueba],
+  // La primera de la lista es la que arranca.
+  scene: CON_NOTICIERO ? [EscenaNoticiero, EscenaPrueba] : [EscenaPrueba],
 };
 
 // Guardamos el juego en window.juego solo para poder inspeccionarlo desde la consola.

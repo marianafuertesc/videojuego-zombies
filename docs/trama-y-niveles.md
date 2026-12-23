@@ -244,3 +244,10 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - El juego ahora se dibuja al triple de resolución (se ve lo mismo del mundo, pero más nítido).
 - El lector de tarjeta está a la **izquierda** de la reja y la pasa solo: basta acercarse con la tarjeta.
 - El mensaje de Soto está partido en 4 mensajes cortos para que quepa en el celular.
+
+## Noticiero de introducción y cambios de juego (23 de diciembre)
+
+- Antes del Nivel 1 hay un noticiero (`src/noticiero.js`): presentador, mapa del brote, París, Egipto, Nueva York, Río, Cali/Icesi y "señal perdida". Enter pasa, Esc salta. En `?prueba` se omite (usar `?prueba&noticiero` para verlo).
+- Saltar sobre un zombi ya no lo mata: le quita 0.5 de sus 4 de salud.
+- Del tercer piso (Marlon) se baja caminando hacia la escalera.
+- Se quitó la baranda doble de la escalera que sube de la planta baja al segundo piso.
