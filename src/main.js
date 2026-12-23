@@ -103,7 +103,7 @@ const SOTO = { x: 840, y: TERCERO_IZQ };
 // La escena de antes del mensaje de Soto: solo Camilo y Mariana.
 const DIALOGO_INICIO = [
   ['Camilo', 'Amor, tenemos que salir de aquí, mi trabajo de Aplicadas se está haciendo realidad.'],
-  ['Mariana', 'Amore, ¿y por lo menos sí te va a dar cinco?'],
+  ['Mariana', 'Amore, al menos te fue re bien. ¡¿Ahora cómo salimos de aquí?!'],
 ];
 const DIALOGO_MENSAJE = [
   ['Soto', '¡Holaaaaaa!'],
