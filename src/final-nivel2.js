@@ -107,8 +107,77 @@ const ARMAS_MALETA = {
   },
 };
 
+// 1) Por dentro del pozo: suben la escalera y corren la tapa.
+function subirEscalera(escena, alSalir) {
+  const piezas = [];
+  const fijo = (o, profundidad) => {
+    piezas.push(o.setScrollFactor(0).setDepth(profundidad));
+    return o;
+  };
+  const centro = ANCHO / 2;
+  const g = fijo(escena.add.graphics(), 40);
+  g.fillStyle(0x161c1b).fillRect(0, 0, ANCHO, ALTO);
+  for (let y = 0; y < ALTO; y += 12) {
+    for (let x = -(y % 24); x < ANCHO; x += 24) g.fillStyle((x + y) % 5 ? 0x34433f : 0x3b4b45).fillRect(x, y, 23, 11);
+  }
+  // El tubo por donde suben, gris como el andén.
+  g.fillStyle(0x4f5552).fillRect(centro - 55, 0, 110, ALTO);
+  for (let y = 46; y < ALTO; y += 16) g.fillStyle(0x6b736f).fillRect(centro - 50, y, 100, 14);
+  g.fillStyle(0xaab2a8).fillRect(centro - 58, 0, 5, ALTO).fillRect(centro + 53, 0, 5, ALTO);
+  g.fillStyle(0x111111).fillRect(centro - 25, 30, 8, ALTO).fillRect(centro + 17, 30, 8, ALTO);
+  for (let y = 40; y < ALTO; y += 18) {
+    g.fillStyle(0x111111).fillRect(centro - 19, y - 1, 38, 7);
+    g.fillStyle(0xd9954a).fillRect(centro - 18, y, 36, 4);
+  }
+  // Arriba: la calle, el cielo (que se ve cuando corren la tapa) y la tapa.
+  g.fillStyle(0x7b837c).fillRect(0, 0, ANCHO, 30);
+  g.fillStyle(0xaab2a8).fillRect(0, 26, ANCHO, 4);
+  g.fillStyle(0x9fd8ff).fillRect(centro - 42, 0, 84, 30);
+  const luz = fijo(escena.add.triangle(centro, 30, 42, 0, 126, 0, 168, ALTO, 0xfff6c0, 0.22).setOrigin(0, 0).setPosition(centro - 84, 30), 43).setAlpha(0);
+  const tapa = fijo(escena.add.graphics(), 44);
+  tapa.fillStyle(0x101214).fillRect(-46, -16, 92, 32);
+  tapa.fillStyle(0x5d666e).fillRect(-43, -13, 86, 26);
+  for (let x = -34; x < 36; x += 14) tapa.fillStyle(0x23272c).fillRect(x, -9, 6, 18);
+  tapa.setPosition(centro, 15);
+
+  const subir = (nombre, x, espera, hasta) => {
+    const p = fijo(escena.add.sprite(x, ALTO + 90, `${nombre}_poses`, 1).setOrigin(0.5, 1).setScale(8 / 3), 42);
+    let lado = false;
+    const paso = escena.time.addEvent({ delay: 180, loop: true, callback: () => p.setFlipX((lado = !lado)) });
+    escena.tweens.add({ targets: p, y: hasta, delay: espera, duration: 2300, onComplete: () => paso.remove() });
+    return p;
+  };
+  const arriba = subir(escena.jugadores[0].nombre, centro, 0, 112);
+  subir(escena.jugadores[0].nombre === 'camilo' ? 'mariana' : 'camilo', centro, 450, 190);
+
+  // Empujan la tapa (tiembla) y la corren hacia un lado: entra la luz.
+  escena.time.delayedCall(2500, () => {
+    escena.tweens.add({ targets: tapa, y: 9, duration: 90, yoyo: true, repeat: 3 });
+    escena.tweens.add({ targets: arriba, y: 106, duration: 90, yoyo: true, repeat: 3 });
+  });
+  escena.time.delayedCall(3300, () => {
+    escena.tweens.add({ targets: tapa, x: centro + 98, duration: 800, ease: 'Sine.easeInOut' });
+    escena.tweens.add({ targets: luz, alpha: 1, duration: 800 });
+  });
+  escena.time.delayedCall(4500, () => {
+    const c = escena.cameras.main;
+    c.fadeOut(400, 0, 0, 0);
+    c.once('camerafadeoutcomplete', () => {
+      piezas.forEach((p) => p.destroy());
+      c.resetFX();
+      c.fadeIn(400, 0, 0, 0);
+      alSalir();
+    });
+  });
+}
+
 export function escenaFinal(escena) {
   crearCamioneta(escena);
+  subirEscalera(escena, () => afuera(escena));
+}
+
+// 2) Ya afuera: salen por la alcantarilla y ahí está la camioneta.
+function afuera(escena) {
   const fijo = (o, profundidad) => o.setScrollFactor(0).setDepth(profundidad);
   const letra = (x, y, texto, tam, color = '#ffffff', fondo) =>
     fijo(
@@ -123,6 +192,11 @@ export function escenaFinal(escena) {
   escena.textures.get('final').setFilter(Phaser.Textures.FilterMode.LINEAR);
   fijo(escena.add.image(0, 0, 'final').setOrigin(0).setDisplaySize(ANCHO, ALTO), 40);
   fijo(escena.add.ellipse(52, SUELO + 4, 52, 12, 0x08090a), 44); // la alcantarilla
+  fijo(escena.add.ellipse(14, SUELO + 8, 34, 9, 0x5d666e).setStrokeStyle(2, 0x101214), 44); // la tapa corrida
+  // Lo que esté por debajo del piso no se ve: así parece que salen del hueco.
+  const hueco = escena.make.graphics({ add: false }).setScrollFactor(0);
+  hueco.fillStyle(0xffffff).fillRect(0, 0, ANCHO, SUELO + 6);
+  const mascara = hueco.createGeometryMask();
 
   // La camioneta (x1,5) y lo que hay dentro del baúl.
   const carroX = 100;
@@ -153,8 +227,9 @@ export function escenaFinal(escena) {
   puerta.setPosition(carroX + 14, carroY + 18);
   fijo(puerta, 47).setVisible(false);
 
-  const persona = (nombre, x) => fijo(escena.add.sprite(x, SUELO + 40, nombre, 0).setOrigin(0.5, 1).setScale(8 / 3).setFlipX(true), 48).setVisible(false);
+  const persona = (nombre, x) => fijo(escena.add.sprite(x, SUELO + 85, nombre, 0).setOrigin(0.5, 1).setScale(8 / 3).setFlipX(true), 48).setVisible(false);
   const quienes = [persona('camilo', 52), persona('mariana', 52)];
+  quienes.forEach((p) => p.setMask(mascara));
 
   // 1) Salen uno por uno de la alcantarilla.
   quienes.forEach((p, i) =>
@@ -163,9 +238,11 @@ export function escenaFinal(escena) {
       escena.tweens.add({
         targets: p,
         y: SUELO + 4,
-        duration: 600,
-        ease: 'Back.easeOut',
-        onComplete: () => escena.tweens.add({ targets: p, x: i === 0 ? 80 : 40, duration: 500 }),
+        duration: 700,
+        onComplete: () => {
+          p.clearMask();
+          escena.tweens.add({ targets: p, x: i === 0 ? 80 : 40, duration: 500 });
+        },
       });
     })
   );

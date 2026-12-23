@@ -1,4 +1,5 @@
 import { PISOS_Y } from './alcantarilla-arte.js';
+import { globoPixel } from './globo-pixel.js';
 
 // Cosas extra de las alcantarillas: bichos de adorno, la reja de la entrada y las
 // burbujas de conversación.
@@ -178,34 +179,6 @@ export function ponerReja(escena, x, suelo) {
   return { abierta: () => abierta };
 }
 
-// Un globo de cómic: borde negro grueso, esquinas redondas, sombra y pico. El punto (0, 0)
-// del globo es la punta del pico.
-function globoComic(escena, frase) {
-  const letras = escena.add
-    .text(0, 0, frase, {
-      fontFamily: '"Comic Sans MS", "Comic Neue", cursive',
-      fontSize: '9px',
-      fontStyle: 'bold',
-      color: '#111111',
-      align: 'center',
-      wordWrap: { width: 120 },
-    })
-    .setOrigin(0.5);
-  const w = Math.ceil(letras.width) + 18;
-  const h = Math.ceil(letras.height) + 12;
-  letras.setPosition(0, -10 - h / 2);
-  const g = escena.add.graphics();
-  const forma = (color, dx, dy, borde) => {
-    g.fillStyle(color, 1);
-    g.fillRoundedRect(-w / 2 - borde + dx, -10 - h - borde + dy, w + borde * 2, h + borde * 2, 11);
-    g.fillTriangle(-9 - borde + dx, -12 + dy, 5 + borde + dx, -12 + dy, -3 + dx, 1 + borde + dy);
-  };
-  forma(0x000000, 3, 3, 1); // sombra
-  forma(0x111111, 0, 0, 2); // borde
-  forma(0xfffdf0, 0, 0, 0); // relleno
-  return escena.add.container(0, 0, [g, letras]).setDepth(11); // por encima de los marcadores
-}
-
 // Burbujas de texto sobre la cabeza, una detrás de otra, sin pausar el juego.
 export function decir(escena, lineas) {
   let n = 0;
@@ -215,19 +188,13 @@ export function decir(escena, lineas) {
     const dueno = escena.jugadores.find((j) => j.nombre === quien.toLowerCase());
     const sigue = (dueno || escena.jugadores[0]).sprite;
     // (Si juega una sola persona, la burbuja dice quién habla.)
-    const burbuja = globoComic(escena, dueno ? texto : `${quien}: ${texto}`);
+    const burbuja = globoPixel(escena, dueno ? texto : `${quien}: ${texto}`);
     const seguir = () => burbuja.setPosition(Math.round(sigue.x), Math.round(sigue.y - 42));
     seguir();
     escena.events.on('postupdate', seguir);
-    // Aparece "inflándose" y se queda meneándose un poquito.
-    burbuja.setScale(0).setAngle(-8);
-    escena.tweens.add({
-      targets: burbuja,
-      scale: 1,
-      duration: 280,
-      ease: 'Back.easeOut',
-      onComplete: () => escena.tweens.add({ targets: burbuja, angle: { from: -2, to: 2 }, duration: 450, yoyo: true, repeat: -1 }),
-    });
+    // Aparece "inflándose".
+    burbuja.setScale(0);
+    escena.tweens.add({ targets: burbuja, scale: 1, duration: 250, ease: 'Back.easeOut' });
     escena.time.delayedCall(3400, () => {
       escena.events.off('postupdate', seguir);
       escena.tweens.killTweensOf(burbuja);
