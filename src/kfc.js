@@ -10,6 +10,22 @@ const PISO = 218;
 const ESCALA = 3.5; // tamaño de ustedes
 const GLOBO = 0.95;
 const MESA_X = 112; // centro de la mesa
+const GASEOSAS_X = 228; // donde está la máquina de gaseosas
+
+// Lo que hablan mientras comen.
+const CHARLA_1 = [
+  ['mariana', '¡Tenía un hambre, Camilo!'],
+  ['camilo', 'Uy, sí, yo también.'],
+  ['mariana', 'Uy, pero súper sorprendente que KFC todavía funcione en medio de un apocalipsis zombi mundial.'],
+  ['camilo', 'Increíble, amor. ¿Qué vamos a hacer ahora? El carro quedó prácticamente destruido y no podemos volver.'],
+  ['mariana', 'No sé, amore.'],
+  ['mariana', 'Déjame pensar. ¿Y me puedes traer más gaseosa, porfa?'],
+  ['camilo', 'Claro, amore.'],
+];
+const CHARLA_2 = [
+  ['camilo', '¿Dónde estará Soto?'],
+  ['mariana', 'Ay, Camilo, ¿estás enamorado de Soto o qué?'],
+];
 
 export default class EscenaKFC extends Phaser.Scene {
   constructor() {
@@ -36,6 +52,9 @@ export default class EscenaKFC extends Phaser.Scene {
       this.quien[nombre] = this.add.sprite(x, PISO, nombre, 0).setOrigin(0.5, 30 / 32).setScale(ESCALA).setDepth(depth).setFlipX(true);
     }
     this.sillas();
+    this.alturaGlobo = PISO - 104;
+    this.piernas = {};
+    this.pollo = {};
 
     // La escena, paso a paso: [a los cuántos ms, qué pasa]
     const pasos = [
@@ -52,7 +71,7 @@ export default class EscenaKFC extends Phaser.Scene {
       [14000, () => this.caminar('camilo', MESA_X + 46, 2400)],
       [16700, () => this.sentarse()],
       [17800, () => this.servir()],
-      [21600, () => this.letras(ANCHO - 48, ALTO - 9, 'Continuará...', 9, '#ffffff').setDepth(60).setBackgroundColor('#000000aa').setPadding(4, 1, 4, 1)],
+      [19000, () => this.sobremesa()],
     ];
     for (const [ms, hacer] of pasos) this.time.delayedCall(ms, hacer);
   }
@@ -79,15 +98,92 @@ export default class EscenaKFC extends Phaser.Scene {
     sonar('paso');
   }
 
-  decir(nombre, texto) {
+  esperar(ms) {
+    return new Promise((listo) => this.time.delayedCall(ms, listo));
+  }
+
+  // Dice las frases una por una; las largas duran más en pantalla.
+  async charlar(frases) {
+    for (const [nombre, texto] of frases) {
+      const ms = 1500 + texto.length * 55;
+      this.decir(nombre, texto, ms);
+      await this.esperar(ms + 350);
+    }
+  }
+
+  async sobremesa() {
+    this.comer('mariana', 0);
+    this.comer('camilo', 450);
+    await this.charlar(CHARLA_1);
+    await this.traerGaseosa();
+    await this.charlar(CHARLA_2);
+    await this.esperar(600);
+    this.letras(ANCHO - 48, ALTO - 9, 'Continuará...', 9, '#ffffff').setDepth(60).setBackgroundColor('#000000aa').setPadding(4, 1, 4, 1);
+  }
+
+  // La mímica de comer: la presa sube de la mesa a la boca y vuelve a bajar.
+  comer(nombre, espera) {
+    const s = this.quien[nombre];
+    const dir = nombre === 'mariana' ? 1 : -1; // hacia dónde mira
+    const g = this.add.graphics();
+    g.fillStyle(0x17121c).fillCircle(0, 0, 6).fillRect(-dir * 9 - 3, 1, 6, 5);
+    g.fillStyle(0xc9822a).fillCircle(0, 0, 5);
+    g.fillStyle(0xe5a344).fillCircle(-1, -2, 2);
+    g.fillStyle(0xf4f1ea).fillRect(-dir * 9 - 2, 2, 4, 3);
+    g.fillStyle(0xf6c9a0).fillRect(-dir * 5 - 3, 2, 7, 6); // la mano
+    g.setPosition(s.x + dir * 27, 171).setDepth(32);
+    this.pollo[nombre] = g;
+    this.tweens.add({
+      targets: g,
+      x: s.x + dir * 17,
+      y: 151,
+      delay: espera,
+      duration: 380,
+      hold: 320,
+      yoyo: true,
+      repeat: -1,
+      repeatDelay: 500,
+      onYoyo: () => this.tweens.add({ targets: s, y: s.y + 2, duration: 80, yoyo: true, repeat: 1 }), // mastica
+    });
+  }
+
+  // Camilo se para, va por la gaseosa y vuelve a sentarse.
+  async traerGaseosa() {
+    const s = this.quien.camilo;
+    this.pollo.camilo.destroy();
+    this.tweens.killTweensOf(s);
+    this.piernas.camilo.destroy();
+    s.setCrop().setPosition(s.x, PISO);
+    this.caminar('camilo', GASEOSAS_X, 1100);
+    await this.esperar(1300);
+    for (let i = 0; i < 3; i++) {
+      sonar('bip');
+      await this.esperar(280);
+    }
+    const vaso = this.add.graphics().setDepth(32);
+    vaso.fillStyle(0x17121c).fillRect(-5, -8, 10, 16);
+    vaso.fillStyle(0xd32f2f).fillRect(-4, -7, 8, 14);
+    vaso.fillStyle(0xf4f1ea).fillRect(-4, -2, 8, 3).fillRect(1, -14, 2, 7);
+    vaso.setPosition(s.x - 14, 178);
+    this.caminar('camilo', MESA_X + 50, 1100);
+    this.tweens.add({ targets: vaso, x: MESA_X + 36, duration: 1100 });
+    await this.esperar(1250);
+    sonar('recoger');
+    this.tweens.add({ targets: vaso, x: MESA_X - 22, y: 169, duration: 350, onComplete: () => vaso.destroy() });
+    this.sentar('camilo');
+    this.comer('camilo', 300);
+    await this.esperar(600);
+  }
+
+  decir(nombre, texto, ms = 2100) {
     if (this.globo) this.globo.destroy();
     sonar('voz');
     this.globo = globoPixel(this, texto);
     const x = Phaser.Math.Clamp(this.quien[nombre].x, 10, ANCHO - this.globo.width * GLOBO - 4);
-    this.globo.setPosition(x, PISO - 104).setScale(0).setDepth(50);
+    this.globo.setPosition(x, this.alturaGlobo).setScale(0).setDepth(50);
     this.tweens.add({ targets: this.globo, scale: GLOBO, duration: 220, ease: 'Back.easeOut' });
     const globo = this.globo;
-    this.time.delayedCall(2100, () => globo.active && globo.setScale(0));
+    this.time.delayedCall(ms, () => globo.active && globo.setScale(0));
   }
 
   // Tocan la pantalla grande y sale el pedido.
@@ -123,18 +219,24 @@ export default class EscenaKFC extends Phaser.Scene {
     m.fillStyle(0x8a8494).fillRect(MESA_X - 3, 184, 6, 31).fillRect(MESA_X - 17, 216, 34, 3);
   }
 
-  // Se sientan: se ve de la cintura para arriba y las piernas se dibujan dobladas.
   sentarse() {
-    const piernas = this.add.graphics().setDepth(25);
-    for (const [nombre, lado, pantalon] of [['mariana', -1, 0x2f4f78], ['camilo', 1, 0x35553a]]) {
-      const s = this.quien[nombre];
-      const x = MESA_X + lado * 50;
-      s.stop().setFrame(0).setCrop(0, 0, 32, 25).setPosition(x, 209).setFlipX(lado < 0);
-      const rodilla = x - lado * 22;
-      piernas.fillStyle(0x17121c).fillRect(Math.min(x, rodilla) - 5, 184, Math.abs(rodilla - x) + 10, 12).fillRect(rodilla - 6, 190, 12, 27).fillRect(rodilla - 6 - (lado > 0 ? 5 : 0), 213, 17, 7);
-      piernas.fillStyle(pantalon).fillRect(Math.min(x, rodilla) - 4, 185, Math.abs(rodilla - x) + 8, 10).fillRect(rodilla - 5, 190, 10, 24);
-    }
+    this.sentar('mariana');
+    this.sentar('camilo');
+    this.alturaGlobo = PISO - 116; // sentados, la cabeza queda un poco más arriba
     sonar('paso');
+  }
+
+  // Sentado se ve de la cintura para arriba, y las piernas se dibujan dobladas.
+  sentar(nombre) {
+    const [lado, pantalon] = nombre === 'mariana' ? [-1, 0x2f4f78] : [1, 0x35553a];
+    const s = this.quien[nombre];
+    const x = MESA_X + lado * 50;
+    const rodilla = x - lado * 22;
+    s.stop().setFrame(0).setCrop(0, 0, 32, 25).setPosition(x, 209).setFlipX(lado < 0);
+    const g = this.add.graphics().setDepth(25);
+    g.fillStyle(0x17121c).fillRect(Math.min(x, rodilla) - 5, 184, Math.abs(rodilla - x) + 10, 12).fillRect(rodilla - 6, 190, 12, 27).fillRect(rodilla - 6 - (lado > 0 ? 5 : 0), 213, 17, 7);
+    g.fillStyle(pantalon).fillRect(Math.min(x, rodilla) - 4, 185, Math.abs(rodilla - x) + 8, 10).fillRect(rodilla - 5, 190, 10, 24);
+    this.piernas[nombre] = g;
   }
 
   // Llega la comida: el balde de pollo y dos gaseosas.
