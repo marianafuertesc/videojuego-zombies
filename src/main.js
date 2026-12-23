@@ -4,6 +4,7 @@ import EscenaNoticiero from './noticiero.js';
 import crearNivel2 from './nivel2.js';
 import EscenaNivel3 from './nivel3.js';
 import EscenaNivel4 from './nivel4.js';
+import EscenaNivel5 from './nivel5.js';
 
 // Lo que se ve en pantalla: 480x270 = 30x17 bloques de 16 px.
 // (Antes 480x270. Con 400x225 todo se ve 20 % más grande, o sea "más zoom".)
@@ -1879,10 +1880,11 @@ const Nivel2 = crearNivel2(EscenaPrueba);
 // ?nivel=2 o ?nivel=3 empiezan directamente en ese nivel (para probarlo).
 const ESCENAS =
   {
-    2: [Nivel2, EscenaNivel3, EscenaNivel4],
-    3: [EscenaNivel3, EscenaNivel4],
-    4: [EscenaNivel4],
-  }[PARAMS.get('nivel')] || [...(CON_NOTICIERO ? [EscenaNoticiero] : []), EscenaPrueba, Nivel2, EscenaNivel3, EscenaNivel4];
+    2: [Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5],
+    3: [EscenaNivel3, EscenaNivel4, EscenaNivel5],
+    4: [EscenaNivel4, EscenaNivel5],
+    5: [EscenaNivel5],
+  }[PARAMS.get('nivel')] || [...(CON_NOTICIERO ? [EscenaNoticiero] : []), EscenaPrueba, Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5];
 
 const config = {
   type: Phaser.AUTO,

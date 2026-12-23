@@ -288,3 +288,6 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 
 ## Nivel 4: el ascensor (hecho)
 Pasillo de paredes blancas en la Torre 1, se suben al ascensor, hablan y se besan mientras sube del piso 1 al 7.
+
+## Nivel 5: la abuela zombi (hecho)
+Pasillo del piso 7 con balcón. Poderes: mango rotador (dispara balas y luego queda mareada), apagón (se busca con linterna) y rosario (escudo por delante; si reza se cura). Armas: Desert Eagle (7 balas, recarga lenta). Al final Camilo entra al apartamento y sale con municiones y ropa nueva.

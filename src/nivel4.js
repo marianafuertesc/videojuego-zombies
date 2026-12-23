@@ -225,6 +225,7 @@ export default class EscenaNivel4 extends Phaser.Scene {
     sonar('victoria');
     this.add.rectangle(0, 0, ANCHO, ALTO, 0x000000, 0.75).setOrigin(0).setDepth(700);
     this.letras(ANCHO / 2, ALTO / 2, '¡Nivel 4 superado!\nLlegaron al piso 7', 12, '#ffd54a').setDepth(701);
+    this.time.delayedCall(4000, () => this.scene.start('Nivel5')); // la abuela
   }
 
   // --- Cada instante ----------------------------------------------------------------------
