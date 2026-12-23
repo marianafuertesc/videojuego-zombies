@@ -285,3 +285,6 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - Destino: el apartamento de Camilo (ropa, comida y municiones).
 - El camino va por tramos (lista `TRAMOS` en `src/nivel3.js`); Mariana dará los lugares reales.
 - Nivel 3 jugable: se elige quién maneja y quién dispara al inicio; zombis gigantes (caen con una ráfaga de 15 balas, ocupan 2 carriles); puente, parques, UAO (ladrillo y rejas negras), semáforos; final entrando al condominio (edificio blanco).
+
+## Nivel 4: el ascensor (hecho)
+Pasillo de paredes blancas en la Torre 1, se suben al ascensor, hablan y se besan mientras sube del piso 1 al 7.

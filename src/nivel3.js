@@ -1006,6 +1006,8 @@ export default class EscenaNivel3 extends Phaser.Scene {
     sonar('victoria');
     this.add.rectangle(0, 0, ANCHO, ALTO, 0x000000, 0.75).setOrigin(0).setDepth(700);
     this.letras(ANCHO / 2, ALTO / 2, `¡Nivel 3 superado!\nLlegaron donde Camilo\nZombis eliminados: ${this.atropellados}`, 12, '#ffd54a').setDepth(701);
+    // Después de unos segundos empieza el Nivel 4 (el ascensor).
+    this.time.delayedCall(5000, () => this.scene.start('Nivel4'));
   }
 
   // --- Cada instante ----------------------------------------------------------------------
