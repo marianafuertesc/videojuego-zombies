@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
 import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
 import { sonar } from './sonidos.js';
+import { jugarSolo } from './demo.js';
+
+const DEMO = new URLSearchParams(window.location.search).has('demo');
 
 // Nivel 3: la carretera. Maneja Mariana y dispara Camilo; con el botón CONFIG (o la
 // tecla C) se pueden cambiar los papeles.
@@ -368,6 +371,9 @@ export default class EscenaNivel3 extends Phaser.Scene {
     this.reintento = !!datos.sinCharla;
     this.sentar();
     this.configurando = false;
+    this.meta = META;
+    this.desde = this.time.now;
+    if (DEMO) this.letras(62, 31, 'DEMOSTRACIÓN', 7, '#ffd54a').setDepth(650).setBackgroundColor('#000000aa').setPadding(3, 1, 3, 1);
     this.botonConfig = this.letras(ANCHO - 36, 31, 'C: CONFIG', 7, '#ffffff')
       .setDepth(650)
       .setBackgroundColor('#2a3546')
@@ -847,7 +853,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
     if (!this.manejando) {
       const listo = [una(t.ENTER), una(t.SPACE)].some(Boolean);
       if (this.fase === 'instrucciones') {
-        if (listo) {
+        if (listo || (DEMO && this.time.now - this.desde > 4500)) {
           this.tablero.destroy();
           this.tablero = null;
           this.decirSalida();
@@ -861,8 +867,9 @@ export default class EscenaNivel3 extends Phaser.Scene {
     for (const b of BOTONES) if (una(t[b.tecla])) this.pulsar(b.id);
 
     const mando = CONTROLES[this.conductor];
-    const giro = (t[mando.der].isDown ? 1 : 0) - (t[mando.izq].isDown ? 1 : 0);
-    if (t[CONTROLES[this.artillero].fuego].isDown) this.disparar(tiempo);
+    const auto = DEMO ? jugarSolo(this, { velocidad: VELOCIDAD, choque: CHOQUE }) : null;
+    const giro = auto ? auto.giro : (t[mando.der].isDown ? 1 : 0) - (t[mando.izq].isDown ? 1 : 0);
+    if (auto ? auto.fuego : t[CONTROLES[this.artillero].fuego].isDown) this.disparar(tiempo);
     else this.balas = Math.min(BALAS, this.balas + 6 * dt);
     this.lado = Phaser.Math.Clamp(this.lado + giro * 1.5 * dt, -0.75, 0.75);
     this.carro.y = Math.floor(tiempo / 90) % 2; // vibra con el motor
