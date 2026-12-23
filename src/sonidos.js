@@ -104,6 +104,8 @@ const EFECTOS = {
   explosion: () => { ruido(1, 0.7, 2500, 60); tono(110, 25, 0.8, 0.45, 'sine'); },
   interruptor: () => { tono(1800, 1800, 0.03, 0.2); tono(900, 900, 0.03, 0.2, 'square', 0.05); },
   vacio: () => tono(160, 120, 0.12, 0.2),
+  disparo: () => { ruido(0.07, 0.3, 3000, 400); tono(170, 60, 0.06, 0.2); },
+  gigante: () => { tono(90, 45, 0.9, 0.4, 'sawtooth'); ruido(0.7, 0.2, 400, 120); },
 };
 
 export function sonar(nombre, separacion = 40) {
