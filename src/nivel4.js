@@ -8,22 +8,16 @@ import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
 const ANCHO = 400;
 const ALTO = 225;
 const ZOOM = 3;
-const LARGO = 720; // largo del pasillo
-const PISO = 190; // donde pisan
-const PUERTA_X = 640; // centro del ascensor en el pasillo
+const LARGO = ANCHO; // el pasillo es cortico: cabe en una pantalla
+const PISO = 200; // donde pisan
+const PUERTA_X = 318; // centro del ascensor en el pasillo
+const ESCALA = 3.2; // tamaño de ustedes en el pasillo
 const PISO_FINAL = 7;
 const DEMO = new URLSearchParams(window.location.search).has('demo');
 
 const FRASES = [
-  ['mariana', '¡Wow! No puedo creer que llegamos hasta aquí.'],
-  ['camilo', '¿Viste? Y qué divertido fue manejar así.'],
-  ['mariana', '¿Divertido? ¡Casi nos estrellamos diez veces!'],
-  ['camilo', 'Pero llegamos. Juntos.'],
-  ['mariana', 'Contigo me aguanto hasta un apocalipsis zombi.'],
-];
-const FRASES_FINAL = [
-  ['camilo', 'Piso 7... ya llegamos.'],
-  ['mariana', '¿Ya? Qué ascensor tan rápido...'],
+  ['mariana', '¡Wow! Qué divertido fue atropellar un montón de zombis.'],
+  ['camilo', 'Sí, tu talento.'],
 ];
 
 export default class EscenaNivel4 extends Phaser.Scene {
@@ -46,13 +40,13 @@ export default class EscenaNivel4 extends Phaser.Scene {
     this.pasos = 0;
     this.pasillo();
     this.quien = {};
-    for (const [nombre, x] of [['mariana', 46], ['camilo', 22]]) {
+    for (const [nombre, x] of [['mariana', 104], ['camilo', 40]]) {
       const clave = 'n4-camina-' + nombre;
       if (!this.anims.exists(clave)) {
         this.anims.create({ key: clave, frames: this.anims.generateFrameNumbers(nombre, { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
       }
       // El dibujo mira a la izquierda: se voltea para mirar a la derecha.
-      this.quien[nombre] = this.add.sprite(x, PISO, nombre, 0).setOrigin(0.5, 30 / 32).setScale(1.9).setDepth(20).setFlipX(true);
+      this.quien[nombre] = this.add.sprite(x, PISO, nombre, 0).setOrigin(0.5, 30 / 32).setScale(ESCALA).setDepth(20).setFlipX(true);
     }
     this.ayuda = this.letras(ANCHO / 2, 214, 'Vayan al ascensor:  Mariana A / D  ·  Camilo ← →', 8, '#3a3a44').setScrollFactor(0).setDepth(50);
   }
@@ -69,31 +63,23 @@ export default class EscenaNivel4 extends Phaser.Scene {
     g.fillStyle(0xc4c2bc).fillRect(0, 172, LARGO, 8); // guardaescoba
     g.fillStyle(0xb9b4aa).fillRect(0, 180, LARGO, 45); // piso
     g.lineStyle(1, 0xa29d93);
-    for (let x = -40; x < LARGO; x += 40) g.lineBetween(x + 20, 180, x, 225);
-    g.lineBetween(0, 200, LARGO, 200);
-    for (let x = 60; x < LARGO; x += 150) {
+    for (let x = 0; x < LARGO + 40; x += 40) g.lineBetween(x + 20, 180, x, 225);
+    g.lineBetween(0, 204, LARGO, 204);
+    for (const x of [50, 190]) {
       g.fillStyle(0xfff6c8).fillRect(x, 16, 48, 6); // lámparas
       g.fillStyle(0xfff6c8, 0.18).fillTriangle(x + 4, 22, x + 44, 22, x + 24, 90);
     }
-    // Puertas de los apartamentos.
-    [110, 260, 410].forEach((x, i) => {
-      g.fillStyle(0x8d8a84).fillRect(x - 2, 86, 48, 94);
-      g.fillStyle(0xa9764c).fillRect(x, 88, 44, 92);
-      g.fillStyle(0x8c5f3b).fillRect(x + 6, 96, 32, 34).fillRect(x + 6, 138, 32, 34);
-      g.fillStyle(0xe8c45a).fillCircle(x + 37, 136, 2.5);
-      this.letras(x + 22, 78, `10${i + 1}`, 8, '#55525a');
-    });
     // El ascensor, al final.
-    g.fillStyle(0x6b6f78).fillRect(PUERTA_X - 38, 72, 76, 108);
-    g.fillStyle(0x23252c).fillRect(PUERTA_X - 32, 80, 64, 100);
-    g.fillStyle(0xd7dbe2).fillRect(PUERTA_X - 30, 82, 60, 98); // adentro, se ve al abrir
-    g.fillStyle(0x23252c).fillRect(PUERTA_X - 18, 52, 36, 16);
-    this.letras(PUERTA_X, 60, '▲ 1', 9, '#ff6a4a');
-    this.letras(PUERTA_X, 40, 'ASCENSOR', 9, '#3a3a44');
-    g.fillStyle(0x8d8a84).fillRect(PUERTA_X - 52, 124, 8, 16);
-    this.boton = this.add.circle(PUERTA_X - 48, 130, 2.5, 0x555a66);
+    g.fillStyle(0x6b6f78).fillRect(PUERTA_X - 58, 52, 116, 128);
+    g.fillStyle(0x23252c).fillRect(PUERTA_X - 52, 60, 104, 120);
+    g.fillStyle(0xd7dbe2).fillRect(PUERTA_X - 50, 62, 100, 118); // adentro, se ve al abrir
+    g.fillStyle(0x23252c).fillRect(PUERTA_X - 18, 32, 36, 16);
+    this.letras(PUERTA_X, 40, '▲ 1', 9, '#ff6a4a');
+    this.letras(PUERTA_X, 22, 'ASCENSOR', 9, '#3a3a44').setDepth(1);
+    g.fillStyle(0x8d8a84).fillRect(PUERTA_X - 74, 118, 8, 16);
+    this.boton = this.add.circle(PUERTA_X - 70, 124, 2.5, 0x555a66);
     this.puertas = [-1, 1].map((lado) =>
-      this.add.rectangle(PUERTA_X + lado * 30, 82, 30, 98, 0x9aa0ab).setOrigin(lado < 0 ? 0 : 1, 0).setStrokeStyle(1, 0x6b6f78).setDepth(10)
+      this.add.rectangle(PUERTA_X + lado * 50, 62, 50, 118, 0x9aa0ab).setOrigin(lado < 0 ? 0 : 1, 0).setStrokeStyle(1, 0x6b6f78).setDepth(10)
     );
   }
 
@@ -108,11 +94,11 @@ export default class EscenaNivel4 extends Phaser.Scene {
       this.tweens.add({ targets: this.puertas, scaleX: 0.08, duration: 600 });
     });
     this.time.delayedCall(1200, () => {
-      for (const [nombre, dx] of [['mariana', -12], ['camilo', 12]]) {
+      for (const [nombre, dx] of [['mariana', -22], ['camilo', 22]]) {
         const p = this.quien[nombre];
         const x = PUERTA_X + dx;
         p.setFlipX(x > p.x).play('n4-camina-' + nombre);
-        this.tweens.add({ targets: p, x, y: PISO - 8, scale: 1.7, duration: 900, onComplete: () => p.stop().setFrame(0) });
+        this.tweens.add({ targets: p, x, y: PISO - 16, scale: ESCALA * 0.9, duration: 900, onComplete: () => p.stop().setFrame(0) });
       }
     });
     this.time.delayedCall(2400, () => {
@@ -136,10 +122,10 @@ export default class EscenaNivel4 extends Phaser.Scene {
     this.cameras.main.scrollX = 0;
     const g = this.add.graphics();
     g.fillStyle(0x8d939e).fillRect(0, 0, ANCHO, ALTO);
-    g.fillStyle(0xaab0bb).fillRect(50, 24, 300, 168);
-    for (let x = 50; x <= 350; x += 75) g.fillStyle(0x9299a5).fillRect(x, 24, 3, 168);
-    g.fillStyle(0xd9dde4).fillRect(50, 120, 300, 4); // la baranda
-    g.fillStyle(0x5d626d).fillRect(0, 192, ANCHO, 33);
+    g.fillStyle(0xaab0bb).fillRect(50, 24, 300, 176);
+    for (let x = 50; x <= 350; x += 75) g.fillStyle(0x9299a5).fillRect(x, 24, 3, 176);
+    g.fillStyle(0xd9dde4).fillRect(50, 138, 300, 4); // la baranda
+    g.fillStyle(0x5d626d).fillRect(0, 200, ANCHO, 25);
     g.fillStyle(0xfff6c8).fillRect(120, 24, 160, 5);
     // El tablero de botones.
     g.fillStyle(0x3a3e48).fillRect(362, 66, 28, 108);
@@ -151,15 +137,15 @@ export default class EscenaNivel4 extends Phaser.Scene {
     }
     this.botonesPiso[PISO_FINAL].setFillStyle(0xd9972b);
     // La pantalla que va mostrando el piso.
-    g.fillStyle(0x17121c).fillRect(166, 3, 68, 20);
-    this.pantalla = this.letras(ANCHO / 2, 13, '▲ 1', 14, '#ff6a4a');
+    this.add.rectangle(ANCHO / 2, 13, 68, 20, 0x17121c).setDepth(40); // los corazones pasan por detrás
+    this.pantalla = this.letras(ANCHO / 2, 13, '▲ 1', 14, '#ff6a4a').setDepth(41);
     // Rayitas de luz que bajan por las paredes: así se nota que está subiendo.
     this.luces = [18, 382, 34].map((x, i) => this.add.rectangle(x, i * 70, 4, 26, 0xfff6c8, 0.8));
     this.marcarPiso(1);
 
     this.quien = {
-      mariana: this.add.sprite(174, 196, 'mariana', 0).setOrigin(0.5, 30 / 32).setScale(3).setFlipX(true),
-      camilo: this.add.sprite(226, 196, 'camilo', 0).setOrigin(0.5, 30 / 32).setScale(3),
+      mariana: this.add.sprite(150, 214, 'mariana', 0).setOrigin(0.5, 30 / 32).setScale(5).setFlipX(true),
+      camilo: this.add.sprite(250, 214, 'camilo', 0).setOrigin(0.5, 30 / 32).setScale(5),
     };
     this.fase = 'ascensor';
     this.conversar(FRASES, () => this.besarse());
@@ -177,7 +163,7 @@ export default class EscenaNivel4 extends Phaser.Scene {
         if (this.globo) this.globo.destroy();
         sonar('voz');
         const x = Phaser.Math.Clamp(this.quien[nombre].x, 80, ANCHO - 80);
-        this.globo = globoPixel(this, texto).setPosition(x, 106).setScale(0).setDepth(620);
+        this.globo = globoPixel(this, texto).setPosition(x, 66).setScale(0).setDepth(620);
         this.tweens.add({ targets: this.globo, scale: ESCALA_GLOBO, duration: 220, ease: 'Back.easeOut' });
       });
     });
@@ -191,11 +177,11 @@ export default class EscenaNivel4 extends Phaser.Scene {
   // Se besan mucho mientras el ascensor sube del 1 al 7.
   besarse() {
     for (const p of Object.values(this.quien)) p.setVisible(false);
-    const k = this.add.sprite(ANCHO / 2, 197, 'beso', 0).setOrigin(0.5, 1).setScale(2.6).setDepth(30);
+    const k = this.add.sprite(ANCHO / 2, 216, 'beso', 0).setOrigin(0.5, 1).setScale(3.4).setDepth(30);
     sonar('beso');
     const orden = [0, 1, 2, 3];
     let n = 0;
-    const animar = this.time.addEvent({
+    this.time.addEvent({
       delay: 260,
       loop: true,
       callback: () => {
@@ -215,12 +201,9 @@ export default class EscenaNivel4 extends Phaser.Scene {
         if (this.piso < PISO_FINAL) return;
         subir.remove();
         this.time.delayedCall(1400, () => {
-          animar.remove();
           corazones.remove();
-          k.destroy();
-          for (const p of Object.values(this.quien)) p.setVisible(true);
           this.fase = 'llegaron';
-          this.conversar(FRASES_FINAL, () => this.ganar());
+          this.ganar(); // ya no dicen nada más: se quedan en el beso
         });
       },
     });
@@ -256,9 +239,9 @@ export default class EscenaNivel4 extends Phaser.Scene {
     for (const [nombre, p] of Object.entries(this.quien)) {
       const [izq, der] = mandos[nombre];
       let dir = (der.isDown ? 1 : 0) - (izq.isDown ? 1 : 0);
-      if (DEMO) dir = p.x < PUERTA_X - (nombre === 'mariana' ? 24 : 50) ? 1 : 0;
+      if (DEMO) dir = p.x < PUERTA_X - (nombre === 'mariana' ? 30 : 90) ? 1 : 0;
       if (dir) {
-        p.x = Phaser.Math.Clamp(p.x + dir * 85 * dt, 14, PUERTA_X + 20);
+        p.x = Phaser.Math.Clamp(p.x + dir * 85 * dt, 30, PUERTA_X + 30);
         p.setFlipX(dir > 0).play('n4-camina-' + nombre, true);
         caminando = true;
       } else p.stop().setFrame(0);
@@ -270,6 +253,6 @@ export default class EscenaNivel4 extends Phaser.Scene {
     const { mariana, camilo } = this.quien;
     const medio = (mariana.x + camilo.x) / 2;
     this.cameras.main.scrollX = Phaser.Math.Clamp(medio - ANCHO / 2, 0, LARGO - ANCHO);
-    if (Math.min(mariana.x, camilo.x) > PUERTA_X - 70) this.subirse();
+    if (Math.min(mariana.x, camilo.x) > PUERTA_X - 110) this.subirse();
   }
 }
