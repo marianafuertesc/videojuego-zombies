@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
-import { sonar, motor } from './sonidos.js';
+import { sonar } from './sonidos.js';
 
 // Nivel 3: la carretera. Al empezar se elige quién maneja y quién dispara.
 // Mariana usa A / D para manejar y F para disparar; Camilo, las flechas y Shift.
@@ -361,9 +361,6 @@ export default class EscenaNivel3 extends Phaser.Scene {
     const K = Phaser.Input.Keyboard.KeyCodes;
     this.teclas = this.input.keyboard.addKeys({ A: K.A, D: K.D, LEFT: K.LEFT, RIGHT: K.RIGHT, ENTER: K.ENTER, SPACE: K.SPACE, F: K.F, SHIFT: K.SHIFT, ONE: K.ONE, TWO: K.TWO, THREE: K.THREE });
 
-    this.motor = null;
-    this.events.once('shutdown', () => this.motor && this.motor.apagar());
-
     this.frase = -1;
     this.globo = null;
     this.manejando = false;
@@ -544,7 +541,6 @@ export default class EscenaNivel3 extends Phaser.Scene {
     this.fase = 'manejando';
     this.manejando = true;
     sonar('motorEnciende');
-    this.motor = motor();
     this.aviso('¡A salir de aquí!', 2000);
     this.proximaOleada = this.time.now + 1500;
   }
@@ -600,7 +596,10 @@ export default class EscenaNivel3 extends Phaser.Scene {
     cosa.salud = (cosa.salud ?? 1) - dano;
     cosa.destello = this.time.now + 60;
     if (cosa.salud <= 0) this.matarZombi(cosa);
-    else sonar('golpe', 150);
+    else {
+      sonar('golpe', 150);
+      sonar('quejido', 220);
+    }
   }
 
   // La ametralladora apunta sola: primero a los gigantes y luego al zombi más cercano.
@@ -708,7 +707,6 @@ export default class EscenaNivel3 extends Phaser.Scene {
     this.vidas--;
     sonar('explosion');
     sonar('caida');
-    if (this.motor) this.motor.apagar();
     const fuego = this.add.circle(this.carro.x, 185, 12, 0xff8a2a).setDepth(450);
     this.tweens.add({ targets: fuego, radius: 90, alpha: 0, duration: 900, onComplete: () => fuego.destroy() });
     this.aviso(this.vidas > 0 ? `¡El carro se dañó!\nQuedan ${this.vidas} vida${this.vidas === 1 ? '' : 's'}` : 'El carro se dañó...\nLos infectaron', 2600);
@@ -781,7 +779,6 @@ export default class EscenaNivel3 extends Phaser.Scene {
     this.time.delayedCall(7200, () => {
       this.callar();
       sonar('motorEnciende');
-      if (this.motor) this.motor.apagar();
     });
     mover(7300, { x: 294, abajo: 142, escala: 0.28 }, 1800);
     this.time.delayedCall(9500, () => this.ganar());
@@ -834,7 +831,6 @@ export default class EscenaNivel3 extends Phaser.Scene {
     this.carro.y = Math.floor(tiempo / 90) % 2; // vibra con el motor
     for (const p of Object.values(this.quien)) p.angle = giro * 4; // se inclinan al girar
     this.volante.angle = Phaser.Math.Linear(this.volante.angle, giro * 50, 0.2);
-    this.motor.tono(58 + Math.abs(giro) * 8 + Math.sin(tiempo / 90) * 3);
 
     this.recorrido += VELOCIDAD * dt;
     // Puentes, semáforos y zombis gigantes salen en sitios fijos del camino.
@@ -870,6 +866,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
       if (c.tipo !== 'puente' && antes > CHOQUE && c.z <= CHOQUE && Math.abs(c.u - this.lado) < (c.tipo === 'zombi' ? 0.38 : c.tipo === 'gigante' ? 0.85 : 0.45)) {
         if (c.tipo === 'zombi') {
           sonar('atropello');
+          sonar('quejido');
           this.cameras.main.shake(120, 0.006);
           this.matarZombi(c);
           if (!this.momentoDicho) {

@@ -1483,7 +1483,10 @@ class EscenaPrueba extends Phaser.Scene {
   herirEnemigo(z, dano, dir) {
     if (z.esJefe && dano < 2) dano = 0; // los puños no le hacen nada, la espada sí
     z.salud -= dano;
-    if (z.salud > 0) sonar('golpe');
+    if (z.salud > 0) {
+      sonar('golpe');
+      sonar(z.texture.key.startsWith('rata') ? 'ratonMuere' : 'quejido', 120);
+    }
     if (z.salud <= 0) {
       this.derrotarZombie(z);
       return;
