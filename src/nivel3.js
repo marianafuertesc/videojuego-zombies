@@ -615,9 +615,8 @@ export default class EscenaNivel3 extends Phaser.Scene {
     const clave = Phaser.Math.RND.pick(['zombi', 'zombi_balde']);
     const g = this.crearCosa('zombi', clave, Phaser.Math.RND.pick([-0.33, 0.33]), LEJOS - 20); // entre dos carriles
     g.tipo = 'gigante';
-    g.salud = 10;
+    g.salud = 1; // cae de un solo disparo: vamos rápido
     g.propia = -13; // camina despacio: da tiempo de dispararle
-    g.barra = this.add.rectangle(0, 0, 20, 2, 0xff4433).setVisible(false);
     sonar('gigante');
     this.aviso('¡ZOMBI GIGANTE!\n¡Dispárenle!', 1600);
   }
@@ -657,7 +656,6 @@ export default class EscenaNivel3 extends Phaser.Scene {
   }
 
   quitar(cosa) {
-    if (cosa.barra) cosa.barra.destroy();
     cosa.s.destroy();
     this.cosas.splice(this.cosas.indexOf(cosa), 1);
   }
@@ -985,10 +983,6 @@ export default class EscenaNivel3 extends Phaser.Scene {
       else if (!this.luces && c.z > 30 && tarde > 0.6) c.s.setTint(0x555a78);
       else if (c.tipo === 'gigante') c.s.setTint(0xb6e070);
       else c.s.clearTint();
-      if (c.barra) {
-        c.barra.setPosition(c.s.x, y - c.s.displayHeight - 4).setDepth(c.s.depth).setVisible(c.s.visible);
-        c.barra.width = 2 + c.salud * 2;
-      }
     }
     // Va anocheciendo: al avanzar, cada vez hace más falta prender las luces.
     this.noche.setAlpha(tarde * (this.luces ? 0.22 : 0.55));
