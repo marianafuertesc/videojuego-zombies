@@ -31,11 +31,11 @@ const MANDOS = {
 };
 
 const CHARLA = [
-  ['camilo', '¿Abuela...?'],
+  ['camilo', '¿Mamita...?'],
   ['abuela', '¡Camiloooo! ¿Estas son horas de llegar?'],
   ['mariana', 'Amor... tu abuela está verde.'],
   ['abuela', '¿Y Mariana ya comió?'],
-  ['camilo', 'Mi abuela es un zombi. Ahora sí encontró su verdadera forma.'],
+  ['camilo', 'Mi mamita es un zombi. Ahora sí encontró su verdadera forma.'],
   ['mariana', '¡Ay no, Camilo, no digas eso! O sea, sí... pero no lo digas.'],
 ];
 
@@ -373,7 +373,7 @@ export default class EscenaNivel5 extends Phaser.Scene {
     const presa = Phaser.Math.RND.pick(Object.values(this.quien)).s.x;
     const lado = presa > ANCHO / 2 ? -1 : 1;
     this.abuela.x = Phaser.Math.Clamp(presa + lado * 120, 40, ANCHO - 30);
-    this.decir(Math.random() < 0.5 ? 'mariana' : 'camilo', '¡Se fue la luz! ¡Búsquenla!', 1800);
+    this.decir('camilo', 'Uy, en Bochalema se mantiene yendo la luz.', 2600);
   }
 
   cercano() {
