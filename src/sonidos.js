@@ -145,6 +145,7 @@ const EFECTOS = {
   interruptor: () => { tono(1800, 1800, 0.03, 0.2); tono(900, 900, 0.03, 0.2, 'square', 0.05); },
   vacio: () => tono(160, 120, 0.12, 0.2),
   disparo: () => { tono(260, 45, 0.09, 0.55, 'sine'); tono(140, 50, 0.07, 0.18, 'square'); ruido(0.03, 0.2, 900, 300); }, // "pum"
+  tirolesa: () => { tono(520, 900, 2.2, 0.07, 'sine'); tono(900, 420, 2.6, 0.07, 'sine', 2.2); }, // silbido del cable
   gigante: () => { voz(120, 55, 1.1, 0.45, 8); voz(90, 45, 0.9, 0.3, 11, 0.1); },
 };
 

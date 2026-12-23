@@ -22,8 +22,8 @@ const CADENCIA = 650; // ms entre disparo y disparo
 const RECARGA = 2200; // ms
 const VIDA_ABUELA = 100;
 const GOLPES = 4; // lo que aguanta cada uno antes de perder una vida
-const ESCALA = 3.3; // tamaño de ustedes
-const ESCALA_ABUELA = 0.42;
+const ESCALA = 3.8; // tamaño de ustedes
+const ESCALA_ABUELA = 0.47;
 
 const MANDOS = {
   mariana: { izq: 'A', der: 'D', salto: 'W', fuego: 'F', recarga: 'S' },
@@ -37,6 +37,17 @@ const CHARLA = [
   ['abuela', '¿Y Mariana ya comió?'],
   ['camilo', 'Mi mamita es un zombi. Ahora sí encontró su verdadera forma.'],
   ['mariana', '¡Ay no, Camilo, no digas eso! O sea, sí... pero no lo digas.'],
+];
+
+// Lo que hablan después de ganarle.
+const DESPEDIDA = [
+  ['camilo', 'Uy amor, por fin derrotamos a mi mamita. ¿Quién diría que tendría tanta energía?'],
+  ['mariana', 'Uy amor, sí, ¿esa señora qué come?'],
+  ['camilo', 'Ni idea... tengo un hambre.'],
+  ['mariana', 'Uy, yo también, hoy no almorcé.'],
+  ['camilo', 'Yo no desayuné ni almorcé. Estoy sobreviviendo en galletas de limón.'],
+  ['mariana', '¿Y si vamos a KFC?'],
+  ['camilo', 'Uy sí, ¡aguanta!'],
 ];
 
 // El orden en que usa sus poderes (entre uno y otro camina hacia ustedes).
@@ -73,7 +84,7 @@ export default class EscenaNivel5 extends Phaser.Scene {
         this.anims.create({ key: clave, frames: this.anims.generateFrameNumbers(nombre, { start: 0, end: 3 }), frameRate: 9, repeat: -1 });
       }
       const s = this.add.sprite(x, PISO, nombre, 0).setOrigin(0.5, 30 / 32).setScale(ESCALA).setDepth(30).setFlipX(true);
-      const arma = this.add.image(x + 18, PISO - 26, 'eagle').setScale(1.3).setDepth(31); // en la mano
+      const arma = this.add.image(x + 21, PISO - 30, 'eagle').setScale(1.5).setDepth(31); // en la mano
       this.quien[nombre] = { nombre, s, arma, dir: 1, vy: 0, golpes: GOLPES, inmune: 0, balas: CARGADOR, listo: 0, recargando: 0 };
     }
     this.jefe = { vida: VIDA_ABUELA, estado: 'espera', hasta: 0, turno: 0, dir: -1, golpeada: 0 };
@@ -175,7 +186,7 @@ export default class EscenaNivel5 extends Phaser.Scene {
     if (this.globo) this.globo.destroy();
     const s = quien === 'abuela' ? this.abuela : this.quien[quien].s;
     sonar(quien === 'abuela' ? 'gigante' : 'voz');
-    const y = quien === 'abuela' ? PISO - 114 : PISO - 98;
+    const y = quien === 'abuela' ? PISO - 128 : PISO - 112;
     this.globo = globoPixel(this, texto);
     // El pico está a la izquierda del globo: que el resto no se salga de la pantalla.
     const x = Phaser.Math.Clamp(s.x, 10, ANCHO - (this.globo.width - 11) * ESCALA_GLOBO - 3);
@@ -287,7 +298,7 @@ export default class EscenaNivel5 extends Phaser.Scene {
       if (o.dir && s.y >= PISO) s.play('n5-camina-' + j.nombre, true);
       else s.stop().setFrame(o.dir ? 1 : 0);
       s.setAlpha(tiempo < j.inmune && Math.floor(tiempo / 80) % 2 ? 0.35 : 1);
-      j.arma.setPosition(s.x + j.dir * 18, s.y - 26 + (j.recargando ? 7 : 0)).setFlipX(j.dir < 0).setAngle(j.recargando ? j.dir * 50 : 0);
+      j.arma.setPosition(s.x + j.dir * 21, s.y - 30 + (j.recargando ? 8 : 0)).setFlipX(j.dir < 0).setAngle(j.recargando ? j.dir * 50 : 0);
 
       // La pistola.
       if (j.recargando) {
@@ -303,10 +314,10 @@ export default class EscenaNivel5 extends Phaser.Scene {
         j.listo = tiempo + CADENCIA;
         j.balas--;
         sonar('disparo');
-        const b = this.add.rectangle(s.x + j.dir * 28, s.y - 28, 8, 3, 0xffd54a).setStrokeStyle(1, 0x7a4a10).setDepth(35);
+        const b = this.add.rectangle(s.x + j.dir * 33, s.y - 32, 8, 3, 0xffd54a).setStrokeStyle(1, 0x7a4a10).setDepth(35);
         b.vx = j.dir * 340;
         this.balas.push(b);
-        const fogonazo = this.add.circle(s.x + j.dir * 30, s.y - 28, 6, 0xffb52e).setDepth(36);
+        const fogonazo = this.add.circle(s.x + j.dir * 35, s.y - 32, 6, 0xffb52e).setDepth(36);
         this.time.delayedCall(60, () => fogonazo.destroy());
       }
     }
@@ -406,7 +417,7 @@ export default class EscenaNivel5 extends Phaser.Scene {
         // El brazo como una turbina.
         a.setFrame(4 + (Math.floor(tiempo / 35) % 4));
         const hx = a.x - j.dir * 5;
-        const hy = PISO - 57;
+        const hy = PISO - 64;
         for (let i = 0; i < 4; i++) {
           const giro = tiempo / 45 + (i * Math.PI) / 2;
           this.efectos.lineStyle(3, i % 2 ? 0xbfe8b0 : 0xffffff, 0.8).beginPath();
@@ -415,7 +426,7 @@ export default class EscenaNivel5 extends Phaser.Scene {
         if (tiempo > j.proxima) {
           j.proxima = tiempo + 230 / furia;
           j.tiro = (j.tiro || 0) + 1;
-          const alto = j.tiro % 2 ? 16 : 34;
+          const alto = j.tiro % 2 ? 18 : 38;
           const b = this.add.ellipse(a.x + j.dir * 30, PISO - alto, 9, 6, 0x9dff6a).setStrokeStyle(1, 0x1d4a20).setDepth(35);
           b.vx = j.dir * 135 * furia;
           this.balasAbuela.push(b);
@@ -428,7 +439,7 @@ export default class EscenaNivel5 extends Phaser.Scene {
       a.setFrame(0);
       for (let i = 0; i < 3; i++) {
         const giro = tiempo / 160 + i * 2.1;
-        this.efectos.fillStyle(0xffd54a).fillCircle(a.x + Math.cos(giro) * 16, PISO - 110 + Math.sin(giro) * 5, 2.5);
+        this.efectos.fillStyle(0xffd54a).fillCircle(a.x + Math.cos(giro) * 16, PISO - 123 + Math.sin(giro) * 5, 2.5);
       }
       if (tiempo > j.hasta) this.cambiar('camina', 1600);
     } else if (j.estado === 'rosario') {
@@ -438,8 +449,8 @@ export default class EscenaNivel5 extends Phaser.Scene {
       // El escudo del rosario: las balas de frente rebotan. Por la espalda sí le entran.
       this.efectos.lineStyle(3, 0xffd54a, 0.9).beginPath();
       const centro = j.dir > 0 ? 0 : Math.PI;
-      this.efectos.arc(a.x, PISO - 52, 50 + Math.sin(tiempo / 90) * 2, centro - 1.1, centro + 1.1).strokePath();
-      for (let i = -3; i <= 3; i++) this.efectos.fillStyle(0x8c5f3b).fillCircle(a.x + Math.cos(centro + i * 0.3) * 50, PISO - 52 + Math.sin(centro + i * 0.3) * 50, 3.5);
+      this.efectos.arc(a.x, PISO - 58, 56 + Math.sin(tiempo / 90) * 2, centro - 1.1, centro + 1.1).strokePath();
+      for (let i = -3; i <= 3; i++) this.efectos.fillStyle(0x8c5f3b).fillCircle(a.x + Math.cos(centro + i * 0.3) * 56, PISO - 58 + Math.sin(centro + i * 0.3) * 56, 3.5);
       if (tiempo > j.hasta) this.cambiar('camina', 1600);
     } else if (j.estado === 'rezo') {
       a.setFrame(8);
@@ -453,7 +464,7 @@ export default class EscenaNivel5 extends Phaser.Scene {
           sonar('bip');
         }
       }
-      this.efectos.fillStyle(0xfff6c8, 0.35 + Math.sin(tiempo / 120) * 0.1).fillEllipse(a.x, PISO - 52, 78, 124);
+      this.efectos.fillStyle(0xfff6c8, 0.35 + Math.sin(tiempo / 120) * 0.1).fillEllipse(a.x, PISO - 58, 86, 138);
       if (j.golpeada >= 3) {
         this.decir('abuela', '¡No me interrumpan el rosario!', 1800);
         this.cambiar('camina', 1500);
@@ -524,8 +535,8 @@ export default class EscenaNivel5 extends Phaser.Scene {
     g.fillStyle = 'rgba(0, 0, 0, 0.22)';
     g.fillRect(170, 34 + ARRIBA, 140, 142);
     for (const p of Object.values(this.quien)) {
-      const x = p.s.x + p.dir * 18;
-      const y = p.s.y - 28 + ARRIBA;
+      const x = p.s.x + p.dir * 21;
+      const y = p.s.y - 32 + ARRIBA;
       const luz = g.createRadialGradient(x, y, 4, x, y, 170);
       luz.addColorStop(0, 'rgba(0,0,0,1)');
       luz.addColorStop(0.75, 'rgba(0,0,0,0.85)');
@@ -539,7 +550,7 @@ export default class EscenaNivel5 extends Phaser.Scene {
       g.fill();
       g.fillStyle = 'rgba(0,0,0,0.75)';
       g.beginPath();
-      g.arc(p.s.x, p.s.y - 40 + ARRIBA, 40, 0, Math.PI * 2);
+      g.arc(p.s.x, p.s.y - 46 + ARRIBA, 45, 0, Math.PI * 2);
       g.fill();
     }
     this.lienzo.refresh();
@@ -547,7 +558,7 @@ export default class EscenaNivel5 extends Phaser.Scene {
     this.ojos.clear();
     if (tiempo % 1500 < 500) {
       const x = this.abuela.x + this.jefe.dir * 8;
-      this.ojos.fillStyle(0xff3030).fillCircle(x - 5, PISO - 77, 2.2).fillCircle(x + 7, PISO - 77, 2.2);
+      this.ojos.fillStyle(0xff3030).fillCircle(x - 6, PISO - 86, 2.4).fillCircle(x + 8, PISO - 86, 2.4);
     }
   }
 
@@ -557,7 +568,7 @@ export default class EscenaNivel5 extends Phaser.Scene {
     for (const b of [...this.balas]) {
       b.x += b.vx * dt;
       let fuera = b.x < -10 || b.x > ANCHO + 10;
-      if (!fuera && this.fase === 'pelea' && Math.abs(b.x - a.x) < 24 && b.y > PISO - 104) {
+      if (!fuera && this.fase === 'pelea' && Math.abs(b.x - a.x) < 24 && b.y > PISO - 116) {
         fuera = true;
         // Con el rosario solo le entran las balas que llegan por la espalda.
         if (j.estado === 'rosario' && Math.sign(b.vx) !== j.dir) {
@@ -575,7 +586,7 @@ export default class EscenaNivel5 extends Phaser.Scene {
       b.x += b.vx * dt;
       let fuera = b.x < -10 || b.x > ANCHO + 10;
       for (const p of Object.values(this.quien)) {
-        if (fuera || Math.abs(b.x - p.s.x) > 12 || b.y < p.s.y - 80 || b.y > p.s.y - 2) continue;
+        if (fuera || Math.abs(b.x - p.s.x) > 12 || b.y < p.s.y - 92 || b.y > p.s.y - 2) continue;
         fuera = true;
         this.herirJugador(p, a.x);
       }
@@ -639,16 +650,16 @@ export default class EscenaNivel5 extends Phaser.Scene {
     this.tweens.add({ targets: this.puerta, scaleX: abrir ? 0.12 : 1, duration: 400 });
   }
 
-  // Camilo entra, Mariana espera afuera, y él sale con municiones y ropa nueva.
+  // Camilo entra, Mariana espera afuera, y él sale con la maleta (municiones y ropa).
   entrarAlApartamento() {
     const camilo = this.quien.camilo.s;
-    this.caminar('mariana', PUERTA_X - 96);
+    this.caminar('mariana', PUERTA_X - 110);
     this.caminar('camilo', PUERTA_X, () => {
       this.abrirPuerta(true);
       this.time.delayedCall(600, () => {
         this.tweens.add({ targets: camilo, alpha: 0, duration: 350 });
         this.time.delayedCall(700, () => this.abrirPuerta(false));
-        this.time.delayedCall(3800, () => this.salirCamilo());
+        this.time.delayedCall(3000, () => this.salirCamilo());
       });
     });
   }
@@ -656,52 +667,45 @@ export default class EscenaNivel5 extends Phaser.Scene {
   salirCamilo() {
     const camilo = this.quien.camilo.s;
     this.abrirPuerta(true);
-    this.ropaNueva();
     this.time.delayedCall(500, () => {
-      camilo.setTexture('camilo_nuevo', 0).setFlipX(false);
-      this.anims.remove('n5-camina-camilo');
-      this.anims.create({ key: 'n5-camina-camilo', frames: this.anims.generateFrameNumbers('camilo_nuevo', { start: 0, end: 3 }), frameRate: 9, repeat: -1 });
       this.tweens.add({ targets: camilo, alpha: 1, duration: 300 });
+      // La maleta se ve solo esta vez: sale con ella, la muestra y la guarda.
+      const maleta = this.add.container(camilo.x - 28, PISO - 17, [
+        this.add.rectangle(0, -19, 14, 9).setStrokeStyle(2.5, 0x17121c),
+        this.add.rectangle(0, 0, 36, 28, 0x7a4a2a).setStrokeStyle(1.5, 0x17121c),
+        this.add.rectangle(0, -4, 36, 3, 0x4a2a18),
+        this.add.rectangle(0, -4, 6, 7, 0xe8c45a),
+      ]).setDepth(32);
+      this.tweens.add({ targets: maleta, x: PUERTA_X - 74, duration: 640 });
       this.caminar('camilo', PUERTA_X - 46, () => {
         this.abrirPuerta(false);
-        // La mochila con las municiones.
-        this.add.rectangle(camilo.x + 15, PISO - 32, 14, 22, 0x4b5a32).setStrokeStyle(1, 0x17121c).setDepth(29);
         this.quien.mariana.s.setFlipX(true);
-        this.charlar(
-          [
-            ['camilo', 'Listo: traje municiones y ropa nueva.'],
-            ['camilo', 'Uy, tengo mucha hambre, no alcancé a almorzar.'],
-          ],
-          () => this.ganar()
-        );
+        const cartel = this.letras(maleta.x, PISO - 132, '¡Municiones y ropa!', 9, '#ffd54a').setDepth(610).setBackgroundColor('#000000cc').setPadding(4, 2, 4, 2);
+        sonar('recoger');
+        this.tweens.add({ targets: maleta, scale: 1.25, duration: 300, yoyo: true });
+        this.time.delayedCall(2200, () => {
+          this.tweens.add({ targets: [maleta, cartel], alpha: 0, duration: 500, onComplete: () => {
+            maleta.destroy();
+            cartel.destroy();
+          } });
+        });
+        this.time.delayedCall(2800, () => this.charlar(DESPEDIDA, () => this.irALaVentana()));
       });
     });
   }
 
-  // La hoja de caminar de Camilo con otra ropa (chaqueta azul y pantalón oscuro).
-  ropaNueva() {
-    if (this.textures.exists('camilo_nuevo')) return;
-    const original = this.textures.get('camilo').getSourceImage();
-    const c = this.textures.createCanvas('camilo_nuevo', original.width, original.height);
-    const g = c.getContext();
-    g.drawImage(original, 0, 0);
-    const img = g.getImageData(0, 0, c.width, c.height);
-    const d = img.data;
-    for (let i = 0; i < d.length; i += 4) {
-      const [r, v, b] = [d[i], d[i + 1], d[i + 2]];
-      if (r > 170 && v > 140 && b < 130 && r - b > 90 && v - b > 70) d.set([r * 0.18, v * 0.3, 70 + v * 0.45], i); // camiseta
-      else if (v > r && v > b && v < 140) d.set([v * 0.45, v * 0.42, v * 0.5], i); // pantalón
+  // Los dos entran al apartamento: la tirolesa sale por la ventana.
+  irALaVentana() {
+    this.fase = 'ventana';
+    this.abrirPuerta(true);
+    for (const nombre of ['camilo', 'mariana']) {
+      this.caminar(nombre, PUERTA_X, () => this.tweens.add({ targets: this.quien[nombre].s, alpha: 0, duration: 300 }));
     }
-    g.putImageData(img, 0, 0);
-    for (let f = 0; f < 4; f++) c.add(f, 0, f * 32, 0, 32, 32);
-    c.refresh();
-  }
-
-  ganar() {
-    this.fase = 'ganaron';
-    sonar('victoria');
-    this.add.rectangle(0, 0, ANCHO, ALTO, 0x000000, 0.75).setOrigin(0).setDepth(700).setScrollFactor(0);
-    this.letras(ANCHO / 2, ALTO / 2, '¡Nivel 5 superado!\nLa abuela fue derrotada', 12, '#ffd54a').setDepth(701).setScrollFactor(0);
+    this.time.delayedCall(2200, () => {
+      const c = this.cameras.main;
+      c.fadeOut(700, 0, 0, 0);
+      c.once('camerafadeoutcomplete', () => this.scene.start('Tirolesa'));
+    });
   }
 
   // --- Cada instante -----------------------------------------------------------------------
