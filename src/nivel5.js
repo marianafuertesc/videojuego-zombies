@@ -296,8 +296,10 @@ export default class EscenaNivel5 extends Phaser.Scene {
       if (s.y >= PISO) j.vy = 0;
 
       s.setFlipX(j.dir > 0); // el dibujo mira a la izquierda
-      if (o.dir && s.y >= PISO) s.play('n5-camina-' + j.nombre, true);
-      else s.stop().setFrame(o.dir ? 1 : 0);
+      if (o.dir && s.y >= PISO) {
+        s.play('n5-camina-' + j.nombre, true);
+        sonar('paso', 270);
+      } else s.stop().setFrame(o.dir ? 1 : 0);
       s.setAlpha(tiempo < j.inmune && Math.floor(tiempo / 80) % 2 ? 0.35 : 1);
       j.arma.setPosition(s.x + j.dir * 21, s.y - 30 + (j.recargando ? 8 : 0)).setFlipX(j.dir < 0).setAngle(j.recargando ? j.dir * 50 : 0);
 
@@ -646,7 +648,7 @@ export default class EscenaNivel5 extends Phaser.Scene {
   caminar(nombre, x, despues) {
     const s = this.quien[nombre].s;
     s.setFlipX(x > s.x).play('n5-camina-' + nombre);
-    this.tweens.add({ targets: s, x, duration: Math.abs(x - s.x) * 12 + 1, onComplete: () => {
+    this.tweens.add({ targets: s, x, duration: Math.abs(x - s.x) * 12 + 1, onUpdate: () => sonar('paso', 270), onComplete: () => {
       s.stop().setFrame(0);
       if (despues) despues();
     } });

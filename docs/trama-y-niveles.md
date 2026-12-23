@@ -295,3 +295,7 @@ Pasillo del piso 7 con balcón. Se ve todo el pasillo de una. Poderes: patadas d
 ## Adentro del KFC (hecho)
 Van a las pantallas de autoservicio. Camilo: "¿Lo de siempre?" Mariana: "Obvio, amore." Camilo: "Mi mamita invita." Piden, caminan a la izquierda y se sientan en una mesa.
 Comiendo en la mesa hablan del apocalipsis y del carro dañado; Camilo trae más gaseosa y pregunta por Soto. Termina en "Continuará...".
+
+## Nivel 6: rescatar a Soto (idea aprobada, sin programar)
+Al final del KFC a Camilo le llega un celular con una selfie de Soto, con zombis atrás: "Holaaaaaaaa, necesito ayuda." (hecho)
+

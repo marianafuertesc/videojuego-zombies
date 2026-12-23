@@ -959,12 +959,12 @@ export default class EscenaNivel3 extends Phaser.Scene {
       // Primero caminan por el parqueadero hasta el andén...
       this.time.delayedCall(espera + 700, () => {
         p.setFlipX(true).play(clave); // el dibujo mira a la izquierda: se voltea
-        this.tweens.add({ targets: p, x: 357, y: 214, duration: (357 - x) * 14, onComplete: () => {
+        this.tweens.add({ targets: p, x: 357, y: 214, duration: (357 - x) * 14, onUpdate: () => sonar('paso', 270), onComplete: () => {
           // ...y suben de espaldas hasta la puerta.
           p.stop();
           p.setFlipX(false);
           p.setTexture(`${nombre}_poses`, 1);
-          this.tweens.add({ targets: p, x: 332, y: 187, scale: 1.2, duration: 1300, onComplete: () => {
+          this.tweens.add({ targets: p, x: 332, y: 187, scale: 1.2, duration: 1300, onUpdate: () => sonar('paso', 270), onComplete: () => {
             sonar('puerta');
             this.tweens.add({ targets: p, alpha: 0, duration: 300 });
           } });

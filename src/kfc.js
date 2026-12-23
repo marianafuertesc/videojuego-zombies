@@ -2,6 +2,7 @@
 import Phaser from 'phaser';
 import { sonar } from './sonidos.js';
 import { globoPixel } from './globo-pixel.js';
+import { crearCelular, ponerMensaje } from './selfie-soto.js';
 
 const ANCHO = 400;
 const ALTO = 225;
@@ -39,6 +40,11 @@ export default class EscenaKFC extends Phaser.Scene {
       this.load.spritesheet(n, `assets/personajes/${n}_caminar.png`, { frameWidth: 32, frameHeight: 32 });
     }
     this.load.image('kfc-adentro', 'assets/niveles/kfc.webp');
+    this.load.spritesheet('soto', 'assets/personajes/soto.png', { frameWidth: 24, frameHeight: 47 });
+    this.load.spritesheet('zombi', 'assets/personajes/zombi.png', { frameWidth: 34, frameHeight: 38 });
+    for (const z of ['zombi_chica', 'zombi_balde']) {
+      this.load.spritesheet(z, `assets/personajes/${z}.png`, { frameWidth: 34, frameHeight: 42 });
+    }
   }
 
   create() {
@@ -122,9 +128,9 @@ export default class EscenaKFC extends Phaser.Scene {
     this.globo = null;
   }
 
-  esperarEnter(nombre) {
+  esperarEnter(nombre, x = ANCHO / 2) {
     const quien = nombre === 'mariana' ? 'Mariana' : 'Camilo';
-    const aviso = this.letras(ANCHO / 2, ALTO - 9, `${quien}: pulsa Enter ↵`, 9, '#ffd54a').setDepth(60).setBackgroundColor('#000000aa').setPadding(4, 1, 4, 1);
+    const aviso = this.letras(x, ALTO - 9, `${quien}: pulsa Enter ↵`, 9, '#ffd54a').setDepth(90).setBackgroundColor('#000000aa').setPadding(4, 1, 4, 1);
     return new Promise((listo) => {
       const alPulsar = (e) => {
         if (e.repeat) return; // dejarlo hundido no cuenta
@@ -142,8 +148,40 @@ export default class EscenaKFC extends Phaser.Scene {
     await this.charlar(CHARLA_1);
     await this.traerGaseosa();
     await this.charlar(CHARLA_2);
-    await this.esperar(600);
+    await this.esperar(700);
+    await this.mensajeDeSoto();
+    await this.esperar(400);
     this.letras(ANCHO - 48, ALTO - 9, 'Continuará...', 9, '#ffffff').setDepth(60).setBackgroundColor('#000000aa').setPadding(4, 1, 4, 1);
+  }
+
+  // A Camilo le vibra el celular, lo saca y aparece entero en la pantalla.
+  async mensajeDeSoto() {
+    const camilo = this.quien.camilo;
+    this.pollo.camilo.destroy();
+    this.tweens.killTweensOf(camilo);
+    sonar('vibra');
+    const aviso = this.letras(camilo.x, 92, 'bzzz bzzz', 9, '#ffffff').setDepth(50).setBackgroundColor('#000000aa').setPadding(3, 1, 3, 1);
+    await this.esperar(900);
+    aviso.destroy();
+    const enLaMano = this.add.rectangle(camilo.x - 18, 164, 9, 15, 0x0b0a10).setStrokeStyle(1, 0x9fd8ff).setDepth(33);
+    sonar('interruptor');
+    await this.esperar(800);
+
+    const sombra = this.add.rectangle(0, 0, ANCHO, ALTO, 0x000000, 0.65).setOrigin(0).setDepth(65);
+    const cel = crearCelular(this);
+    const { x, y } = cel;
+    cel.setPosition(enLaMano.x, enLaMano.y).setScale(0.08);
+    this.tweens.add({ targets: cel, x, y, scale: 1, duration: 450, ease: 'Back.easeOut' });
+    await this.esperar(900);
+    ponerMensaje(this, cel, 'Holaaaaaaaa, necesito ayuda.');
+    sonar('sms');
+    await this.esperar(600);
+    await this.esperarEnter('camilo', 330); // el aviso va a un lado, para no tapar el celular
+
+    this.tweens.add({ targets: cel, x: enLaMano.x, y: enLaMano.y, scale: 0.08, duration: 300, onComplete: () => cel.destroy() });
+    await this.esperar(320);
+    sombra.destroy();
+    enLaMano.destroy();
   }
 
   // La mímica de comer: la presa sube de la mesa a la boca y vuelve a bajar.
@@ -168,7 +206,10 @@ export default class EscenaKFC extends Phaser.Scene {
       yoyo: true,
       repeat: -1,
       repeatDelay: 500,
-      onYoyo: () => this.tweens.add({ targets: s, y: s.y + 2, duration: 80, yoyo: true, repeat: 1 }), // mastica
+      onYoyo: () => { // le da un mordisco y mastica
+        sonar('mordisco');
+        this.tweens.add({ targets: s, y: s.y + 2, duration: 80, yoyo: true, repeat: 1 });
+      },
     });
   }
 
@@ -181,10 +222,8 @@ export default class EscenaKFC extends Phaser.Scene {
     s.setCrop().setPosition(s.x, PISO);
     this.caminar('camilo', GASEOSAS_X, 1100);
     await this.esperar(1300);
-    for (let i = 0; i < 3; i++) {
-      sonar('bip');
-      await this.esperar(280);
-    }
+    sonar('gaseosa');
+    await this.esperar(950);
     const vaso = this.add.graphics().setDepth(32);
     vaso.fillStyle(0x17121c).fillRect(-5, -8, 10, 16);
     vaso.fillStyle(0xd32f2f).fillRect(-4, -7, 8, 14);

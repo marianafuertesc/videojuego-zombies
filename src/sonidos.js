@@ -154,6 +154,9 @@ const EFECTOS = {
   vacio: () => tono(160, 120, 0.12, 0.2),
   disparo: () => { tono(260, 45, 0.09, 0.55, 'sine'); tono(140, 50, 0.07, 0.18, 'square'); ruido(0.03, 0.2, 900, 300); }, // "pum"
   tirolesa: () => { tono(520, 900, 2.2, 0.07, 'sine'); tono(900, 420, 2.6, 0.07, 'sine', 2.2); }, // silbido del cable
+  mordisco: () => { ruido(0.035, 0.09, 2600, 1400, 0, 'bandpass'); ruido(0.04, 0.07, 1900, 900, 0.07, 'bandpass'); }, // "cronch"
+  gaseosa: () => { ruido(0.9, 0.09, 2500, 5200, 0, 'bandpass'); [0.1, 0.3, 0.5, 0.7].forEach((t, i) => tono(300 + i * 90, 600 + i * 120, 0.08, 0.1, 'sine', t)); },
+  vibra: () => [0, 0.3].forEach((t) => tono(95, 85, 0.2, 0.22, 'sawtooth', t)), // el celular vibrando
   gigante: () => { voz(120, 55, 1.1, 0.45, 8); voz(90, 45, 0.9, 0.3, 11, 0.1); },
 };
 
