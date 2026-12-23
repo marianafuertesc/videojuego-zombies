@@ -40,6 +40,11 @@ export default function crearNivel2(Base) {
       super('Nivel2');
     }
 
+    preload() {
+      super.preload();
+      this.load.image('final', 'assets/niveles2/final.webp'); // fondo de la camioneta
+    }
+
     create() {
       this.vidas = this.vidasInicial;
       this.zombiesEliminados = 0;
@@ -173,7 +178,18 @@ export default function crearNivel2(Base) {
       for (let y = 70; y < 250; y += 8) cielo.fillRect(535, y, 300, 1);
       cielo.fillStyle(0xb9b2a6, 1).fillRect(535, 62, 300, 10);
       // El hueco de la bajada.
-      cielo.fillStyle(0x07090a, 1).fillRect(420, CALLE, 40, 40);
+      // Por dentro se ve gris, como el andén, con el comienzo de la escalera.
+      const pozo = this.add.graphics().setDepth(-9);
+      pozo.fillStyle(0x4f5552, 1).fillRect(418, CALLE, 44, 66);
+      pozo.fillStyle(0x7b837c, 1);
+      for (let y = CALLE + 2; y < CALLE + 64; y += 13) pozo.fillRect(422, y, 36, 11);
+      pozo.fillStyle(0xaab2a8, 1).fillRect(418, CALLE, 4, 66).fillRect(458, CALLE, 4, 66);
+      pozo.fillStyle(0x111111, 1).fillRect(428, CALLE, 5, 66).fillRect(447, CALLE, 5, 66);
+      pozo.fillStyle(0xb8772f, 1).fillRect(429, CALLE, 3, 66).fillRect(448, CALLE, 3, 66);
+      for (let y = CALLE + 6; y < CALLE + 64; y += 11) {
+        pozo.fillStyle(0x111111, 1).fillRect(431, y - 1, 18, 5);
+        pozo.fillStyle(0xd9954a, 1).fillRect(432, y, 16, 3);
+      }
       const flecha = this.add.text(440, CALLE - 60, '▼', { fontFamily: 'monospace', fontSize: '14px', color: '#ffd700' }).setOrigin(0.5);
       this.tweens.add({ targets: flecha, y: CALLE - 50, duration: 500, yoyo: true, repeat: -1 });
 

@@ -206,8 +206,9 @@ export function pintarAlcantarilla(ctx) {
 
   // Los pozos por donde se baja: hueco en el techo y en el andén de arriba.
   for (const [x, desde, hasta] of [[440, CALLE, 470], [2250, 470, 690], [150, 690, 910]]) {
-    r('#07090a', x - 20, desde, 40, hasta - 160 - desde);
-    r('#07090a', x - 18, desde, 36, 46);
+    r('#4f5552', x - 20, desde, 40, hasta - 160 - desde);
+    r('#4f5552', x - 18, desde, 36, 46);
+    for (let y = desde + 2; y < hasta - 162; y += 13) r('#6b736f', x - 17, y, 34, 11);
     r('#59625f', x - 22, desde, 4, hasta - 160 - desde);
     r('#59625f', x + 18, desde, 4, hasta - 160 - desde);
   }

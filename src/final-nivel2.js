@@ -1,6 +1,8 @@
+import Phaser from 'phaser';
+
 // La escena final del Nivel 2: salen por la alcantarilla junto a la camioneta, abren la
 // puerta de atrás, sacan la maleta y se ven las armas.
-// El fondo es provisional (la imagen del campus) hasta tener el definitivo.
+// El fondo es tu imagen del parqueadero (public/assets/niveles2/final.webp).
 
 const ANCHO = 400;
 const ALTO = 225;
@@ -75,12 +77,15 @@ function crearCamioneta(escena) {
 
 // El dibujo de cada arma, grande, para el primer plano de la maleta.
 const ARMAS_MALETA = {
-  espada(g, x, y) {
-    g.fillStyle(0xe6edf2).fillRect(x - 4, y - 36, 8, 52).fillTriangle(x - 4, y - 36, x + 4, y - 36, x, y - 46);
-    g.fillStyle(0x9fb0bd).fillRect(x, y - 36, 2, 52);
-    g.fillStyle(0xd9a521).fillRect(x - 14, y + 16, 28, 5);
-    g.fillStyle(0x6b3b1f).fillRect(x - 3, y + 21, 6, 18);
-    g.fillStyle(0xd9a521).fillCircle(x, y + 42, 4);
+  ametralladora(g, x, y) {
+    g.fillStyle(0x23272c).fillTriangle(x - 38, y + 10, x - 38, y - 8, x - 18, y - 4); // culata
+    g.fillStyle(0x3a4046).fillRect(x - 20, y - 10, 36, 14);
+    g.fillStyle(0x8b959d).fillRect(x - 20, y - 10, 36, 3).fillRect(x + 16, y - 7, 22, 6);
+    g.fillStyle(0x23272c).fillRect(x + 36, y - 9, 5, 10).fillRect(x - 6, y - 15, 14, 5);
+    g.fillRect(x - 14, y + 4, 8, 14); // empuñadura
+    g.fillStyle(0x4a5238).fillCircle(x + 4, y + 16, 12); // tambor de balas
+    g.fillStyle(0xd9a521);
+    for (let i = 0; i < 5; i++) g.fillRect(x + 14 + i * 4, y + 6 + i, 3, 8);
   },
   escopeta(g, x, y) {
     g.fillStyle(0x8a5a2e).fillTriangle(x - 34, y + 14, x - 34, y - 4, x - 10, y - 4);
@@ -114,21 +119,30 @@ export function escenaFinal(escena) {
     );
   const despues = (ms, hacer) => escena.time.delayedCall(ms, hacer);
 
-  const SUELO = 200;
-  fijo(escena.add.rectangle(0, 0, ANCHO, ALTO, 0x6fb4e8).setOrigin(0), 40);
-  fijo(escena.add.image(ANCHO / 2, SUELO, 'campus').setDisplaySize(500, 282).setOrigin(0.5, 0.815), 41);
-  fijo(escena.add.rectangle(0, SUELO - 6, ANCHO, ALTO - SUELO + 6, 0x55575c).setOrigin(0), 42);
-  for (let x = 10; x < ANCHO; x += 80) fijo(escena.add.rectangle(x, SUELO + 14, 40, 3, 0xf2f2f2).setOrigin(0), 43);
+  const SUELO = 204;
+  escena.textures.get('final').setFilter(Phaser.Textures.FilterMode.LINEAR);
+  fijo(escena.add.image(0, 0, 'final').setOrigin(0).setDisplaySize(ANCHO, ALTO), 40);
   fijo(escena.add.ellipse(52, SUELO + 4, 52, 12, 0x08090a), 44); // la alcantarilla
 
   // La camioneta (x1,5) y lo que hay dentro del baúl.
   const carroX = 100;
   const carroY = SUELO + 4 - 92 * 1.5;
+  // El interior del baúl (se ve al abrir): tapizado, silla de atrás, luz y cosas guardadas.
   const baul = fijo(escena.add.graphics(), 46).setVisible(false);
-  baul.fillStyle(0x16181c).fillPoints(
-    [[9, 55], [15, 19], [36, 19], [36, 64], [28, 72], [9, 72]].map(([x, y]) => ({ x: carroX + x * 1.5, y: carroY + y * 1.5 })),
-    true
-  );
+  const punto = ([x, y]) => ({ x: carroX + x * 1.5, y: carroY + y * 1.5 });
+  const zona = (color, puntos) => baul.fillStyle(color).fillPoints(puntos.map(punto), true);
+  zona(0x14171b, [[8, 55], [14, 17], [38, 17], [38, 65], [30, 74], [8, 74]]); // marco
+  zona(0x8b929a, [[10, 55], [16, 19], [36, 19], [36, 64], [28, 72], [10, 72]]); // tapizado
+  zona(0xa9b0b7, [[16, 19], [36, 19], [36, 23], [15, 23]]); // techo
+  zona(0x4a4f57, [[27, 29], [36, 29], [36, 60], [27, 60]]); // silla de atrás
+  zona(0x5d636c, [[28, 31], [35, 31], [35, 42], [28, 42]]);
+  zona(0x3d4147, [[29, 23], [34, 23], [34, 29], [29, 29]]); // apoyacabeza
+  zona(0x5b5f66, [[10, 60], [36, 60], [28, 72], [10, 72]]); // piso del baúl
+  zona(0xfff3b0, [[20, 20], [27, 20], [27, 22], [20, 22]]); // lamparita
+  zona(0xc23a2b, [[13, 50], [20, 50], [20, 60], [13, 60]]); // botiquín
+  zona(0xffffff, [[15, 54], [18, 54], [18, 56], [15, 56]]);
+  zona(0xb8864e, [[20, 46], [27, 46], [27, 60], [20, 60]]); // caja
+  zona(0x8a5f30, [[20, 51], [27, 51], [27, 53], [20, 53]]);
   fijo(escena.add.image(carroX, carroY, 'fortuner').setOrigin(0).setScale(1.5), 45);
   // La puerta de atrás: gira hacia arriba desde su bisagra, en el techo.
   const puerta = escena.add.graphics();
@@ -190,7 +204,7 @@ export function escenaFinal(escena) {
     letra(ANCHO / 2, 18, 'LA MALETA DEL PAPÁ DE MARIANA', 11, '#ffd54a');
     Object.entries(ARMAS_MALETA).forEach(([nombre, dibujar], i) =>
       despues(400 + i * 700, () => {
-        const x = 76 + i * 83;
+        const x = 80 + i * 82;
         const g = fijo(escena.add.graphics(), 54);
         dibujar(g, x, 108);
         g.setAlpha(0);

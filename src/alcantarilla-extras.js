@@ -44,9 +44,9 @@ export function ponerBichos(escena) {
   crearBichos(escena);
   const tipos = ['escarabajo', 'cucaracha', 'arana'];
   PISOS_Y.forEach((piso, n) => {
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 9; i++) {
       const tipo = tipos[(i + n) % 3];
-      const x = 120 + i * 138 + Phaser.Math.Between(-40, 40);
+      const x = 160 + i * 245 + Phaser.Math.Between(-40, 40);
       const y = piso - Phaser.Math.Between(30, 135);
       const b = escena.add.image(x, y, tipo + '0').setDepth(-6);
       let cuadro = 0;
