@@ -2,7 +2,7 @@
 // Caminan con A / D (Mariana) y las flechas (Camilo). Al llegar los dos al ascensor se suben,
 // hablan, y se besan mientras el ascensor va subiendo.
 import Phaser from 'phaser';
-import { sonar } from './sonidos.js';
+import { sonar, musicaAscensor } from './sonidos.js';
 import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
 
 const ANCHO = 400;
@@ -148,6 +148,8 @@ export default class EscenaNivel4 extends Phaser.Scene {
       camilo: this.add.sprite(250, 214, 'camilo', 0).setOrigin(0.5, 30 / 32).setScale(5),
     };
     this.fase = 'ascensor';
+    const apagarMusica = musicaAscensor();
+    this.events.once('shutdown', apagarMusica);
     this.conversar(FRASES, () => this.besarse());
   }
 

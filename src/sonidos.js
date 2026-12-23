@@ -147,3 +147,57 @@ export function sonar(nombre, separacion = 40) {
   ultimo[nombre] = ahora;
   EFECTOS[nombre]();
 }
+
+// Música de ascensor: un piano suave tocando el Canon de Pachelbel (clásico, libre).
+// Devuelve una función para apagarla.
+export function musicaAscensor() {
+  if (!ctx) return () => {};
+  const volumen = ctx.createGain();
+  volumen.gain.value = 0.9;
+  volumen.connect(salida);
+  // Una tecla de piano: empieza fuerte y se va apagando (con un armónico que le da brillo).
+  const tecla = (hz, t, dur, vol) => {
+    for (const [veces, fuerza] of [[1, 1], [2, 0.25]]) {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.value = hz * veces;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.exponentialRampToValueAtTime(vol * fuerza, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g).connect(volumen);
+      o.start(t);
+      o.stop(t + dur);
+    }
+  };
+  // Cada acorde: el bajo, sus tres notas y la nota de la melodía (en Hz).
+  const acordes = [
+    [146.8, [293.7, 370.0, 440.0], 740.0], // Re
+    [110.0, [277.2, 329.6, 440.0], 659.3], // La
+    [123.5, [293.7, 370.0, 493.9], 587.3], // Si menor
+    [92.5, [277.2, 370.0, 440.0], 554.4], // Fa# menor
+    [98.0, [293.7, 392.0, 493.9], 493.9], // Sol
+    [146.8, [293.7, 370.0, 440.0], 440.0], // Re
+    [98.0, [293.7, 392.0, 493.9], 493.9], // Sol
+    [110.0, [277.2, 329.6, 440.0], 554.4], // La
+  ];
+  const paso = 0.3; // segundos entre nota y nota
+  let n = 0;
+  let cuando = ctx.currentTime + 0.1;
+  const programar = () => {
+    while (cuando < ctx.currentTime + 1) {
+      const [bajo, notasAcorde, melodia] = acordes[n % acordes.length];
+      tecla(bajo, cuando, paso * 4, 0.16);
+      tecla(melodia, cuando, paso * 4, 0.14);
+      [0, 1, 2, 1].forEach((i, k) => tecla(notasAcorde[i], cuando + k * paso, paso * 2.5, 0.09));
+      cuando += paso * 4;
+      n++;
+    }
+  };
+  programar();
+  const reloj = setInterval(programar, 300);
+  return () => {
+    clearInterval(reloj);
+    volumen.gain.setTargetAtTime(0, ctx.currentTime, 0.3); // se apaga suavecito
+  };
+}
