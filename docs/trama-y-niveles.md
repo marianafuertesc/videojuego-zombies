@@ -237,3 +237,10 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - Alturas donde pisan los pies (en px de la imagen): planta baja 2325, segundo piso 1642, balcón de Soto 800, tercer piso derecho 733. Zombis, oleadas, alarma, Marlon, Soto, lector y teclas de `?prueba` se recolocaron para este mapa.
 - Pendiente / a revisar jugando: que Soto BAJE por la escalera después de hablar (por ahora se queda en el balcón); el lector de tarjeta se dibuja en el pilar a la derecha de la reja; pisos y escaleras son invisibles: con `?debug` en la dirección se ven las líneas (verde = pisos, rojo = escaleras, azul = paredes); algunos empalmes entre tramos se notan un poco (copias dobles muy leves).
 - Cómo probar: ver arriba "Modos para probar". Ejemplo: `http://localhost:5173/?prueba` (y `&debug` para ver las líneas).
+
+## Mapa guiado por el mapa general (23 de diciembre)
+
+- La forma del edificio sale de `arte/mapa_general_mariana.webp`; los 12 tramos aportan el detalle encima.
+- El juego ahora se dibuja al triple de resolución (se ve lo mismo del mundo, pero más nítido).
+- El lector de tarjeta está a la **izquierda** de la reja y la pasa solo: basta acercarse con la tarjeta.
+- El mensaje de Soto está partido en 4 mensajes cortos para que quepa en el celular.

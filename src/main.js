@@ -14,16 +14,19 @@ const ANCHO = 400;
 const ALTO = 225;
 const BLOQUE = 16;
 
-// El Nivel 1 es el mapa que armamos con tus 12 tramos nuevos (arte/mapa_nivel1_completo.png,
-// 6020 x 2490 px). Todas las medidas de abajo están en PÍXELES DE ESA IMAGEN y la función
-// P() las pasa al mundo del juego: 4 píxeles de la imagen = 1 del mundo (ESC = 0.25).
-// (El archivo del juego, mapa1.png, está a la mitad: 3010 x 1245, y se dibuja a escala 0.5.)
+// El Nivel 1 es TU mapa general (arte/mapa_general_mariana.webp) con los 12 tramos en alta
+// resolución encajados encima. Las medidas de abajo están en PÍXELES DE LA IMAGEN
+// (tu mapa x4 = 5984 x 2560) y P() las pasa al mundo del juego (ESC = 0.25).
+// El archivo del juego, mapa1.webp, mide 4488 x 1920: tiene 3 píxeles por cada uno del mundo.
 const ESC = 0.25;
-const IMAGEN_ANCHO = 6020;
-const IMAGEN_ALTO = 2490;
-const MUNDO_ANCHO = Math.round(IMAGEN_ANCHO * ESC); // 1505 px
-const MUNDO_ALTO = Math.round(IMAGEN_ALTO * ESC);   // 623 px
-const ESC_TEXTURA = 0.5; // los archivos .png del mapa están a la mitad de la imagen grande
+const IMAGEN_ANCHO = 5984;
+const IMAGEN_ALTO = 2560;
+const MUNDO_ANCHO = Math.round(IMAGEN_ANCHO * ESC); // 1496 px
+const MUNDO_ALTO = Math.round(IMAGEN_ALTO * ESC);   // 640 px
+// El juego se dibuja con 3 píxeles de pantalla por cada píxel del mundo (antes 1): así se
+// ve el detalle del mapa. ANCHO x ALTO sigue siendo lo que se alcanza a ver del mundo.
+const ZOOM = 3;
+const ESC_TEXTURA = 1 / ZOOM; // los .png del mapa y de la reja tienen 3 px por píxel del mundo
 // Convierte una medida de la imagen original a una medida del mundo.
 const P = (v) => v * ESC;
 
@@ -60,42 +63,44 @@ const ARMAS = {
 };
 
 // Alturas de los pisos (donde pisan los pies), medidas sobre la imagen.
-const PLANTA_BAJA = 2325;
-const SEGUNDO = 1642;
-const TERCERO_IZQ = 800;   // balcón de Soto y la maleta (más bajo que el pasillo de la derecha)
-const TERCERO_DER = 733;   // pasillo de la puerta B-301
+const PLANTA_BAJA = 2372;
+const SEGUNDO = 1644;
+const TERCERO_IZQ = 896;   // balcón de Soto y la maleta (más bajo que el pasillo de la derecha)
+const TERCERO_DER = 748;   // pasillo de la puerta B-301
 
 // La escalera de mano (de palo) del extremo izquierdo: sube del segundo piso al balcón de
 // Soto. `mitad` es la mitad del hueco que lleva el piso del balcón (por ahí se trepa).
-const ESCALERA_MANO = { x: 537, mitad: 70 };
+const ESCALERA_MANO = { x: 416, mitad: 70 };
 
 // Paredes invisibles para que nadie se caiga por el borde de cada piso:
 // [x, desde y, hasta y, lado]: medidos sobre la imagen. Sin 'lado' la pared queda hacia la
 // derecha de x; con 'izq', hacia la izquierda.
 const PAREDES = [
-  [330, SEGUNDO - 400, SEGUNDO],            // segundo piso, extremo izquierdo
-  [5870, SEGUNDO - 400, SEGUNDO, 'izq'],    // segundo piso, extremo derecho
-  [308, TERCERO_IZQ - 400, TERCERO_IZQ],    // balcón de Soto, extremo izquierdo
-  [2012, TERCERO_IZQ - 400, TERCERO_IZQ, 'izq'], // balcón de Soto, extremo derecho
-  [3230, TERCERO_DER - 400, TERCERO_DER, 'izq'], // tercer piso, junto a las escaleras
-  [5900, TERCERO_DER - 400, TERCERO_DER, 'izq'], // tercer piso (B-301), extremo derecho
+  [170, SEGUNDO - 400, SEGUNDO],            // segundo piso, extremo izquierdo
+  [5850, SEGUNDO - 400, SEGUNDO, 'izq'],    // segundo piso, extremo derecho
+  [180, TERCERO_IZQ - 400, TERCERO_IZQ],    // balcón de Soto, extremo izquierdo
+  [1960, TERCERO_IZQ - 400, TERCERO_IZQ, 'izq'], // balcón de Soto, extremo derecho
+  [3248, TERCERO_DER - 400, TERCERO_DER, 'izq'], // tercer piso, junto a las escaleras
+  [5760, TERCERO_DER - 400, TERCERO_DER, 'izq'], // tercer piso (B-301), extremo derecho
 ];
 
 // La reja del pasillo de salida, en la planta baja (A-114). Medidas sobre la imagen.
 // (Es solo la capa de BARROTES; lo que hay detrás ya está dibujado en el mapa.)
-const REJA = { x: 3393, y: 1808, ancho: 1240, alto: 452 };
-// El lector de tarjetas, pegado al pilar a la derecha de la reja (sobre la imagen).
-const LECTOR = { x: 4735, y: 2155 };
+const REJA = { x: 3389, y: 1880, ancho: 1213, alto: 435 };
+// El lector de tarjetas, pegado al pilar a la IZQUIERDA de la reja (sobre la imagen).
+const LECTOR = { x: 3290, y: 2220 };
 // Zona de salida (el pasillo): los DOS jugadores deben estar dentro, con la reja abierta.
-const SALIDA = { desde: 3440, hasta: 4590 };
+const SALIDA = { desde: 3440, hasta: 4560 };
 
 // Soto espera en el balcón de la maleta (3.er piso, izquierda). Medidas sobre la imagen.
-const SOTO = { x: 1000, y: TERCERO_IZQ };
+const SOTO = { x: 840, y: TERCERO_IZQ };
 
 // Mensaje de texto al empezar el nivel (escena importante: el juego se pausa).
 const DIALOGO_MENSAJE = [
   ['Soto', '¡Holaaaaaa!'],
-  ['Soto', '¡Camilo, Mariana! Estoy en el tercer piso, en el balcón del lado izquierdo. Suban por la escalera de mano, al fondo del segundo piso.'],
+  // Cada mensaje es corto para que quepa en la pantallita del celular.
+  ['Soto', '¡Camilo, Mariana! Estoy en el tercer piso, en el balcón del lado izquierdo.'],
+  ['Soto', 'Suban por la escalera de mano, al fondo del segundo piso.'],
   ['Soto', 'Conseguí una maleta con armas. ¡Suban ya, hay zombis por todo el edificio!'],
 ];
 // La charla cuando llegan hasta él.
@@ -112,16 +117,16 @@ const DIALOGO_SOTO = [
 // El balcón de Soto lleva un HUECO por donde sube la escalera de mano.
 const PISOS = [
   [0, IMAGEN_ANCHO, PLANTA_BAJA],              // planta baja
-  [330, 5870, SEGUNDO],                        // segundo piso
-  [3230, 5900, TERCERO_DER],                   // tercer piso, lado derecho (B-301)
-  [308, ESCALERA_MANO.x - ESCALERA_MANO.mitad, TERCERO_IZQ],  // balcón de Soto (izquierda del hueco)
-  [ESCALERA_MANO.x + ESCALERA_MANO.mitad, 2012, TERCERO_IZQ], // balcón de Soto (derecha del hueco)
+  [170, 5850, SEGUNDO],                        // segundo piso
+  [3248, 5760, TERCERO_DER],                   // tercer piso, lado derecho (B-301)
+  [180, ESCALERA_MANO.x - ESCALERA_MANO.mitad, TERCERO_IZQ],  // balcón de Soto (izquierda del hueco)
+  [ESCALERA_MANO.x + ESCALERA_MANO.mitad, 1960, TERCERO_IZQ], // balcón de Soto (derecha del hueco)
 ];
 
 // Escaleras en diagonal: del extremo de ABAJO (x0, y0) al extremo de ARRIBA (x1, y1).
 const RAMPAS = [
-  { x0: 4636, y0: PLANTA_BAJA, x1: 5640, y1: SEGUNDO },   // planta baja -> segundo piso (derecha)
-  { x0: 2112, y0: SEGUNDO, x1: 3249, y1: TERCERO_DER },   // segundo piso -> tercer piso (centro)
+  { x0: 4592, y0: PLANTA_BAJA, x1: 5620, y1: SEGUNDO },   // planta baja -> segundo piso (derecha)
+  { x0: 2040, y0: SEGUNDO, x1: 3260, y1: TERCERO_DER },   // segundo piso -> tercer piso (centro)
 ];
 
 // Ya no hay "pasos" detrás de pilares: las dos escaleras se ven completas.
@@ -134,7 +139,7 @@ class EscenaPrueba extends Phaser.Scene {
 
   // preload() carga las imágenes ANTES de que empiece la escena.
   preload() {
-    this.load.image('mapa1', 'assets/niveles/mapa1.png');
+    this.load.image('mapa1', 'assets/niveles/mapa1.webp');
     this.load.image('reja', 'assets/niveles/reja2.png');
     this.load.image('telefono', 'assets/ui/telefono.png'); // el celular del mensaje de Soto
     // El zombi, de LADO y en píxeles exactos: 7 cuadros de 34x38.
@@ -193,16 +198,24 @@ class EscenaPrueba extends Phaser.Scene {
     this.muerto = false;
     this.llego = false;
     this.rejaAbierta = false;
+    this.pasandoTarjeta = false;
     this.salio = false;
     this.enDialogo = false;
     this.sotoHablo = false;
 
-    this.events.once('shutdown', () => this.quitarSmsDom());
     this.crearTexturas();
 
     // --- El edificio de fondo (tu imagen). No es pixel art puro, así que le pedimos
     // suavizado en vez del modo "pixelado" del resto del juego.
     this.textures.get('mapa1').setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.textures.get('reja').setFilter(Phaser.Textures.FilterMode.LINEAR);
+
+    // Las letras se dibujan con el mismo detalle que la pantalla (si no, se verían borrosas).
+    if (!this.textosNitidos) {
+      this.textosNitidos = true;
+      const crearTexto = this.add.text;
+      this.add.text = (x, y, texto, estilo) => crearTexto.call(this.add, x, y, texto, { resolution: ZOOM, ...estilo });
+    }
     this.anims.create({
       key: 'marlon-caminar',
       frames: this.anims.generateFrameNumbers('marlon', { start: 1, end: 4 }),
@@ -227,7 +240,9 @@ class EscenaPrueba extends Phaser.Scene {
 
     // --- El mundo y la cámara --------------------------------------------------
     this.physics.world.setBounds(0, 0, MUNDO_ANCHO, MUNDO_ALTO);
-    this.cameras.main.setBounds(0, 0, MUNDO_ANCHO, MUNDO_ALTO);
+    // La cámara amplía x3 desde la esquina de arriba a la izquierda; así los marcadores se
+    // siguen ubicando en coordenadas de 400 x 225.
+    this.cameras.main.setOrigin(0, 0).setZoom(ZOOM);
 
     // --- Construir el nivel ----------------------------------------------------
     this.plataformas = this.physics.add.staticGroup();
@@ -264,12 +279,12 @@ class EscenaPrueba extends Phaser.Scene {
     this.physics.add.collider(this.tarjetas, this.plataformas);
     this.tieneTarjeta = false;
     const lector = this.add.graphics().setDepth(-7);
-    lector.fillStyle(0x222222, 1).fillRect(P(LECTOR.x) - 3, P(LECTOR.y) - 5, 6, 10);
-    lector.lineStyle(1, 0x888888, 1).strokeRect(P(LECTOR.x) - 3, P(LECTOR.y) - 5, 6, 10);
-    this.ledLector = this.add.rectangle(P(LECTOR.x), P(LECTOR.y) - 2, 2, 2, 0xff3333).setDepth(-6);
+    lector.fillStyle(0x222222, 1).fillRect(P(LECTOR.x) - 4, P(LECTOR.y) - 7, 8, 14);
+    lector.lineStyle(1, 0xbbbbbb, 1).strokeRect(P(LECTOR.x) - 4, P(LECTOR.y) - 7, 8, 14);
+    this.ledLector = this.add.rectangle(P(LECTOR.x), P(LECTOR.y) - 3, 4, 4, 0xff3333).setDepth(-6);
     this.tweens.add({ targets: this.ledLector, alpha: 0.3, duration: 500, yoyo: true, repeat: -1 });
     this.pistaLector = this.add
-      .text(P(LECTOR.x), P(LECTOR.y) - 20, '↑ pasar la tarjeta', {
+      .text(P(LECTOR.x), P(LECTOR.y) - 20, 'Lector de tarjeta', {
         fontFamily: 'monospace',
         fontSize: '8px',
         color: '#ffffff',
@@ -311,7 +326,7 @@ class EscenaPrueba extends Phaser.Scene {
     }
     // La cámara sigue un punto invisible ubicado en el MEDIO entre los dos jugadores.
     this.puntoCamara = this.add.rectangle(P(350), P(PLANTA_BAJA - 40), 1, 1).setVisible(false);
-    this.cameras.main.startFollow(this.puntoCamara, true, 0.1, 0.1);
+    this.seguirCamara(1);
 
     // --- Marcadores (HUD): pegados a la pantalla con setScrollFactor(0) -----------
     const estilo = { fontFamily: 'monospace', fontSize: '10px', color: '#ffffff' };
@@ -434,78 +449,29 @@ class EscenaPrueba extends Phaser.Scene {
     const linea = this.add.graphics().fillStyle(0x1b1b14, 1).fillRect(px + 3, py + 31, pw - 6, 1);
     caja.add([fondo, tel, lcd, iconos, marco, cara, linea]);
 
-    // Los TEXTOS del celular se dibujan en un <canvas> por encima del juego, al DOble de
-    // detalle que el juego (RES = 2): se leen bien pero conservan un pixelado MUY leve.
-    // (Con RES = 1 se ve igual de pixelado que el juego; con 4 casi no se nota.)
-    const RES = 2;
-    const lienzo = document.createElement('canvas');
-    lienzo.width = pw * RES;
-    lienzo.height = ph * RES;
-    Object.assign(lienzo.style, {
-      position: 'fixed',
-      pointerEvents: 'none',
-      zIndex: '5',
-      imageRendering: 'pixelated',
-      opacity: '0',
-      transition: 'opacity 0.3s',
-    });
-    const ctx = lienzo.getContext('2d');
-    const estado = { texto: '', der: 'Siguiente', cuenta: '' };
-    const dibujar = () => {
-      ctx.clearRect(0, 0, lienzo.width, lienzo.height);
-      ctx.fillStyle = '#14140e';
-      ctx.textBaseline = 'top';
-      const fuente = (px) => `bold ${px * RES}px Consolas, "Courier New", monospace`;
-      ctx.font = fuente(6.5);
-      ctx.fillText('7:42', 3 * RES, 1 * RES);
-      ctx.fillText('Opciones', 3 * RES, (ph - 9) * RES);
-      ctx.textAlign = 'right';
-      ctx.fillText(estado.der, (pw - 3) * RES, (ph - 9) * RES);
-      ctx.fillText(estado.cuenta, (pw - 3) * RES, 21 * RES);
-      ctx.textAlign = 'left';
-      ctx.font = fuente(9);
-      ctx.fillText('Soto', 25 * RES, 14 * RES);
-      ctx.font = fuente(8);
-      // El mensaje, partido en renglones según el ancho de la pantallita.
-      let linea = '';
-      let yy = 33;
-      for (const palabra of estado.texto.split(' ')) {
-        const prueba = linea ? linea + ' ' + palabra : palabra;
-        if (ctx.measureText(prueba).width > (pw - 6) * RES && linea) {
-          ctx.fillText(linea, 3 * RES, yy * RES);
-          yy += 9;
-          linea = palabra;
-        } else {
-          linea = prueba;
-        }
-      }
-      ctx.fillText(linea, 3 * RES, yy * RES);
-    };
-    dibujar();
-    document.body.appendChild(lienzo);
-    this.smsDom = lienzo;
-    this.colocarSmsDom = () => {
-      const r = this.game.canvas.getBoundingClientRect();
-      const k = r.width / ANCHO;
-      Object.assign(lienzo.style, {
-        left: `${r.left + px * k}px`,
-        top: `${r.top + py * k}px`,
-        width: `${pw * k}px`,
-        height: `${ph * k}px`,
+    // Los textos del celular son parte del juego: quedan siempre DENTRO de la pantallita.
+    // (resolution 2 en vez de 3 les deja un pixelado muy leve.)
+    const letra = (tx, ty, texto, tam, extra = {}) => {
+      const o = this.add.text(tx, ty, texto, {
+        fontFamily: 'Consolas, "Courier New", monospace',
+        fontSize: `${tam}px`,
+        fontStyle: 'bold',
+        color: '#14140e',
+        resolution: 2,
+        ...extra,
       });
+      caja.add(o);
+      return o;
     };
-    this.colocarSmsDom();
-    window.addEventListener('resize', this.colocarSmsDom);
-    this.time.delayedCall(250, () => (lienzo.style.opacity = '1'));
-    const envolver = (campo) => ({
-      setText: (t) => {
-        estado[campo] = t;
-        dibujar();
-      },
-    });
+    letra(px + 3, py + 2, '7:42', 6);
+    letra(px + 3, py + ph - 9, 'Opciones', 6);
+    letra(px + 25, py + 14, 'Soto', 9);
+    const der = letra(px + pw - 3, py + ph - 9, 'Siguiente', 6).setOrigin(1, 0);
+    const cuenta = letra(px + pw - 3, py + 22, '', 6).setOrigin(1, 0);
+    const mensaje = letra(px + 3, py + 34, '', 8, { wordWrap: { width: pw - 6, useAdvancedWrap: true }, lineSpacing: 0 });
     this.dialogoCaja = caja;
     this.dialogoEsMensaje = true;
-    this.celular = { texto: envolver('texto'), der: envolver('der'), cuenta: envolver('cuenta') };
+    this.celular = { texto: mensaje, der, cuenta };
     caja.y = 30;
     caja.alpha = 0;
     this.tweens.add({ targets: caja, y: 0, alpha: 1, duration: 300, ease: 'Sine.easeOut' });
@@ -516,9 +482,9 @@ class EscenaPrueba extends Phaser.Scene {
     const t = this.teclasPrueba;
     const sitios = {
       ONE: [300, PLANTA_BAJA],
-      TWO: [4100, PLANTA_BAJA],
+      TWO: [3000, PLANTA_BAJA],
       THREE: [700, SEGUNDO],
-      FOUR: [1900, SEGUNDO],
+      FOUR: [1850, SEGUNDO],
       FIVE: [1100, TERCERO_IZQ],
       SIX: [4600, TERCERO_DER],
     };
@@ -543,7 +509,7 @@ class EscenaPrueba extends Phaser.Scene {
     }
     if (Phaser.Input.Keyboard.JustDown(t.K)) {
       this.tieneTarjeta = true;
-      this.setObjetivo('Baja a la planta baja y pasa la tarjeta en el lector de la reja');
+      this.setObjetivo('Baja a la planta baja y acércate al lector, a la izquierda de la reja');
     }
     if (Phaser.Input.Keyboard.JustDown(t.V)) {
       this.inmortal = !this.inmortal;
@@ -616,7 +582,7 @@ class EscenaPrueba extends Phaser.Scene {
   // Serpentinas chiquitas de colores que caen por toda la pantalla.
   lanzarSerpentinas() {
     const colores = [0xff5577, 0xffd54a, 0x55ccff, 0x77dd77, 0xff9944, 0xcc77ff];
-    const vista = this.cameras.main.worldView;
+    const vista = { x: this.cameras.main.scrollX, y: this.cameras.main.scrollY };
     for (let i = 0; i < 60; i++) {
       const c = this.add
         .rectangle(
@@ -662,14 +628,6 @@ class EscenaPrueba extends Phaser.Scene {
     });
   }
 
-  quitarSmsDom() {
-    if (this.smsDom) {
-      window.removeEventListener('resize', this.colocarSmsDom);
-      this.smsDom.remove();
-      this.smsDom = null;
-    }
-  }
-
   // Muestra un mensaje en la pantallita (reemplaza al anterior, como un SMS de Nokia).
   mostrarSms(texto) {
     const c = this.celular;
@@ -711,7 +669,8 @@ class EscenaPrueba extends Phaser.Scene {
       return;
     }
     this.dialogoCaja.destroy();
-    this.quitarSmsDom();
+    // Si se cierra antes de terminar de "escribir", se detiene la escritura.
+    if (this.smsTimer) this.smsTimer.remove();
     this.enDialogo = false;
     this.physics.world.resume();
     for (const z of this.zombies.getChildren()) z.anims.resume();
@@ -1113,7 +1072,7 @@ class EscenaPrueba extends Phaser.Scene {
     if (this.tieneTarjeta) return;
     this.tieneTarjeta = true;
     t.destroy();
-    this.setObjetivo('Baja a la planta baja y pasa la tarjeta en el lector de la reja');
+    this.setObjetivo('Baja a la planta baja y acércate al lector, a la izquierda de la reja');
     this.mostrarMensaje('¡Tienen la tarjeta de acceso!\nBajen a la reja y úsenla.', '#66ff88');
     this.actualizarMarcadores();
   }
@@ -1123,13 +1082,14 @@ class EscenaPrueba extends Phaser.Scene {
     this.textoObjetivo.setText('Objetivo: ' + texto);
   }
 
-  // Parado junto al lector con la tarjeta y pulsando ↑: la pasa y la reja se abre.
+  // Con la tarjeta, basta con ACERCARSE al lector: se pasa sola y la reja se abre.
   usarTarjeta(j) {
     if (!this.tieneTarjeta || this.rejaAbierta) return false;
     const s = j.sprite;
     if (j.rampa || j.escalando || j.atacando || j.golpeado || !s.body.blocked.down) return false;
-    if (Math.abs(s.x - P(LECTOR.x)) > 22 || Math.abs(s.body.bottom - P(PLANTA_BAJA)) > 8) return false;
-    if (!Phaser.Input.Keyboard.JustDown(j.teclas.arriba)) return false;
+    if (Math.abs(s.x - P(LECTOR.x)) > 40 || Math.abs(s.body.bottom - P(PLANTA_BAJA)) > 12) return false;
+    if (this.pasandoTarjeta) return false;
+    this.pasandoTarjeta = true;
     j.pasando = true;
     s.setVelocity(0, 0);
     s.anims.stop();
@@ -1400,8 +1360,17 @@ class EscenaPrueba extends Phaser.Scene {
     return false;
   }
 
+  // La cámara persigue suavemente el punto medio entre los jugadores, sin salirse del mapa.
+  seguirCamara(suavidad = 0.1) {
+    const c = this.cameras.main;
+    const x = Phaser.Math.Clamp(this.puntoCamara.x - ANCHO / 2, 0, MUNDO_ANCHO - ANCHO);
+    const y = Phaser.Math.Clamp(this.puntoCamara.y - ALTO / 2, 0, MUNDO_ALTO - ALTO);
+    c.setScroll(c.scrollX + (x - c.scrollX) * suavidad, c.scrollY + (y - c.scrollY) * suavidad);
+  }
+
   // update() corre ~60 veces por segundo.
   update() {
+    this.seguirCamara();
     if (this.enDialogo) {
       this.atenderDialogo();
       return;
@@ -1714,8 +1683,8 @@ class EscenaPrueba extends Phaser.Scene {
 
 const config = {
   type: Phaser.AUTO,
-  width: ANCHO,
-  height: ALTO,
+  width: ANCHO * ZOOM,
+  height: ALTO * ZOOM,
   parent: 'juego',
   backgroundColor: '#1a1a2e',
   pixelArt: true,
