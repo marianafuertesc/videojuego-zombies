@@ -268,3 +268,12 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - La bajada tiene una reja que se levanta al acercarse; hay bichos de adorno en las paredes y una charla en burbujas en el primer piso.
 - Jefa del fondo: una rata gigante (45 de vida, solo la daña la espada). La salida no funciona hasta vencerla.
 - Escena final (`src/final-nivel2.js`): salen junto a la camioneta, abren la puerta de atrás y sacan la maleta. Falta el fondo definitivo.
+
+## Nivel 3: la carretera (idea de Mariana, aún sin programar)
+
+- Empieza dentro del carro: Camilo y Mariana hablan (¿y ahora qué hacemos?, ¿a dónde vamos?).
+- Vista en primera persona: Mariana maneja y Camilo va al lado.
+- Se ve la carretera, los andenes, los edificios y otros carros.
+- Ciudad en apocalipsis: edificios con fuego y zombis al fondo; obstáculos en la vía.
+- Quien maneja atropella zombis; a los muy grandes les dispara el copiloto con la ametralladora.
+- Todo el nivel pasa en la carretera.

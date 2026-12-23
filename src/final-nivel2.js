@@ -329,9 +329,8 @@ function afuera(escena) {
       escena.tweens.add({ targets: globo, scale: ESCALA_GLOBO, duration: 250, ease: 'Back.easeOut' });
       despues(ms, () => globo.destroy());
     };
-    decirle('¡Súbete al carro!', 2000);
-    despues(2300, () => decirle('¡Llegó mi momento! Esperé toda mi vida para atropellar gente.', 3600));
-    despues(6200, () => {
+    decirle('¡Súbete al carro!', 1800);
+    despues(2000, () => {
       camilo.setFlipX(true);
       // Se cierra la puerta de atrás y cada uno camina hasta la suya.
       escena.tweens.add({
@@ -358,6 +357,6 @@ function afuera(escena) {
         });
       });
     });
-    despues(9000, () => letra(ANCHO / 2, 30, `¡Nivel 2 superado!  Zombis y ratas eliminados: ${escena.zombiesEliminados}`, 9, '#111111', '#ffffff'));
+    despues(4800, () => letra(ANCHO / 2, 30, `¡Nivel 2 superado!  Zombis y ratas eliminados: ${escena.zombiesEliminados}`, 9, '#111111', '#ffffff'));
   }
 }
