@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
 import { sonar } from './sonidos.js';
 
-// Nivel 3: la carretera. Al empezar se elige quién maneja y quién dispara.
+// Nivel 3: la carretera. Maneja Mariana y dispara Camilo; con el botón CONFIG (o la
+// tecla C) se pueden cambiar los papeles.
 // Mariana usa A / D para manejar y F para disparar; Camilo, las flechas y Shift.
 // Botones del tablero: 1 granada, 2 pito, 3 luces.
 //
@@ -359,14 +360,22 @@ export default class EscenaNivel3 extends Phaser.Scene {
     }
 
     const K = Phaser.Input.Keyboard.KeyCodes;
-    this.teclas = this.input.keyboard.addKeys({ A: K.A, D: K.D, LEFT: K.LEFT, RIGHT: K.RIGHT, ENTER: K.ENTER, SPACE: K.SPACE, F: K.F, SHIFT: K.SHIFT, ONE: K.ONE, TWO: K.TWO, THREE: K.THREE });
+    this.teclas = this.input.keyboard.addKeys({ A: K.A, D: K.D, LEFT: K.LEFT, RIGHT: K.RIGHT, ENTER: K.ENTER, SPACE: K.SPACE, C: K.C, F: K.F, SHIFT: K.SHIFT, ONE: K.ONE, TWO: K.TWO, THREE: K.THREE });
 
     this.frase = -1;
     this.globo = null;
     this.manejando = false;
     this.reintento = !!datos.sinCharla;
     this.sentar();
-    this.mostrarPapeles();
+    this.configurando = false;
+    this.botonConfig = this.letras(ANCHO - 36, 31, 'C: CONFIG', 7, '#ffffff')
+      .setDepth(650)
+      .setBackgroundColor('#2a3546')
+      .setPadding(3, 1, 3, 1)
+      .setInteractive({ useHandCursor: true });
+    this.botonConfig.on('pointerdown', () => (this.configurando ? this.cerrarConfig() : this.abrirConfig()));
+    if (this.reintento) this.arrancar();
+    else this.mostrarInstrucciones();
     this.dibujar();
   }
 
@@ -421,7 +430,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
     cola.fillStyle(0xd8261c).fillRect(-63, 208, 14, 8).fillRect(49, 208, 14, 8);
     cola.fillStyle(0xf2d04a).fillRect(-17, 209, 34, 10);
     this.golpes = this.add.graphics(); // las abolladuras
-    piezas.push(cola, this.letras(0, 214, 'ICI 024', 6, '#101216'), this.golpes);
+    piezas.push(cola, this.letras(0, 214, 'UWU 067', 6, '#101216'), this.golpes);
 
     this.carro = this.add.container(ANCHO / 2, 0, piezas).setDepth(400);
   }
@@ -473,15 +482,36 @@ export default class EscenaNivel3 extends Phaser.Scene {
     this.tablero = this.add.container(0, 0, piezas).setDepth(600);
   }
 
+  // El cuadro de configuración pausa todo mientras está abierto.
+  abrirConfig() {
+    if (this.fase === 'llegada' || this.acabado) return;
+    this.configurando = true;
+    this.time.paused = true;
+    this.tweens.pauseAll();
+    if (this.globo) this.globo.setVisible(false);
+    this.mostrarPapeles();
+  }
+
+  cerrarConfig() {
+    this.configurando = false;
+    this.time.paused = false;
+    this.tweens.resumeAll();
+    this.registry.set('conductor', this.conductor);
+    this.tablero.destroy();
+    this.tablero = null;
+    if (this.globo) this.globo.setVisible(true);
+    this.desde = this.time.now;
+    if (this.fase === 'instrucciones') this.mostrarInstrucciones();
+  }
+
   mostrarPapeles() {
-    this.fase = 'papeles';
     const nombre = (n) => (n === 'camilo' ? 'Camilo' : 'Mariana');
     this.panel(
       '¿QUIÉN MANEJA?',
       [
         [`◄  ${nombre(this.conductor)} maneja  ►`, '#ffd54a'],
         [`${nombre(this.artillero)} dispara`, '#7fd1ff'],
-        [this.conductor === 'mariana' ? '(Obviamente. ¿Quién más?)' : '(¿Seguro? Todos agárrense...)', '#ff9ecb'],
+        [''],
         [`${nombre(this.conductor)}: manejar con ${CONTROLES[this.conductor].manejar}`],
         [`${nombre(this.artillero)}: disparar con ${CONTROLES[this.artillero].disparar} (dejar presionada)`],
       ],
@@ -499,6 +529,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
         ['Zombis GIGANTES: no los atropellen. ¡Dispárenles!', '#ff8a7a'],
         ['Si chocan contra un CARRO, pierden de una.', '#ffd54a'],
         ['1 granada  ·  2 pito  ·  3 luces'],
+        [`Manejar: ${CONTROLES[this.conductor].manejar}  ·  Disparar: ${CONTROLES[this.artillero].disparar}`, '#7fd1ff'],
       ],
       'Enter: seguir'
     );
@@ -719,6 +750,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
   llegar() {
     this.acabado = true;
     this.fase = 'llegada';
+    this.botonConfig.setVisible(false);
     this.manejando = false;
     this.callar();
     const c = this.cameras.main;
@@ -795,21 +827,26 @@ export default class EscenaNivel3 extends Phaser.Scene {
     const t = this.teclas;
     const una = (tecla) => Phaser.Input.Keyboard.JustDown(tecla);
     if (this.fase === 'llegada') return;
+    if (una(t.C)) {
+      if (this.configurando) this.cerrarConfig();
+      else this.abrirConfig();
+      return;
+    }
+    if (this.configurando) {
+      if ([una(t.A), una(t.D), una(t.LEFT), una(t.RIGHT)].some(Boolean)) {
+        this.conductor = this.artillero;
+        sonar('interruptor');
+        this.sentar();
+        this.mostrarPapeles();
+      } else if ([una(t.ENTER), una(t.SPACE)].some(Boolean)) {
+        sonar('bip');
+        this.cerrarConfig();
+      }
+      return;
+    }
     if (!this.manejando) {
       const listo = [una(t.ENTER), una(t.SPACE)].some(Boolean);
-      if (this.fase === 'papeles') {
-        if ([una(t.A), una(t.D), una(t.LEFT), una(t.RIGHT)].some(Boolean)) {
-          this.conductor = this.artillero;
-          sonar('interruptor');
-          this.sentar();
-          this.mostrarPapeles();
-        } else if (listo) {
-          this.registry.set('conductor', this.conductor);
-          sonar('bip');
-          if (this.reintento) this.arrancar();
-          else this.mostrarInstrucciones();
-        }
-      } else if (this.fase === 'instrucciones') {
+      if (this.fase === 'instrucciones') {
         if (listo) {
           this.tablero.destroy();
           this.tablero = null;
@@ -871,7 +908,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
           this.matarZombi(c);
           if (!this.momentoDicho) {
             this.momentoDicho = true;
-            this.cola.push(['mariana', '¡Llegó mi momento! Esperé toda mi vida para atropellar zombis.']);
+            this.cola.push(['mariana', '¡Llegó mi momento! Esperé toda mi vida para atropellar.']);
           }
           this.danar(DANO_ZOMBI);
           if (this.acabado) return;
