@@ -13,7 +13,9 @@ const IMG = 4;     // crearZombie pide medidas "de imagen" (mundo x 4)
 // Las zonas, en orden. `ancho` en píxeles del mundo (una pantalla son 400).
 const ZONAS = [
   { id: 'salida', nombre: 'Salida del edificio', ancho: 400 },
-  { id: 'wonka', nombre: 'Wonka', ancho: 800 },
+  // `foto`: zonas que ya tienen tu arte (public/assets/niveles2). `filaPiso` es la fila de la
+  // imagen original donde se paran los pies, y `ancho` = 1672 px de la imagen x 0.32.
+  { id: 'wonka', nombre: 'Wonka', ancho: 535, foto: true, filaPiso: 766 },
   { id: 'camino', nombre: 'Camino entre edificios', ancho: 700 },
   { id: 'edificioL', nombre: 'Edificio L · Medicina', ancho: 700 },
   { id: 'calle', nombre: 'La calle', ancho: 400 },
@@ -112,21 +114,6 @@ const DIBUJOS = {
     arbusto(g, 240, 150);
     palma(g, 320, 130);
     piso(g, w, 0xbdb6aa, 0x8d867a);
-  },
-  wonka(g, w) {
-    edificio(g, 0, 40, 300, 0xc06a48);
-    palma(g, 60, 135);
-    palma(g, 180, 120);
-    arbusto(g, 0, 300);
-    ladrillos(g, 500, 98, 150, SUELO - 98, 0xbe6a3c); // la caseta
-    caja(g, 0x3a241c, 520, 138, 110, 26); // ventanilla
-    caja(g, 0xbe6a3c, 520, 164, 110, 4);
-    g.fillStyle(0xffffff, 1).fillEllipse(575, 118, 100, 30);
-    sombrilla(g, 370, 0x159a74);
-    sombrilla(g, 455, 0x1672b8);
-    sombrilla(g, 710, 0x159a74);
-    piso(g, w, 0xc9c0b0, 0x9b6a4a);
-    ladrillos(g, 310, 178, 90, 12, 0xd06a35); // murito
   },
   camino(g, w) {
     edificio(g, 0, 10, 240, 0xa94f36);
@@ -243,6 +230,13 @@ export default function crearNivel2(Base) {
       super('Nivel2');
     }
 
+    preload() {
+      super.preload();
+      for (const z of ZONAS) {
+        if (z.foto) this.load.image('foto-' + z.id, `assets/niveles2/${z.id}.webp`);
+      }
+    }
+
     create() {
       this.vidas = this.vidasInicial;
       this.zombiesEliminados = 0;
@@ -296,7 +290,7 @@ export default function crearNivel2(Base) {
     dibujarZonas() {
       for (const z of ZONAS) {
         const clave = 'zona-' + z.id;
-        if (!this.textures.exists(clave)) {
+        if (!z.foto && !this.textures.exists(clave)) {
           const g = this.make.graphics({ x: 0, y: 0, add: false });
           cielo(g, z.ancho);
           DIBUJOS[z.id](g, z.ancho);
@@ -305,7 +299,16 @@ export default function crearNivel2(Base) {
         }
       }
       // De derecha a izquierda, para que cada zona tape lo que se salga de la siguiente.
-      ZONAS.forEach((z, i) => this.add.image(z.x, 0, 'zona-' + z.id).setOrigin(0).setDepth(-10 - i * 0.01));
+      ZONAS.forEach((z, i) => {
+        const profundidad = -10 - i * 0.01;
+        if (!z.foto) {
+          this.add.image(z.x, 0, 'zona-' + z.id).setOrigin(0).setDepth(profundidad);
+          return;
+        }
+        // Tu imagen mide 3 px por píxel del mundo; se sube o baja para que el andén quede en SUELO.
+        this.textures.get('foto-' + z.id).setFilter(Phaser.Textures.FilterMode.LINEAR);
+        this.add.image(z.x, SUELO - z.filaPiso * 0.32, 'foto-' + z.id).setOrigin(0).setScale(1 / 3).setDepth(profundidad);
+      });
 
       const letrero = (zona, x, y, texto, color, fondo) =>
         this.add
@@ -319,7 +322,6 @@ export default function crearNivel2(Base) {
           })
           .setOrigin(0.5)
           .setDepth(-8);
-      letrero('wonka', 575, 118, 'Wonka', '#7a1f5c');
       letrero('edificioL', 450, 80, 'L · Medicina', '#ffffff', '#1b3a7a');
       letrero('coliseo', 450, 56, 'COLISEO', '#ffffff', '#c0302b');
       letrero('banos', 250, 112, 'BAÑOS', '#ffffff', '#33424f');
