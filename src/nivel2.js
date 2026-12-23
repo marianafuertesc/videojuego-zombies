@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { ponerBichos, ponerReja, decir } from './alcantarilla-extras.js';
+import { escenaFinal } from './final-nivel2.js';
 import { ANCHO_MUNDO, ALTO_MUNDO, CALLE, PISOS_Y, CHARCOS, pintarAlcantarilla } from './alcantarilla-arte.js';
 
 // NIVEL 2: las alcantarillas. Se entra por una tapa en el campus, se baja piso por piso
@@ -21,6 +23,16 @@ const PAREDES = [
 ];
 const SALIDA_X = 2290;
 const NOMBRES = ['El campus', 'Primer nivel: el desagüe', 'Segundo nivel: aguas radiactivas', 'El fondo: nido de ratas'];
+
+// Solo en modo ?prueba: la tecla K salta directo a la escena final.
+function PRUEBA_K(escena) {
+  const k = escena.teclasPrueba && escena.teclasPrueba.K;
+  if (!k || !Phaser.Input.Keyboard.JustDown(k)) return false;
+  escena.terminando = true;
+  for (const z of escena.zombies.getChildren()) z.body.enable = false;
+  escena.terminarNivel();
+  return true;
+}
 
 export default function crearNivel2(Base) {
   return class Nivel2 extends Base {
@@ -48,10 +60,15 @@ export default function crearNivel2(Base) {
       this.crearAnimaciones();
       this.crearTexturasAlcantarilla();
       this.decorar();
+      ponerBichos(this);
 
       this.physics.world.setBounds(0, 0, ANCHO_MUNDO, ALTO_MUNDO);
       this.cameras.main.setOrigin(0, 0).setZoom(3);
       this.construirPisos();
+      this.reja2 = ponerReja(this, 440, CALLE); // la reja que tapa la bajada
+      this.burbujas = [];
+      this.charlaHecha = false;
+      this.jefe = null;
 
       this.zombies = this.physics.add.group();
       this.tarjetas = this.physics.add.group();
@@ -150,9 +167,13 @@ export default function crearNivel2(Base) {
       this.add.image(0, 0, 'campus').setOrigin(0).setScale(1 / 3).setDepth(-11);
       const cielo = this.add.graphics().setDepth(-11);
       cielo.fillStyle(0x6fb4e8, 1).fillRect(535, 0, ANCHO_MUNDO - 535, 250);
-      // La tapa abierta y su letrero.
+      // Al lado de Wonka, un muro de ladrillo cierra el campus.
+      cielo.fillStyle(0x9c4a2f, 1).fillRect(535, 70, 300, 180);
+      cielo.fillStyle(0x7d3824, 1);
+      for (let y = 70; y < 250; y += 8) cielo.fillRect(535, y, 300, 1);
+      cielo.fillStyle(0xb9b2a6, 1).fillRect(535, 62, 300, 10);
+      // El hueco de la bajada.
       cielo.fillStyle(0x07090a, 1).fillRect(420, CALLE, 40, 40);
-      cielo.fillStyle(0x6b736f, 1).fillEllipse(486, CALLE + 2, 40, 8);
       const flecha = this.add.text(440, CALLE - 60, '▼', { fontFamily: 'monospace', fontSize: '14px', color: '#ffd700' }).setOrigin(0.5);
       this.tweens.add({ targets: flecha, y: CALLE - 50, duration: 500, yoyo: true, repeat: -1 });
 
@@ -219,24 +240,24 @@ export default function crearNivel2(Base) {
     // --- Enemigos ----------------------------------------------------------------------
     crearEnemigos() {
       const zombi = (x, piso, v) => this.crearZombie(piso * 4, (x - 90) * 4, (x + 90) * 4, v);
-      zombi(900, 470, 'zombi');
-      zombi(1400, 470, 'zombi_chica');
+      zombi(900, 470, 'zombi_azul');
+      zombi(1400, 470, 'zombi_castano');
       zombi(1950, 470, 'zombi_balde');
       this.radiactivo(zombi(2050, 690, 'zombi'));
-      zombi(1200, 690, 'zombi_chica');
+      zombi(1200, 690, 'zombi_azul');
       this.radiactivo(zombi(450, 690, 'zombi_balde'));
-      zombi(350, 910, 'zombi_chica');
+      zombi(350, 910, 'zombi_castano');
       this.radiactivo(zombi(1400, 910, 'zombi'));
-      this.radiactivo(zombi(2050, 910, 'zombi_balde'));
-      for (const [x, piso] of [[700, 470], [1650, 470], [1750, 690], [350, 690], [850, 910], [950, 910], [1850, 910], [1950, 910], [2150, 910]]) {
+      for (const [x, piso] of [[700, 470], [1650, 470], [1750, 690], [350, 690], [850, 910], [950, 910], [1500, 910]]) {
         this.crearRata(x, piso);
       }
       // Oleadas: al pasar por x salen más (crearZombie usa medidas multiplicadas por 4).
       this.oleadas = [
-        { piso: 470, x: 1100, zombis: [[1500, 'zombi'], [1560, 'zombi_chica']] },
+        { piso: 470, x: 1100, zombis: [[1500, 'zombi_castano'], [1560, 'zombi_azul']] },
         { piso: 690, x: 1350, zombis: [[1050, 'zombi_balde'], [990, 'zombi']] },
-        { piso: 910, x: 1300, zombis: [[1550, 'zombi_chica'], [1600, 'zombi_balde']] },
+        { piso: 910, x: 1300, zombis: [[1550, 'zombi_azul'], [1600, 'zombi_castano']] },
       ].map((o) => ({ piso: o.piso * 4, x: o.x * 4, zombis: o.zombis.map(([x, v]) => [x * 4, v]) }));
+      this.crearRataGigante(2020, 910);
     }
 
     // Zombi radiactivo: verde, aguanta el doble.
@@ -251,8 +272,8 @@ export default function crearNivel2(Base) {
       r.setScale(2);
       r.body.setSize(16, 8).setOffset(3, 3);
       r.salud = r.saludMax = 1;
-      r.danoAlJugador = 8;
-      r.velocidad = 85;
+      r.danoAlJugador = 12;
+      r.velocidad = 95;
       r.cuadroAtaque = r.cuadroHerido = 0;
       r.cuadrosDerrota = [0];
       r.animCaminar = 'rata-correr';
@@ -262,6 +283,61 @@ export default function crearNivel2(Base) {
       r.dir = -1;
       r.muriendo = false;
       r.anims.play('rata-correr');
+    }
+
+    // La jefa del fondo: una rata enorme. Los puños no le hacen nada, la espada sí.
+    crearRataGigante(x, piso) {
+      const r = this.zombies.create(x, piso - 50, 'rata-jefa', 0);
+      r.setScale(3);
+      r.body.setSize(34, 20).setOffset(8, 7);
+      r.salud = r.saludMax = 45; // unos 15 golpes de espada
+      r.danoAlJugador = 25;
+      r.velocidad = 50;
+      r.esJefe = true;
+      r.muriendo = false;
+      r.cuadroAtaque = r.cuadroHerido = 2;
+      r.cuadrosDerrota = [2];
+      r.animCaminar = 'jefa-correr';
+      r.minX = x - 150;
+      r.maxX = x + 150;
+      this.limitesDePiso(r, piso * 4, x * 4);
+      r.pisoMin += 40;
+      r.pisoMax -= 40;
+      r.dir = -1;
+      r.anims.play('jefa-correr');
+      this.jefe = r;
+      // Cada tanto salta encima de ustedes.
+      this.time.addEvent({
+        delay: 2600,
+        loop: true,
+        callback: () => {
+          if (r.active && !r.muriendo && !this.muerto && this.objetivoDe(r)) r.setVelocityY(-280);
+        },
+      });
+    }
+
+    // Al morir un jefe en este nivel no suelta tarjeta (como Marlon): se abre la salida.
+    derrotarZombie(z) {
+      if (z !== this.jefe) return super.derrotarZombie(z);
+      z.esJefe = false;
+      super.derrotarZombie(z);
+      this.jefe = null;
+      this.mostrarMensaje('¡Vencieron a la rata gigante!\nSuban por la escalera de salida.', '#66ff88');
+      this.setObjetivo('Suban a la salida del F: la escalera del fondo');
+      return undefined;
+    }
+
+    // La conversación mientras caminan (no detiene el juego).
+    revisarCharla() {
+      if (this.charlaHecha || this.pisoActual !== 1) return;
+      this.charlaHecha = true;
+      // (espera a que se quite el nombre del piso)
+      this.time.delayedCall(4500, () => decir(this, [
+        ['Camilo', '¿Por qué hay zombis en las alcantarillas?'],
+        ['Mariana', 'Tal vez todos pensaron en irse por aquí...'],
+        ['Mariana', '...y los mordieron antes de que pudieran salir.'],
+        ['Camilo', 'Entonces mejor no nos quedemos a averiguarlo.'],
+      ]));
     }
 
     // Cada enemigo se queda en su tramo (no se cae a los charcos). Medidas x4, como en crearZombie.
@@ -318,6 +394,8 @@ export default function crearNivel2(Base) {
       this.velo.setAlpha(Phaser.Math.Clamp((this.puntoCamara.y - 260) / 120, 0, 1));
       if (this.enDialogo || this.muerto || this.terminando) return;
       this.revisarCharcos();
+      this.revisarCharla();
+      if (PRUEBA_K(this)) return;
 
       const n = [300, 490, 710].filter((y) => this.puntoCamara.y > y).length;
       if (n !== this.pisoActual) {
@@ -328,7 +406,7 @@ export default function crearNivel2(Base) {
 
       // Salida: los DOS junto a la última escalera.
       const enSalida = (j) => Math.abs(j.sprite.x - SALIDA_X) < 30 && j.sprite.body.bottom > 750 && j.sprite.body.bottom < 920;
-      if (this.jugadores.every(enSalida)) {
+      if (!this.jefe && this.jugadores.every(enSalida)) {
         this.terminando = true;
         for (const j of this.jugadores) {
           this.terminarGolpe(j);
@@ -338,23 +416,15 @@ export default function crearNivel2(Base) {
         }
         for (const z of this.zombies.getChildren()) z.body.enable = false;
         c.fadeOut(1500, 0, 0, 0);
-        c.once('camerafadeoutcomplete', () => this.cartelFinal());
+        c.once('camerafadeoutcomplete', () => this.terminarNivel());
       }
     }
 
-    cartelFinal() {
+    terminarNivel() {
       this.cameras.main.resetFX();
-      this.add.rectangle(0, 0, 400, 225, 0x000000).setOrigin(0).setScrollFactor(0).setDepth(30);
-      this.add
-        .text(200, 112, `¡Nivel 2 superado!\nSalieron justo al lado del carro.\n\nZombis y ratas eliminados: ${this.zombiesEliminados}`, {
-          fontFamily: 'monospace',
-          fontSize: '11px',
-          color: '#ffffff',
-          align: 'center',
-        })
-        .setOrigin(0.5)
-        .setScrollFactor(0)
-        .setDepth(31);
+      this.velo.setAlpha(0);
+      for (const j of this.jugadores) j.sprite.setVisible(false);
+      escenaFinal(this);
     }
 
     // En el Nivel 1 esto es el beso; aquí no hay final animado todavía.

@@ -41,6 +41,8 @@ const TAMANO_PERSONAJE = 8 / 3; // jugadores: unos 77 px de alto en el mundo
 const ESCALA_ZOMBI = 7 / 3;
 const ESCALA_MARLON = 8 / 3;    // Marlon es el jefe: más grande que los jugadores
 const ESCALA_SOTO = 2;
+// Los zombis nuevos (pelo azul y castaño) vienen en cuadros de 48x64, más detallados.
+const ZOMBIS_NUEVOS = ['zombi_azul', 'zombi_castano'];
 
 // --- Combate ------------------------------------------------------------------------
 // Vida de cada jugador (su propia barra). Un zombi le quita 20 (5 golpes la vacían) y
@@ -173,6 +175,9 @@ class EscenaPrueba extends Phaser.Scene {
     for (const v of ['zombi_chica', 'zombi_balde']) {
       this.load.spritesheet(v, `assets/personajes/${v}.png`, { frameWidth: 34, frameHeight: 42 });
     }
+    for (const v of ZOMBIS_NUEVOS) {
+      this.load.spritesheet(v, `assets/personajes/${v}.png`, { frameWidth: 48, frameHeight: 64 });
+    }
     // Soto (el amigo de la maleta): 7 cuadros de 24x47, miran a la DERECHA.
     //   0 = de frente · 1 a 4 = caminar · 5 = golpeado · 6 = pulgar arriba
     // El beso final de Camilo y Mariana: 5 cuadros de 46x59 (0-1 abrazados, 2-3 beso, 4 sonrisa).
@@ -254,21 +259,21 @@ class EscenaPrueba extends Phaser.Scene {
     // (altura del piso, límite izquierdo, límite derecho): medidas sobre la imagen.
     // (piso, desde x, hasta x de su ronda, dibujo). Patrullan hasta que ven a un jugador.
     this.crearZombie(PLANTA_BAJA, 700, 1500);                 // planta baja, cerca del inicio
-    this.crearZombie(PLANTA_BAJA, 1900, 2700, 'zombi_balde');
+    this.crearZombie(PLANTA_BAJA, 1900, 2700, 'zombi_azul');
     this.crearZombie(PLANTA_BAJA, 2800, 3300, 'zombi_chica'); // por los botes de basura
     this.crearZombie(PLANTA_BAJA, 3600, 4300);                // frente a la reja
     this.crearZombie(SEGUNDO, 500, 1200, 'zombi_balde');      // segundo piso, sala verde
-    this.crearZombie(SEGUNDO, 1300, 1900, 'zombi_chica');
+    this.crearZombie(SEGUNDO, 1300, 1900, 'zombi_castano');
     this.crearZombie(SEGUNDO, 3300, 4100);                    // después de las escaleras
     this.crearZombie(SEGUNDO, 4300, 5100, 'zombi_balde');
     this.crearZombie(TERCERO_IZQ, 1250, 1900, 'zombi_chica'); // el balcón de la maleta
-    this.crearZombie(TERCERO_DER, 3500, 4100);                // pasillo de B-301
+    this.crearZombie(TERCERO_DER, 3500, 4100, 'zombi_azul');                // pasillo de B-301
     this.crearMarlon(TERCERO_DER, 4400, 5100);                // Marlon, cerca de B-301
     // Oleadas: cuando un jugador pasa por la línea x de ese piso, aparecen más zombis
     // (una sola vez) y salen directo a atacar.
     this.oleadas = [
       { piso: PLANTA_BAJA, x: 1900, zombis: [[2900, 'zombi'], [3100, 'zombi_chica']] },
-      { piso: PLANTA_BAJA, x: 3400, zombis: [[4500, 'zombi_balde'], [4700, 'zombi']] },
+      { piso: PLANTA_BAJA, x: 3400, zombis: [[4500, 'zombi_castano'], [4700, 'zombi_azul']] },
       { piso: SEGUNDO, x: 800, zombis: [[1900, 'zombi'], [2100, 'zombi_balde']] },
       { piso: SEGUNDO, x: 3500, zombis: [[4700, 'zombi_chica'], [4900, 'zombi']] },
     ];
@@ -335,7 +340,7 @@ class EscenaPrueba extends Phaser.Scene {
       frameRate: 6,
       repeat: -1,
     });
-    for (const v of ['zombi_chica', 'zombi_balde']) {
+    for (const v of ['zombi_chica', 'zombi_balde', ...ZOMBIS_NUEVOS]) {
       this.animacion({
         key: v + '-caminar',
         frames: this.anims.generateFrameNumbers(v, { start: 1, end: 4 }),
@@ -1123,6 +1128,10 @@ class EscenaPrueba extends Phaser.Scene {
     z.setScale(ESCALA_ZOMBI);
     // Caja de choque (en px del dibujo): el cuerpo sin los brazos.
     z.body.setSize(9, 35).setOffset(11.5, filaPies - 34);
+    if (ZOMBIS_NUEVOS.includes(variante)) {
+      z.setScale(4 / 3);
+      z.body.setSize(16, 60).setOffset(16, 2);
+    }
     z.cuadrosDerrota = [6]; // al vencerlo se queda en el cuadro de golpe (con sangre)
     z.cuadroAtaque = 5;     // brazos extendidos
     z.cuadroHerido = 6;     // el cuadro con sangre cuando lo golpean

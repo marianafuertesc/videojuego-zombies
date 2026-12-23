@@ -265,3 +265,6 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - Se entra por una tapa en el campus, se cruzan 3 pisos bajando, y se sale junto al carro en el F.
 - Enemigos: zombis, zombis radiactivos (verdes, el doble de vida) y ratas. Peligro: charcos radiactivos.
 - Para probarlo: `?prueba&nivel=2` (teclas 1-7 saltan por el recorrido).
+- La bajada tiene una reja que se levanta al acercarse; hay bichos de adorno en las paredes y una charla en burbujas en el primer piso.
+- Jefa del fondo: una rata gigante (45 de vida, solo la daña la espada). La salida no funciona hasta vencerla.
+- Escena final (`src/final-nivel2.js`): salen junto a la camioneta, abren la puerta de atrás y sacan la maleta. Falta el fondo definitivo.
