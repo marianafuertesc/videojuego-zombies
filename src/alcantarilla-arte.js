@@ -194,7 +194,11 @@ export function pintarAlcantarilla(ctx) {
 
   // Los charcos radiactivos cortan el andén.
   for (const [a, b, piso] of CHARCOS) {
-    r('#0a1208', a, piso, b - a, 40);
+    // Arriba del ácido sigue la misma pared de ladrillos del fondo (no un hueco negro).
+    const tonos = piso === 690 ? ['#2f3a4a', '#374356', '#293341'] : ['#3a3346', '#433a50', '#332d3e'];
+    r('#161c1b', a, piso, b - a, 10);
+    for (let x = a; x < b; x += 19) r(tonos[azar(3)], x, piso, Math.min(18, b - x), 8);
+    r('rgba(80,255,60,0.18)', a, piso, b - a, 10); // reflejo verde
     r('#3fbf2a', a, piso + 10, b - a, 30);
     r('#c8ff6a', a, piso + 10, b - a, 3);
     for (let i = 0; i < 18; i++) r('#8dff5a', a + azar(b - a - 4), piso + 16 + azar(20), 3, 2);

@@ -1190,20 +1190,26 @@ class EscenaPrueba extends Phaser.Scene {
     });
   }
 
-  // Mensaje grande y corto arriba de la pantalla; se desvanece solo.
+  // Mensaje grande y corto arriba de la pantalla; se desvanece solo. Si ya hay otro, el nuevo
+  // sale DEBAJO, y siempre por debajo del cuadro del objetivo, para que no se monten.
   mostrarMensaje(texto, color = '#ffd700') {
+    this.mensajes = (this.mensajes || []).filter((m) => m.active);
+    const objetivo = this.textoObjetivo;
+    const arriba = objetivo && objetivo.visible ? objetivo.y + objetivo.height + 4 : 46;
+    const y = Math.max(arriba, ...this.mensajes.map((m) => m.y + m.height + 3));
     const t = this.add
-      .text(ANCHO / 2, 50, texto, {
+      .text(ANCHO / 2, y, texto, {
         fontFamily: 'monospace',
-        fontSize: '12px',
+        fontSize: '11px',
         color,
         backgroundColor: '#000000aa',
-        padding: { x: 6, y: 4 },
+        padding: { x: 6, y: 3 },
         align: 'center',
       })
-      .setOrigin(0.5)
+      .setOrigin(0.5, 0)
       .setScrollFactor(0)
       .setDepth(10);
+    this.mensajes.push(t);
     this.tweens.add({ targets: t, alpha: 0, delay: 3500, duration: 800, onComplete: () => t.destroy() });
     return t;
   }

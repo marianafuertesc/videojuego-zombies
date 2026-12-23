@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 
+import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
+
 // La escena final del Nivel 2: salen por la alcantarilla junto a la camioneta, abren la
 // puerta de atrás, sacan la maleta y se ven las armas.
 // El fondo es tu imagen del parqueadero (public/assets/niveles2/final.webp).
@@ -271,24 +273,91 @@ function afuera(escena) {
   // 4) Primer plano: la maleta abierta, con las armas apareciendo una por una.
   despues(7000, () => {
     saludo.destroy();
-    fijo(escena.add.rectangle(0, 0, ANCHO, ALTO, 0x000000, 0.75).setOrigin(0), 52);
-    const caja = fijo(escena.add.graphics(), 53);
+    const plano = []; // todo lo del primer plano, para quitarlo después
+    const guardar = (o) => {
+      plano.push(o);
+      return o;
+    };
+    guardar(fijo(escena.add.rectangle(0, 0, ANCHO, ALTO, 0x000000, 0.75).setOrigin(0), 52));
+    const caja = guardar(fijo(escena.add.graphics(), 53));
     caja.fillStyle(0x14171b).fillRect(18, 34, 364, 156);
     caja.fillStyle(0x3d5a34).fillRect(22, 38, 356, 148);
     caja.fillStyle(0x1f1f24).fillRect(32, 48, 336, 128);
     caja.fillStyle(0x2c2c33);
     for (let x = 36; x < 362; x += 12) caja.fillRect(x, 52, 6, 120);
-    letra(ANCHO / 2, 18, 'LA MALETA DEL PAPÁ DE MARIANA', 11, '#ffd54a');
+    guardar(letra(ANCHO / 2, 18, 'LA MALETA DEL PAPÁ DE MARIANA', 11, '#ffd54a'));
     Object.entries(ARMAS_MALETA).forEach(([nombre, dibujar], i) =>
       despues(400 + i * 700, () => {
         const x = 80 + i * 82;
-        const g = fijo(escena.add.graphics(), 54);
+        const g = guardar(fijo(escena.add.graphics(), 54));
         dibujar(g, x, 108);
         g.setAlpha(0);
         escena.tweens.add({ targets: g, alpha: 1, duration: 300 });
-        letra(x, 164, nombre[0].toUpperCase() + nombre.slice(1), 8);
+        guardar(letra(x, 164, nombre[0].toUpperCase() + nombre.slice(1), 8));
       })
     );
-    despues(3600, () => letra(ANCHO / 2, 208, `¡Nivel 2 superado!  Zombis y ratas eliminados: ${escena.zombiesEliminados}`, 9, '#111111', '#ffffff'));
+
+    // 5) Se cierra la tapa de la maleta.
+    despues(4600, () => {
+      const tapa = guardar(fijo(escena.add.graphics(), 70));
+      tapa.fillStyle(0x14171b).fillRect(-182, 0, 364, 156);
+      tapa.fillStyle(0x3d5a34).fillRect(-178, 4, 356, 148);
+      tapa.fillStyle(0x2a3f24).fillRect(-178, 70, 356, 14);
+      tapa.fillStyle(0xd9a521).fillRect(-90, 136, 30, 14).fillRect(60, 136, 30, 14);
+      tapa.setPosition(ANCHO / 2, 34).setScale(1, 0);
+      escena.tweens.add({
+        targets: tapa,
+        scaleY: 1,
+        duration: 600,
+        ease: 'Bounce.easeOut',
+        onComplete: () =>
+          despues(700, () => {
+            plano.forEach((o) => o.destroy());
+            alCarro();
+          }),
+      });
+    });
   });
+
+  // 6) Mariana da la orden y se suben.
+  function alCarro() {
+    const [camilo, mariana] = [quienes[0], quienes[1]];
+    camilo.setFlipX(false); // Camilo mira hacia Mariana
+    const decirle = (texto, ms) => {
+      const globo = fijo(globoPixel(escena, texto), 65);
+      globo.setPosition(mariana.x, mariana.y - 76).setScale(0);
+      escena.tweens.add({ targets: globo, scale: ESCALA_GLOBO, duration: 250, ease: 'Back.easeOut' });
+      despues(ms, () => globo.destroy());
+    };
+    decirle('¡Súbete al carro!', 2000);
+    despues(2300, () => decirle('¡Llegó mi momento! Esperé toda mi vida para atropellar gente.', 3600));
+    despues(6200, () => {
+      camilo.setFlipX(true);
+      // Se cierra la puerta de atrás y cada uno camina hasta la suya.
+      escena.tweens.add({
+        targets: puerta,
+        angle: 0,
+        duration: 500,
+        onComplete: () => {
+          puerta.setVisible(false);
+          baul.setVisible(false);
+        },
+      });
+      quienes.forEach((p, i) => {
+        const paso = escena.time.addEvent({ delay: 160, loop: true, callback: () => p.setFrame((p.frame.name + 1) % 4) });
+        escena.tweens.add({
+          targets: p,
+          x: i === 0 ? 205 : 290, // Camilo atrás, Mariana al volante
+          y: SUELO - 12,
+          delay: 400,
+          duration: 1300,
+          onComplete: () => {
+            paso.remove();
+            escena.tweens.add({ targets: p, alpha: 0, duration: 300 }); // ya está adentro
+          },
+        });
+      });
+    });
+    despues(9000, () => letra(ANCHO / 2, 30, `¡Nivel 2 superado!  Zombis y ratas eliminados: ${escena.zombiesEliminados}`, 9, '#111111', '#ffffff'));
+  }
 }

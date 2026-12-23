@@ -74,6 +74,7 @@ export default function crearNivel2(Base) {
       this.burbujas = [];
       this.charlaHecha = false;
       this.charlaAguasHecha = false;
+      this.cola = [];
       this.jefe = null;
 
       this.zombies = this.physics.add.group();

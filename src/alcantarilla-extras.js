@@ -1,5 +1,5 @@
 import { PISOS_Y } from './alcantarilla-arte.js';
-import { globoPixel } from './globo-pixel.js';
+import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
 
 // Cosas extra de las alcantarillas: bichos de adorno, la reja de la entrada y las
 // burbujas de conversación.
@@ -181,10 +181,15 @@ export function ponerReja(escena, x, suelo) {
 
 // Burbujas de texto sobre la cabeza, una detrás de otra, sin pausar el juego.
 export function decir(escena, lineas) {
-  let n = 0;
+  // Si alguien ya está hablando, lo nuevo se pone en la fila.
+  if (escena.cola && escena.cola.length) {
+    escena.cola.push(...lineas);
+    return;
+  }
+  escena.cola = [...lineas];
   const siguiente = () => {
-    if (n >= lineas.length || escena.muerto || escena.terminando) return;
-    const [quien, texto] = lineas[n++];
+    if (!escena.cola.length || escena.muerto || escena.terminando) return;
+    const [quien, texto] = escena.cola[0];
     const dueno = escena.jugadores.find((j) => j.nombre === quien.toLowerCase());
     const sigue = (dueno || escena.jugadores[0]).sprite;
     // (Si juega una sola persona, la burbuja dice quién habla.)
@@ -194,11 +199,12 @@ export function decir(escena, lineas) {
     escena.events.on('postupdate', seguir);
     // Aparece "inflándose".
     burbuja.setScale(0);
-    escena.tweens.add({ targets: burbuja, scale: 1, duration: 250, ease: 'Back.easeOut' });
+    escena.tweens.add({ targets: burbuja, scale: ESCALA_GLOBO, duration: 250, ease: 'Back.easeOut' });
     escena.time.delayedCall(3400, () => {
       escena.events.off('postupdate', seguir);
       escena.tweens.killTweensOf(burbuja);
       burbuja.destroy();
+      escena.cola.shift();
       siguiente();
     });
   };

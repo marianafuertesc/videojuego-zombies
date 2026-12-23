@@ -268,7 +268,7 @@ const FONDOS = {
   },
 };
 
-// Lo que se cuenta en cada noticia. `zombis`: cuántos pasan caminando y a qué altura.
+// Lo que se cuenta en cada noticia. `zombis`: dónde aparece cada uno: [x, y, tamaño, dirección].
 const NOTICIAS = [
   {
     fondo: 'estudio',
@@ -284,31 +284,31 @@ const NOTICIAS = [
     fondo: 'paris',
     titular: 'PARÍS, FRANCIA',
     texto: 'Las calles alrededor de la Torre Eiffel fueron tomadas. Se pide no salir de casa.',
-    zombis: { cuantos: 7, y: 163 },
+    zombis: [[28, 166, 1.4, 1], [70, 163, 1.1, 1], [108, 166, 1.3, 1], [292, 165, 1.2, -1], [340, 166, 1.5, -1], [380, 162, 1, -1]],
   },
   {
     fondo: 'egipto',
     titular: 'GIZA, EGIPTO',
     texto: 'Junto a las pirámides, cientos de infectados avanzan por el desierto.',
-    zombis: { cuantos: 8, y: 163 },
+    zombis: [[20, 160, 0.6, 1], [42, 164, 0.8, 1], [58, 158, 0.6, 1], [80, 166, 0.9, 1], [102, 161, 0.7, 1], [126, 165, 0.8, 1], [148, 159, 0.6, 1], [170, 164, 0.8, 1], [196, 166, 1, 1]],
   },
   {
     fondo: 'libertad',
     titular: 'NUEVA YORK, ESTADOS UNIDOS',
     texto: 'La ciudad arde y la Estatua de la Libertad quedó en zona de cuarentena.',
-    zombis: { cuantos: 6, y: 163 },
+    zombis: [[30, 165, 1.3, 1], [96, 158, 0.7, 1], [146, 166, 1.1, 1], [262, 166, 1, -1], [318, 160, 0.7, -1], [370, 166, 1.6, -1]],
   },
   {
     fondo: 'cristo',
     titular: 'RÍO DE JANEIRO, BRASIL',
     texto: 'Desde el Cristo Redentor, los sobrevivientes piden ayuda por radio.',
-    zombis: { cuantos: 6, y: 163 },
+    zombis: [[38, 164, 0.7, 1], [76, 160, 0.6, 1], [118, 166, 0.8, 1], [154, 140, 0.5, 1], [250, 144, 0.5, -1], [300, 162, 0.7, -1], [346, 150, 0.6, -1]],
   },
   {
     fondo: 'icesi',
     titular: 'CALI, COLOMBIA',
     texto: 'Y atención: fuentes aseguran que todo comenzó aquí, en la Universidad Icesi. Hay estudiantes atrapados...',
-    zombis: { cuantos: 6, y: 163 },
+    zombis: [[70, 121, 0.55, -1], [196, 83, 0.55, 1], [280, 160, 0.6, -1], [44, 166, 1, 1], [120, 166, 1.2, 1], [232, 166, 1.1, -1], [356, 166, 1.3, -1]],
   },
   {
     fondo: 'estatica',
@@ -405,18 +405,19 @@ export default class EscenaNoticiero extends Phaser.Scene {
     this.caminantes = [];
     if (n.zombis) {
       const tipos = ['zombi', 'zombi_chica', 'zombi_balde'];
-      for (let i = 0; i < n.zombis.cuantos; i++) {
-        const tipo = tipos[i % 3];
-        const paso = ANCHO / n.zombis.cuantos;
+      // Cada noticia tiene sus propios sitios, tamaños (lejos o cerca) y orden de personajes.
+      n.zombis.forEach(([x, y, escala, dir], i) => {
+        const tipo = tipos[(i + this.pos) % 3];
         const z = this.add
-          .sprite(i * paso + Phaser.Math.Between(5, 35), n.zombis.y + (i % 2) * 3, tipo)
+          .sprite(x, y, tipo)
           .setOrigin(0.5, 1)
-          .setDepth(2 + (i % 2))
-          .setFlipX(i % 3 === 0);
-        z.velocidad = (z.flipX ? 1 : -1) * Phaser.Math.Between(7, 16); // miran a la izquierda
+          .setScale(escala)
+          .setDepth(2 + escala)
+          .setFlipX(dir > 0); // el dibujo mira a la izquierda
+        z.velocidad = dir * Phaser.Math.Between(4, 9) * escala;
         z.play({ key: 'noticia-' + tipo, startFrame: i % 4 });
         this.caminantes.push(z);
-      }
+      });
     }
 
     // "Escribiendo": el texto aparece letra por letra.

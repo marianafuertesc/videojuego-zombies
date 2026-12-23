@@ -25,13 +25,34 @@ const LETRAS = {
   '!': '00100 00100 00100 00100 00100 00000 00100', '¡': '00100 00000 00100 00100 00100 00100 00100',
   '?': '01110 10001 00001 00110 00100 00000 00100', '¿': '00100 00000 00100 01100 10000 10001 01110',
 };
+// Minúsculas: ocupan las filas de abajo; las que "cuelgan" (g, j, p, q, y) tienen 9 filas.
+const o5 = '00000 00000 '; // dos filas vacías arriba
+Object.assign(LETRAS, {
+  a: o5 + '01110 00001 01111 10001 01111', b: '10000 10000 11110 10001 10001 10001 11110',
+  c: o5 + '01110 10000 10000 10001 01110', d: '00001 00001 01111 10001 10001 10001 01111',
+  e: o5 + '01110 10001 11111 10000 01110', f: '00110 01001 01000 11100 01000 01000 01000',
+  g: o5 + '01111 10001 10001 10001 01111 00001 01110', h: '10000 10000 10110 11001 10001 10001 10001',
+  i: '00100 00000 01100 00100 00100 00100 01110', j: '00010 00000 00110 00010 00010 00010 00010 10010 01100',
+  k: '10000 10000 10010 10100 11000 10100 10010', l: '01100 00100 00100 00100 00100 00100 01110',
+  m: o5 + '11010 10101 10101 10101 10101', n: o5 + '10110 11001 10001 10001 10001',
+  o: o5 + '01110 10001 10001 10001 01110', p: o5 + '11110 10001 10001 10001 11110 10000 10000',
+  q: o5 + '01111 10001 10001 10001 01111 00001 00001', r: o5 + '10110 11001 10000 10000 10000',
+  s: o5 + '01111 10000 01110 00001 11110', t: '01000 01000 11100 01000 01000 01001 00110',
+  u: o5 + '10001 10001 10001 10011 01101', v: o5 + '10001 10001 10001 01010 00100',
+  w: o5 + '10001 10001 10101 10101 01010', x: o5 + '10001 01010 00100 01010 10001',
+  y: o5 + '10001 10001 10001 10001 01111 00001 01110', z: o5 + '11111 00010 00100 01000 11111',
+  ı: o5 + '01100 00100 00100 00100 01110', // i sin punto, para la í
+});
+
 // Las letras con tilde o virgulilla son la letra normal con una marca arriba.
-const MARCAS = { Á: ['A', '00010 00100'], É: ['E', '00010 00100'], Í: ['I', '00010 00100'], Ó: ['O', '00010 00100'], Ú: ['U', '00010 00100'], Ñ: ['N', '01101 10110'] };
+const MARCAS = { á: ['a', '00010 00100'], é: ['e', '00010 00100'], í: ['ı', '00010 00100'], ó: ['o', '00010 00100'], ú: ['u', '00010 00100'], ñ: ['n', '01101 10110'], Á: ['A', '00010 00100'], É: ['E', '00010 00100'], Í: ['I', '00010 00100'], Ó: ['O', '00010 00100'], Ú: ['U', '00010 00100'], Ñ: ['N', '01101 10110'] };
+
+export const ESCALA_GLOBO = 2 / 3;
 
 // Parte la frase en renglones de máximo `largo` letras, sin cortar palabras.
 function renglones(frase, largo) {
   const lineas = [''];
-  for (const palabra of frase.toUpperCase().split(' ')) {
+  for (const palabra of frase.split(' ')) {
     const actual = lineas[lineas.length - 1];
     if (!actual) lineas[lineas.length - 1] = palabra;
     else if (actual.length + 1 + palabra.length <= largo) lineas[lineas.length - 1] = actual + ' ' + palabra;
@@ -43,7 +64,7 @@ function renglones(frase, largo) {
 // Dibuja el globo con su texto y devuelve la imagen. Su punto de referencia es la punta del pico.
 export function globoPixel(escena, frase) {
   const clave = 'globo:' + frase;
-  const lineas = renglones(frase, 20);
+  const lineas = renglones(frase, 26);
   const ancho = Math.max(30, Math.max(...lineas.map((l) => l.length)) * 6 - 1 + 14);
   const cuerpo = lineas.length * 11 + 8;
   const alto = cuerpo + 5; // + el pico
@@ -97,7 +118,7 @@ export function globoPixel(escena, frase) {
         });
         if (marca) {
           marca.split(' ').forEach((fila, f) => {
-            for (let i = 0; i < fila.length; i++) if (fila[i] === '1') r('#111111', x + i, y - 3 + f);
+            for (let i = 0; i < fila.length; i++) if (fila[i] === '1') r('#111111', x + i, y + f + (base === base.toLowerCase() ? 0 : -3));
           });
         }
         x += 6;
@@ -105,5 +126,6 @@ export function globoPixel(escena, frase) {
     });
     t.refresh();
   }
-  return escena.add.image(0, 0, clave).setOrigin((punta + 1) / ancho, 1).setDepth(11);
+  // Se dibuja a 2/3 de tamaño: cada píxel de la letra son 2 píxeles de pantalla.
+  return escena.add.image(0, 0, clave).setOrigin((punta + 1) / ancho, 1).setScale(ESCALA_GLOBO).setDepth(11);
 }
