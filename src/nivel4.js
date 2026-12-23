@@ -3,9 +3,10 @@
 // hablan, y se besan mientras el ascensor va subiendo.
 import Phaser from 'phaser';
 import { sonar, musicaAscensor } from './sonidos.js';
-import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
+import { globoPixel } from './globo-pixel.js';
 
 const ANCHO = 400;
+const GLOBO = 0.95; // tamaño de los globos de texto (más grandes que en los otros niveles)
 const ALTO = 225;
 const ZOOM = 3;
 const LARGO = ANCHO; // el pasillo es cortico: cabe en una pantalla
@@ -164,9 +165,9 @@ export default class EscenaNivel4 extends Phaser.Scene {
       this.time.delayedCall(700 + i * 2900, () => {
         if (this.globo) this.globo.destroy();
         sonar('voz');
-        const x = Phaser.Math.Clamp(this.quien[nombre].x, 80, ANCHO - 80);
+        const x = Phaser.Math.Clamp(this.quien[nombre].x, 20, ANCHO - 170);
         this.globo = globoPixel(this, texto).setPosition(x, 66).setScale(0).setDepth(620);
-        this.tweens.add({ targets: this.globo, scale: ESCALA_GLOBO, duration: 220, ease: 'Back.easeOut' });
+        this.tweens.add({ targets: this.globo, scale: GLOBO, duration: 220, ease: 'Back.easeOut' });
       });
     });
     this.time.delayedCall(700 + frases.length * 2900, () => {

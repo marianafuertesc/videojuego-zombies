@@ -4,10 +4,11 @@
 // Mariana: A / D, W saltar, F disparar, S recargar. Camilo: ← →, ↑, Shift, ↓.
 import Phaser from 'phaser';
 import { sonar } from './sonidos.js';
-import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
+import { globoPixel } from './globo-pixel.js';
 
 // Este nivel se ve un poco más alejado (480 × 270) para que quepa todo el pasillo de una.
 const ANCHO = 480;
+const GLOBO = 0.95; // tamaño de los globos de texto (más grandes que en los otros niveles)
 const ALTO = 270;
 const ZOOM = 2.5;
 const ARRIBA = ALTO - 225; // lo que se ve de más por encima
@@ -189,9 +190,9 @@ export default class EscenaNivel5 extends Phaser.Scene {
     const y = quien === 'abuela' ? PISO - 128 : PISO - 112;
     this.globo = globoPixel(this, texto);
     // El pico está a la izquierda del globo: que el resto no se salga de la pantalla.
-    const x = Phaser.Math.Clamp(s.x, 10, ANCHO - (this.globo.width - 11) * ESCALA_GLOBO - 3);
+    const x = Phaser.Math.Clamp(s.x, 10, ANCHO - (this.globo.width - 11) * GLOBO - 3);
     this.globo.setPosition(x, y).setScale(0).setDepth(620);
-    this.tweens.add({ targets: this.globo, scale: ESCALA_GLOBO, duration: 200, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: this.globo, scale: GLOBO, duration: 200, ease: 'Back.easeOut' });
     this.finGlobo = this.time.now + ms;
   }
 
@@ -384,7 +385,14 @@ export default class EscenaNivel5 extends Phaser.Scene {
     const presa = Phaser.Math.RND.pick(Object.values(this.quien)).s.x;
     const lado = presa > ANCHO / 2 ? -1 : 1;
     this.abuela.x = Phaser.Math.Clamp(presa + lado * 120, 40, ANCHO - 30);
-    this.decir('camilo', 'Uy, en Bochalema se mantiene yendo la luz.', 2600);
+    // Esto lo dice el juego, no un personaje.
+    const aviso = this.letras(ANCHO / 2, 62, '¡SE FUE LA LUZ!\nEn Bochalema se mantiene yendo la luz.', 11, '#ffd54a')
+      .setDepth(615)
+      .setBackgroundColor('#000000cc')
+      .setPadding(8, 4, 8, 4);
+    this.time.delayedCall(3000, () => aviso.destroy());
+    if (this.globo) this.globo.destroy();
+    this.globo = null;
   }
 
   cercano() {

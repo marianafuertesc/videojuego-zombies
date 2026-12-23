@@ -1,22 +1,28 @@
-// El cierre del Nivel 5: salen por la ventana del apartamento y se van en tirolesa por
-// encima del parque y de la carretera de dos carriles hasta KFC.
+// El cierre del Nivel 5: la tirolesa desde la ventana del piso 7 hasta KFC, vista desde
+// atrás de ustedes (casi en primera persona). Pasan dos parques y dos calles.
+//
+// Es un "falso 3D", como la carretera del Nivel 3: cada cosa está a una distancia z, y
+// entre más cerca, más grande y más abajo se ve.
 import Phaser from 'phaser';
 import { sonar } from './sonidos.js';
 
 const ANCHO = 400;
 const ALTO = 225;
 const ZOOM = 3;
-const SUELO = 190;
-const ESCALA = 2.2;
-// El cable va desde la ventana del piso 7 hasta un poste junto al KFC.
-const INICIO = { x: 88, y: 40 };
-const FIN = { x: 288, y: 100 };
+const HORIZONTE = 80;
+const LENTE = 100;
+const DURACION = 16000; // ms que dura el viaje
+const RECORRIDO = 212; // hasta dónde avanzan
 
-// Un punto del cable: k va de 0 (la ventana) a 1 (el poste). En la mitad cuelga un poquito.
-const cable = (k) => ({
-  x: Phaser.Math.Linear(INICIO.x, FIN.x, k),
-  y: Phaser.Math.Linear(INICIO.y, FIN.y, k) + Math.sin(Math.PI * k) * 8,
-});
+// Los tramos del camino, en orden: [desde, hasta, qué hay]
+const TRAMOS = [
+  [-20, 14, 'conjunto'],
+  [14, 62, 'parque1'],
+  [62, 82, 'calle'],
+  [82, 138, 'parque2'],
+  [138, 158, 'calle'],
+  [158, 320, 'plaza'],
+];
 
 export default class EscenaTirolesa extends Phaser.Scene {
   constructor() {
@@ -25,181 +31,348 @@ export default class EscenaTirolesa extends Phaser.Scene {
 
   preload() {
     for (const n of ['mariana', 'camilo']) {
-      this.load.spritesheet(n, `assets/personajes/${n}_caminar.png`, { frameWidth: 32, frameHeight: 32 });
+      this.load.spritesheet(`${n}_poses`, `assets/personajes/${n}_poses.png`, { frameWidth: 32, frameHeight: 32 });
     }
     this.load.spritesheet('zombi', 'assets/personajes/zombi.png', { frameWidth: 34, frameHeight: 38 });
   }
 
   create() {
     this.cameras.main.setOrigin(0, 0).setZoom(ZOOM).fadeIn(700, 0, 0, 0);
-    this.paisaje();
-    this.zombis();
-    this.viajeros = ['mariana', 'camilo'].map((nombre, i) => this.viajar(nombre, 1200 + i * 1300));
-    this.time.delayedCall(12500, () => this.ganar());
+    this.crearTexturas();
+    this.viaje = { d: 0, alto: 3.4, t: 0 };
+    this.llegando = false;
+
+    this.cielo();
+    this.suelo = this.add.graphics().setDepth(1);
+    this.cosas = [];
+    this.sembrar();
+    this.cables = this.add.graphics().setDepth(1500);
+    this.viento = this.add.graphics().setDepth(1490);
+    this.viajeros = [
+      { nombre: 'mariana', x: 148, fase: 0 },
+      { nombre: 'camilo', x: 252, fase: 1.7 },
+    ].map((v) => ({
+      ...v,
+      s: this.add.sprite(v.x, 214, `${v.nombre}_poses`, 1).setOrigin(0.5, 30 / 32).setScale(3.4).setDepth(1600),
+      arnes: this.add.graphics().setDepth(1601),
+    }));
+    this.ventana();
+
+    sonar('tirolesa');
+    this.time.delayedCall(DURACION / 2, () => sonar('tirolesa'));
+    this.tweens.add({ targets: this.viaje, d: RECORRIDO, t: 1, duration: DURACION, ease: 'Sine.easeInOut', onComplete: () => this.aterrizar() });
+    this.tweens.add({ targets: this.viaje, alto: 1.3, duration: DURACION, ease: 'Sine.easeIn' });
   }
 
   letras(x, y, texto, tam, color) {
     return this.add.text(x, y, texto, { fontFamily: 'monospace', fontSize: `${tam}px`, color, resolution: ZOOM, align: 'center' }).setOrigin(0.5);
   }
 
-  paisaje() {
-    const g = this.add.graphics();
-    [0x6fb6ee, 0x83c2f2, 0x9ad0f5, 0xb4def7, 0xcdeaf8].forEach((c, i) => g.fillStyle(c).fillRect(0, i * 36, ANCHO, 36));
-    g.fillStyle(0x6c9a5a).fillRect(0, 176, ANCHO, 49); // pasto
-    // Edificios lejanos.
-    for (const [x, alto] of [[96, 50], [128, 72], [160, 40], [232, 60], [262, 44], [352, 76]]) {
-      g.fillStyle(0x93a8c4).fillRect(x, 176 - alto, 28, alto);
-      g.fillStyle(0xb9cbe0);
-      for (let y = 182 - alto; y < 164; y += 12) g.fillRect(x + 5, y, 6, 6).fillRect(x + 17, y, 6, 6);
-    }
-    // La Torre 1, con ventanas en cada piso.
-    g.fillStyle(0xecd9c6).fillRect(0, 14, 90, 176);
-    g.fillStyle(0xd9b79a).fillRect(0, 14, 24, 176);
-    g.fillStyle(0x8a7a6c).fillRect(0, 10, 94, 5);
-    for (let piso = 0; piso < 7; piso++) {
-      for (const x of [30, 62]) g.fillStyle(0x2b2738).fillRect(x - 1, 27 + piso * 23, 20, 16).fillStyle(0x7b739c).fillRect(x + 1, 29 + piso * 23, 16, 12);
-    }
-    // La ventana abierta del piso 7.
-    g.fillStyle(0x17121c).fillRect(60, 24, 30, 36);
-    g.fillStyle(0x3a3150).fillRect(63, 27, 27, 30);
-    g.fillStyle(0xd9d2e8).fillRect(56, 27, 6, 30);
-    this.letras(30, 6, 'TORRE 1', 7, '#2b2738');
-
-    // El parque: camino, árboles, banca y columpio.
-    g.fillStyle(0xd8c49a).fillRect(92, 196, 108, 8);
-    for (const [x, y] of [[108, 160], [150, 152], [188, 164]]) {
-      g.fillStyle(0x6b4a2e).fillRect(x - 3, y, 6, SUELO - y);
-      g.fillStyle(0x3f7d3a).fillCircle(x, y - 4, 15).fillCircle(x - 10, y + 3, 10).fillCircle(x + 10, y + 3, 10);
-      g.fillStyle(0x58a04c).fillCircle(x - 3, y - 8, 8);
-    }
-    g.fillStyle(0x7a4a2a).fillRect(122, 182, 22, 4).fillRect(124, 186, 3, 6).fillRect(139, 186, 3, 6);
-    g.lineStyle(2, 0xc0392b).lineBetween(162, 190, 170, 168).lineBetween(170, 168, 182, 168).lineBetween(182, 168, 190, 190);
-    g.lineStyle(1, 0x2a2d36).lineBetween(174, 168, 174, 182).lineBetween(179, 168, 179, 182);
-    this.letras(146, 214, 'PARQUE', 7, '#ffffff');
-
-    // La carretera de dos carriles que atraviesan por encima.
-    const via = [[210, 176], [258, 176], [282, 225], [194, 225]].map(([x, y]) => ({ x, y }));
-    g.fillStyle(0x3b3943).fillPoints(via, true);
-    g.lineStyle(2, 0xe8e8ee).lineBetween(210, 176, 194, 225).lineBetween(258, 176, 282, 225);
-    g.fillStyle(0xf2d04a);
-    for (const [y, alto] of [[179, 6], [192, 9], [208, 12]]) g.fillRect(235, y, 2, alto);
-
-    // Los restaurantes.
-    this.restaurante(g, 270, 130, 76, 0xf4f1ea, 0xd32f2f, 'KFC', 14);
-    this.restaurante(g, 350, 146, 50, 0xf2d9a0, 0x2e7d4f, 'PIZZA', 8);
-    // El balde de pollo sobre el letrero.
-    g.fillStyle(0xf4f1ea).fillTriangle(314, 108, 338, 108, 334, 128).fillTriangle(314, 108, 334, 128, 318, 128);
-    g.fillStyle(0xd32f2f).fillRect(319, 108, 4, 20).fillRect(329, 108, 4, 20);
-    g.fillStyle(0xc98a3a).fillCircle(319, 107, 5).fillCircle(327, 104, 6).fillCircle(334, 108, 4);
-
-    // El poste donde termina el cable, y el cable.
-    g.fillStyle(0x4a4e58).fillRect(FIN.x - 2, FIN.y - 4, 4, SUELO - FIN.y + 4);
-    g.lineStyle(1.5, 0x17121c);
-    for (let i = 0; i < 24; i++) {
-      const a = cable(i / 24);
-      const b = cable((i + 1) / 24);
-      g.lineBetween(a.x, a.y, b.x, b.y);
-    }
-  }
-
-  restaurante(g, x, y, ancho, pared, color, nombre, tam) {
-    g.fillStyle(0x17121c).fillRect(x - 1, y - 1, ancho + 2, SUELO - y + 2);
-    g.fillStyle(pared).fillRect(x, y, ancho, SUELO - y);
-    g.fillStyle(color).fillRect(x, y, ancho, 18);
-    for (let i = 0; i < ancho; i += 8) g.fillStyle(i % 16 ? 0xffffff : color).fillRect(x + i, y + 18, Math.min(8, ancho - i), 8); // el toldo
-    g.fillStyle(0x2c3a4a).fillRect(x + 6, SUELO - 28, ancho / 2 - 6, 20); // vitrina
-    g.fillStyle(0x6b3a22).fillRect(x + ancho - 22, SUELO - 30, 16, 30); // puerta
-    this.letras(x + ancho / 2, y + 9, nombre, tam, '#ffffff').setDepth(2);
-  }
-
-  // Unos zombis dando vueltas allá abajo.
-  zombis() {
-    if (!this.anims.exists('tirolesa-zombi')) {
-      this.anims.create({ key: 'tirolesa-zombi', frames: this.anims.generateFrameNumbers('zombi', { start: 1, end: 4 }), frameRate: 5, repeat: -1 });
-    }
-    for (const [x, hasta, ms] of [[104, 150, 7000], [196, 160, 6000], [232, 246, 3000]]) {
-      const z = this.add.sprite(x, 205, 'zombi').setOrigin(0.5, 1).setScale(0.8).play('tirolesa-zombi');
-      z.setFlipX(hasta < x);
-      this.tweens.add({ targets: z, x: hasta, duration: ms, yoyo: true, repeat: -1, onYoyo: () => z.toggleFlipX(), onRepeat: () => z.toggleFlipX() });
-    }
-  }
-
-  // Sale por la ventana, baja por el cable, se suelta y entra al KFC.
-  viajar(nombre, espera) {
-    const clave = 'tirolesa-' + nombre;
-    if (!this.anims.exists(clave)) {
-      this.anims.create({ key: clave, frames: this.anims.generateFrameNumbers(nombre, { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
-    }
-    // El dibujo mira a la izquierda: se voltea para mirar hacia el KFC.
-    const s = this.add.sprite(76, 56, nombre, 0).setOrigin(0.5, 30 / 32).setScale(1.3).setFlipX(true).setDepth(10).setAlpha(0);
-    const polea = this.add.graphics().setDepth(11).setVisible(false);
-    polea.fillStyle(0x17121c).fillCircle(0, 0, 3).fillRect(-9, 7, 18, 3);
-    polea.lineStyle(1.5, 0x17121c).lineBetween(0, 0, -7, 7).lineBetween(0, 0, 7, 7);
-    polea.lineBetween(-8, 9, -3, 26).lineBetween(8, 9, 3, 26); // las correas
-
-    this.tweens.add({ targets: s, alpha: 1, delay: espera - 900, duration: 400 });
-    this.time.delayedCall(espera, () => {
-      sonar('salto');
-      // Se cuelgan de la polea: los pies quedan abajo del cable.
-      const alto = 38 * ESCALA; // la cabeza queda debajo de la polea
-      this.tweens.add({
-        targets: s,
-        x: INICIO.x + 6,
-        y: INICIO.y + alto,
-        scale: ESCALA,
-        duration: 500,
-        onComplete: () => {
-          polea.setVisible(true);
-          s.setFrame(1);
-          sonar('tirolesa');
-          this.tweens.addCounter({
-            from: 0.03,
-            to: 1,
-            duration: 5200,
-            ease: 'Sine.easeInOut',
-            onUpdate: (t) => {
-              const p = cable(t.getValue());
-              polea.setPosition(p.x, p.y);
-              s.setPosition(p.x, p.y + alto).setAngle(Math.sin(t.getValue() * 18) * 5);
-            },
-            onComplete: () => this.aterrizar(s, polea, clave, nombre),
-          });
-        },
-      });
+  // --- Los dibujos -------------------------------------------------------------------------
+  crearTexturas() {
+    const dibujar = (clave, ancho, alto, pintar) => {
+      if (this.textures.exists(clave)) return;
+      const c = this.textures.createCanvas(clave, ancho, alto);
+      const g = c.getContext();
+      const r = (color, x, y, w, h) => {
+        g.fillStyle = color;
+        g.fillRect(x, y, w, h);
+      };
+      const bola = (color, x, y, radio) => {
+        g.fillStyle = color;
+        g.beginPath();
+        g.arc(x, y, radio, 0, Math.PI * 2);
+        g.fill();
+      };
+      pintar(r, bola, g);
+      c.refresh();
+    };
+    dibujar('t-arbol', 40, 52, (r, bola) => {
+      r('#6b4a2e', 17, 30, 6, 22);
+      bola('#356b32', 20, 20, 17);
+      bola('#356b32', 10, 27, 10);
+      bola('#356b32', 30, 27, 10);
+      bola('#4f9446', 16, 14, 10);
+      bola('#68ad56', 13, 11, 4);
     });
+    dibujar('t-palma', 40, 60, (r) => {
+      r('#8a6a42', 18, 16, 4, 44);
+      for (const [x, y, w] of [[2, 14, 18], [20, 14, 18], [6, 6, 14], [20, 6, 14], [14, 2, 12], [0, 20, 8], [32, 20, 8]]) r('#3f8a45', x, y, w, 6);
+    });
+    dibujar('t-banca', 30, 16, (r) => {
+      r('#8a5a32', 1, 2, 28, 4);
+      r('#8a5a32', 1, 8, 28, 3);
+      r('#3a3040', 4, 6, 3, 10);
+      r('#3a3040', 23, 6, 3, 10);
+    });
+    dibujar('t-columpio', 40, 34, (r) => {
+      r('#c0392b', 2, 0, 36, 3);
+      r('#c0392b', 3, 0, 3, 34);
+      r('#c0392b', 34, 0, 3, 34);
+      for (const x of [12, 26]) {
+        r('#2a2d36', x, 3, 1, 20);
+        r('#2a2d36', x + 5, 3, 1, 20);
+        r('#f2d04a', x - 1, 23, 8, 3);
+      }
+    });
+    for (const [clave, pared, vidrio] of [['t-casa', '#c9a58a', '#3a3150'], ['t-torre', '#ecd9c6', '#7b739c'], ['t-ladrillo', '#a5553f', '#f5c563']]) {
+      dibujar(clave, 40, 72, (r) => {
+        r('#17121c', 0, 0, 40, 72);
+        r(pared, 1, 1, 38, 71);
+        for (let y = 6; y < 62; y += 13) for (let x = 5; x < 34; x += 12) r(vidrio, x, y, 8, 8);
+      });
+    }
+    for (const [clave, color] of [['t-carro-rojo', '#c0392b'], ['t-carro-azul', '#2d6fb0'], ['t-carro-amarillo', '#e0b52e']]) {
+      dibujar(clave, 40, 20, (r, bola) => {
+        r('#17121c', 1, 7, 38, 9);
+        r(color, 2, 8, 36, 7);
+        r('#17121c', 9, 0, 21, 8);
+        r(color, 10, 1, 19, 7);
+        r('#bfe0f5', 12, 2, 7, 5);
+        r('#bfe0f5', 21, 2, 6, 5);
+        bola('#17121c', 10, 15, 5);
+        bola('#17121c', 30, 15, 5);
+        bola('#9a9aa6', 10, 15, 2);
+        bola('#9a9aa6', 30, 15, 2);
+      });
+    }
+    // Los restaurantes (con su letrero).
+    const local = (clave, pared, color, nombre, extra) =>
+      dibujar(clave, 128, 96, (r, bola, g) => {
+        r('#17121c', 0, 18, 128, 78);
+        r(pared, 2, 20, 124, 76);
+        r(color, 2, 20, 124, 26);
+        for (let x = 2; x < 126; x += 12) r((x / 12) % 2 < 1 ? color : '#ffffff', x, 46, 12, 10);
+        r('#2c3a4a', 10, 62, 56, 28);
+        r('#6b3a22', 82, 60, 30, 36);
+        r('#e8c45a', 86, 78, 4, 4);
+        g.fillStyle = '#ffffff';
+        g.font = `bold ${nombre.length > 3 ? 18 : 24}px monospace`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(nombre, 64, 34);
+        if (extra) extra(r, bola);
+      });
+    local('t-kfc', '#f4f1ea', '#d32f2f', 'KFC', (r, bola) => {
+      bola('#c98a3a', 55, 5, 6); // el balde de pollo en el techo
+      bola('#c98a3a', 66, 3, 7);
+      bola('#c98a3a', 75, 7, 5);
+      r('#f4f1ea', 50, 6, 30, 14);
+      r('#d32f2f', 56, 6, 5, 14);
+      r('#d32f2f', 69, 6, 5, 14);
+    });
+    local('t-pizza', '#f2d9a0', '#2e7d4f', 'PIZZA');
+    local('t-helados', '#f4d6e4', '#a04a8a', 'HELADOS');
+  }
+
+  cielo() {
+    const g = this.add.graphics().setDepth(0);
+    [0x5fa8e8, 0x78bbf0, 0x94ccf4, 0xb4ddf8, 0xd4ecfa].forEach((c, i) => g.fillStyle(c).fillRect(0, i * 17, ANCHO, 17));
+    // Las montañas de Cali al fondo.
+    const puntos = [[0, 80], [0, 66], [50, 52], [95, 68], [150, 56], [210, 70], [270, 48], [330, 66], [370, 58], [400, 68], [400, 80]];
+    g.fillStyle(0x6f93b8).fillPoints(puntos.map(([x, y]) => ({ x, y })), true);
+  }
+
+  // --- Poner las cosas en el camino ----------------------------------------------------------
+  // x = a qué lado (0 es justo debajo del cable), d = a qué distancia, tam = qué tan alto es.
+  poner(clave, x, d, tam, extra = {}) {
+    const s = this.add.image(0, 0, clave).setOrigin(0.5, 1).setVisible(false);
+    this.cosas.push({ s, x, d, tam, ...extra });
     return s;
   }
 
-  aterrizar(s, polea, clave, nombre) {
-    polea.setVisible(false);
-    s.setAngle(0);
-    this.tweens.add({
-      targets: s,
-      y: SUELO + 4,
-      x: FIN.x + 10,
-      duration: 350,
-      ease: 'Quad.easeIn',
-      onComplete: () => {
-        sonar('paso');
-        s.play(clave);
-        const puerta = 332;
-        this.tweens.add({
-          targets: s,
-          x: puerta,
-          duration: 1100,
-          onComplete: () => {
-            s.stop().setFrame(0);
-            if (nombre === 'mariana') sonar('puerta');
-            this.tweens.add({ targets: s, alpha: 0, duration: 300 });
-          },
-        });
-      },
+  sembrar() {
+    const azar = new Phaser.Math.RandomDataGenerator(['tirolesa']);
+    const lados = [-1, 1];
+    // Edificios a los lados durante todo el viaje.
+    for (let d = 0; d < 250; d += 6) {
+      for (const l of lados) this.poner(azar.pick(['t-casa', 't-torre', 't-ladrillo']), l * azar.realInRange(10, 13), d + azar.realInRange(0, 3), azar.realInRange(3.6, 5.2));
+    }
+    // Parque 1: árboles, bancas y columpios.
+    for (let d = 16; d < 60; d += 1.6) {
+      for (const l of lados) this.poner('t-arbol', l * azar.realInRange(1.9, 7.5), d + azar.realInRange(0, 1), azar.realInRange(1.7, 2.7));
+    }
+    for (const d of [22, 34, 46, 56]) this.poner('t-banca', (d % 4 ? -1 : 1) * 1.6, d, 0.4);
+    this.poner('t-columpio', -3.2, 30, 1);
+    this.poner('t-columpio', 3.4, 48, 1);
+    // Parque 2: palmas y un lago.
+    for (let d = 85; d < 136; d += 1.8) {
+      for (const l of lados) this.poner(d % 3.6 < 1.8 ? 't-palma' : 't-arbol', l * azar.realInRange(3.6, 8), d + azar.realInRange(0, 1), azar.realInRange(1.9, 2.9));
+    }
+    for (const d of [90, 124, 132]) this.poner('t-banca', d % 4 ? -1.8 : 1.8, d, 0.4);
+    // Los carros que cruzan las dos calles (uno por cada carril, en sentidos contrarios).
+    for (const inicio of [62, 138]) {
+      for (const [carril, vel, colores] of [[inicio + 6, 5, ['t-carro-rojo', 't-carro-azul', 't-carro-amarillo']], [inicio + 14, -4, ['t-carro-azul', 't-carro-amarillo', 't-carro-rojo']]]) {
+        colores.forEach((clave, i) => this.poner(clave, i * 9 - 12, carril, 0.75, { vel }).setFlipX(vel < 0));
+      }
+    }
+    // La plaza de comidas: KFC en la mitad y otros restaurantes al lado.
+    this.kfc = this.poner('t-kfc', 0, 216, 3.2);
+    this.poner('t-pizza', -4.6, 217, 2.8);
+    this.poner('t-helados', 4.6, 217, 2.8);
+    // Zombis caminando por los parques y las calles.
+    if (!this.anims.exists('tirolesa-zombi')) {
+      this.anims.create({ key: 'tirolesa-zombi', frames: this.anims.generateFrameNumbers('zombi', { start: 1, end: 4 }), frameRate: 5, repeat: -1 });
+    }
+    for (const [x, d, vel] of [[-1, 26, 0.5], [2, 40, -0.4], [-2.5, 55, 0.3], [1, 70, 0.8], [-3, 78, -0.6], [3, 100, -0.3], [-3, 115, 0.4], [0, 146, -0.7], [2, 152, 0.5], [-1.5, 180, 0.3], [2.5, 195, -0.3]]) {
+      const z = this.add.sprite(0, 0, 'zombi').setOrigin(0.5, 1).setVisible(false).play('tirolesa-zombi');
+      z.setFlipX(vel < 0);
+      this.cosas.push({ s: z, x, d, tam: 0.9, vel });
+    }
+  }
+
+  // La ventana del piso 7 por la que salen: se abre hacia los lados al empezar.
+  ventana() {
+    const marco = this.add.container(ANCHO / 2, ALTO / 2).setDepth(1700);
+    const g = this.add.graphics();
+    g.fillStyle(0xecd9c6);
+    g.fillRect(-200, -113, 400, 26).fillRect(-200, 87, 400, 26).fillRect(-200, -113, 40, 226).fillRect(160, -113, 40, 226);
+    g.lineStyle(6, 0x5a4636).strokeRect(-160, -87, 320, 174);
+    marco.add(g);
+    this.tweens.add({ targets: marco, scale: 2.2, alpha: 0, delay: 500, duration: 1400, ease: 'Sine.easeIn', onComplete: () => marco.destroy() });
+  }
+
+  // --- Cada instante -----------------------------------------------------------------------
+  // Dónde cae en la pantalla un punto del piso que está a distancia z y a un lado x.
+  punto(x, z) {
+    return { x: ANCHO / 2 + (x * LENTE) / z, y: HORIZONTE + (this.viaje.alto * LENTE) / z };
+  }
+
+  pintarSuelo(tiempo) {
+    const g = this.suelo;
+    const { d } = this.viaje;
+    g.clear();
+    // Franja de pantalla entre dos distancias del camino.
+    const franja = (color, desde, hasta) => {
+      const cerca = Math.max(desde - d, 1.5);
+      const lejos = Math.min(hasta - d, 400);
+      if (lejos <= cerca) return;
+      const y0 = this.punto(0, lejos).y;
+      const y1 = Math.min(ALTO, this.punto(0, cerca).y);
+      if (y1 > y0) g.fillStyle(color).fillRect(0, y0, ANCHO, y1 - y0 + 0.5);
+    };
+    // Un pedazo del piso entre dos lados (para caminos y rayas).
+    const pedazo = (color, x0, x1, desde, hasta) => {
+      const cerca = Math.max(desde - d, 1.5);
+      const lejos = hasta - d;
+      if (lejos <= cerca) return;
+      g.fillStyle(color).fillPoints([this.punto(x0, cerca), this.punto(x1, cerca), this.punto(x1, lejos), this.punto(x0, lejos)], true);
+    };
+    g.fillStyle(0x6c9a5a).fillRect(0, HORIZONTE, ANCHO, ALTO - HORIZONTE);
+    for (const [desde, hasta, tipo] of TRAMOS) {
+      if (tipo === 'calle') {
+        franja(0xb8b4aa, desde, hasta); // andenes
+        franja(0x3b3943, desde + 2, hasta - 2);
+        franja(0xe8e8ee, desde + 2.6, desde + 3);
+        franja(0xe8e8ee, hasta - 3, hasta - 2.6);
+        // La raya amarilla que separa los dos carriles.
+        const medio = (desde + hasta) / 2;
+        for (let x = -24; x < 24; x += 2.4) pedazo(0xf2d04a, x, x + 1.4, medio - 0.35, medio + 0.35);
+        continue;
+      }
+      // Pasto o cemento, a rayas para que se note que avanzan.
+      const colores = tipo === 'parque2' ? [0x4f8a52, 0x589659] : tipo === 'parque1' ? [0x6fa856, 0x78b35e] : tipo === 'plaza' ? [0xc4b59a, 0xcfc1a6] : [0x9a968e, 0xa4a098];
+      for (let a = desde; a < hasta; a += 4) franja(colores[Math.floor((a - desde) / 4) % 2], a, Math.min(a + 4, hasta));
+      if (tipo === 'parque1') pedazo(0xd8c49a, -0.8, 0.8, desde, hasta);
+      if (tipo === 'parque2') {
+        pedazo(0xd8c49a, -3.4, -2.6, desde, hasta);
+        pedazo(0xd8c49a, 2.6, 3.4, desde, hasta);
+        pedazo(0xe8d8a8, -2.4, 2.4, 96, 122); // la orilla
+        pedazo(0x3f86c4, -2, 2, 98, 120); // el lago
+        for (let a = 100; a < 118; a += 4) pedazo(0x8fc4ee, -1 + Math.sin(tiempo / 300 + a) * 0.6, 0.2 + Math.sin(tiempo / 300 + a) * 0.6, a, a + 0.5);
+      }
+    }
+  }
+
+  moverCosas(dt) {
+    const { d } = this.viaje;
+    for (const c of this.cosas) {
+      if (c.vel) {
+        c.x += c.vel * dt;
+        if (c.x > 14) c.x -= 28;
+        if (c.x < -14) c.x += 28;
+      }
+      const z = c.d - d;
+      if (z < 2.2 || z > 90) {
+        c.s.setVisible(false);
+        continue;
+      }
+      const p = this.punto(c.x, z);
+      c.s.setVisible(true).setPosition(p.x, p.y).setScale((c.tam * LENTE) / z / c.s.height).setDepth(1000 - z);
+    }
+  }
+
+  // Los cables, el arnés y las rayitas de viento.
+  pintarTirolesa(tiempo) {
+    const g = this.cables;
+    g.clear();
+    const lejos = this.kfc.visible ? { x: ANCHO / 2, y: this.kfc.y - this.kfc.displayHeight } : { x: ANCHO / 2, y: HORIZONTE + 6 };
+    for (const v of this.viajeros) {
+      if (this.llegando) {
+        v.arnes.clear();
+        g.lineStyle(1.5, 0x17121c).lineBetween(v.x, 0, lejos.x + (v.x < 200 ? -6 : 6), lejos.y);
+        continue;
+      }
+      const vaiven = Math.sin(tiempo / 380 + v.fase) * 4;
+      const polea = { x: v.x + vaiven * 0.4, y: 96 };
+      const fin = { x: lejos.x + (v.x < 200 ? -6 : 6), y: lejos.y };
+      // El cable viene de atrás (por encima de la pantalla), pasa por la polea y sigue hasta KFC.
+      const atras = { x: polea.x + (polea.x - fin.x) * 2, y: polea.y + (polea.y - fin.y) * 2 };
+      g.lineStyle(2, 0x17121c).lineBetween(atras.x, atras.y, polea.x, polea.y);
+      g.lineStyle(1.2, 0x17121c).lineBetween(polea.x, polea.y, fin.x, fin.y);
+      v.s.setPosition(v.x + vaiven, 214 + Math.sin(tiempo / 250 + v.fase) * 2).setAngle(-vaiven);
+      const a = v.arnes;
+      a.clear();
+      a.fillStyle(0x17121c).fillCircle(polea.x, polea.y, 4).fillRect(polea.x - 12, polea.y + 8, 24, 4);
+      a.lineStyle(2, 0x17121c).lineBetween(polea.x, polea.y, polea.x - 10, polea.y + 9).lineBetween(polea.x, polea.y, polea.x + 10, polea.y + 9);
+      a.lineStyle(2, 0xc0392b).lineBetween(polea.x - 11, polea.y + 11, v.s.x - 18, 170).lineBetween(polea.x + 11, polea.y + 11, v.s.x + 18, 170);
+    }
+    const w = this.viento;
+    w.clear();
+    if (this.llegando) return;
+    for (let i = 0; i < 14; i++) {
+      const k = (tiempo / 700 + i * 0.37) % 1;
+      const ang = i * 2.4;
+      const r = 90 + k * 160;
+      const x = ANCHO / 2 + Math.cos(ang) * r;
+      const y = HORIZONTE + Math.sin(ang) * r * 0.6;
+      w.lineStyle(1, 0xffffff, 0.5 * (1 - k)).lineBetween(x, y, x + Math.cos(ang) * 14 * k, y + Math.sin(ang) * 9 * k);
+    }
+  }
+
+  // Se sueltan, caminan hasta la puerta del KFC y entran.
+  aterrizar() {
+    this.llegando = true;
+    sonar('paso');
+    const puerta = { x: this.kfc.x + this.kfc.displayWidth * 0.26, y: this.kfc.y };
+    const altoPuerta = this.kfc.displayHeight * 0.37;
+    this.viajeros.forEach((v, i) => {
+      v.s.setAngle(0);
+      this.tweens.add({
+        targets: v.s,
+        x: puerta.x,
+        y: puerta.y + 2,
+        scale: altoPuerta / 30,
+        delay: 300 + i * 500,
+        duration: 1500,
+        onComplete: () => {
+          sonar('puerta');
+          this.tweens.add({ targets: v.s, alpha: 0, duration: 300 });
+        },
+      });
     });
+    this.time.delayedCall(3300, () => this.ganar());
   }
 
   ganar() {
     sonar('victoria');
-    this.add.rectangle(0, 0, ANCHO, ALTO, 0x000000, 0.7).setOrigin(0).setDepth(700);
-    this.letras(ANCHO / 2, ALTO / 2, '¡Nivel 5 superado!\nLlegaron a KFC', 12, '#ffd54a').setDepth(701);
+    this.add.rectangle(0, 0, ANCHO, ALTO, 0x000000, 0.7).setOrigin(0).setDepth(1800);
+    this.letras(ANCHO / 2, ALTO / 2, '¡Nivel 5 superado!\nLlegaron a KFC', 12, '#ffd54a').setDepth(1801);
+  }
+
+  update(tiempo, delta) {
+    this.pintarSuelo(tiempo);
+    this.moverCosas(Math.min(delta, 50) / 1000);
+    this.pintarTirolesa(tiempo);
   }
 }
