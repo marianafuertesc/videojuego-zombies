@@ -258,3 +258,8 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 
 - El mapa sale de `arte/tramos_hd/tramo_01..12.webp` (generados a partir de `arte/pedazos/`, 4 columnas x 3 filas).
 - La reja se rearmó como una capa aparte (`reja2.png`) para que pueda subir.
+
+## Nivel 2: rumbo al F (idea)
+
+- Al superar el Nivel 1 hay una charla (`DIALOGO_NIVEL2` en `src/main.js`): Mariana tiene una maleta llena de armas en el carro de su papá, en el F, al otro lado de la universidad.
+- Objetivo del Nivel 2: cruzar la universidad llena de zombis hasta el carro.

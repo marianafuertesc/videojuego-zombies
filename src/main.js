@@ -103,6 +103,15 @@ const DIALOGO_INICIO = [
   ['Camilo', 'Amor, tenemos que salir de aquí, mi trabajo de Aplicadas se está haciendo realidad.'],
   ['Mariana', 'Amore, al menos te fue re bien. ¿Ahora cómo salimos de aquí?'],
 ];
+// La escena de entrada al Nivel 2 (sale al superar el Nivel 1).
+const DIALOGO_NIVEL2 = [
+  ['Camilo', '¡Eso estuvo súper, súper difícil! Casi morimos.'],
+  ['Mariana', 'Tenemos que llegar rápido. Amor, yo tengo una maleta llena de armas en el carro de mi papá...'],
+  ['Mariana', '...pero está en el F, al otro lado de la universidad, ¡y todo está lleno de zombis! Tenemos que llegar hasta allá.'],
+  ['Camilo', 'Amor, ¿por qué tienes armas en el carro en la universidad?'],
+  ['Mariana', 'Amor, por si había un apocalipsis zombi. ¿Ves que yo soy muy precavida?'],
+  ['Camilo', 'Sí, ajá... Entonces vamos al carro.'],
+];
 const DIALOGO_MENSAJE = [
   ['Soto', '¡Holaaaaaa!'],
   // Cada mensaje es corto para que quepa en la pantallita del celular.
@@ -383,7 +392,7 @@ class EscenaPrueba extends Phaser.Scene {
     if (!this.esReinicio) {
       const mensaje = () => this.iniciarDialogo(DIALOGO_MENSAJE, null, true);
       // (En ?prueba se salta la escena, igual que el noticiero.)
-      if (CON_NOTICIERO) this.escenaInicial(mensaje);
+      if (CON_NOTICIERO) this.escenaDeCharla(DIALOGO_INICIO, mensaje);
       else this.time.delayedCall(400, mensaje);
     }
   }
@@ -434,9 +443,9 @@ class EscenaPrueba extends Phaser.Scene {
 
   // Escena de videojuego: fondo de rayos, los dos en grande y una caja para lo que dicen.
   // Usa el mismo sistema de diálogos (Enter o Espacio para seguir).
-  escenaInicial(alTerminar) {
+  escenaDeCharla(lineas, alTerminar) {
     this.enDialogo = true;
-    this.dialogoLineas = DIALOGO_INICIO;
+    this.dialogoLineas = lineas;
     this.dialogoPos = 0;
     this.dialogoDesde = this.time.now;
     this.dialogoEsMensaje = false;
@@ -445,7 +454,7 @@ class EscenaPrueba extends Phaser.Scene {
 
     const cx = ANCHO / 2;
     const cy = 92;
-    const caja = this.add.container(0, 0).setScrollFactor(0).setDepth(20);
+    const caja = this.add.container(0, 0).setScrollFactor(0).setDepth(40); // tapa todo, incluso el final
     const fondo = this.add.rectangle(0, 0, ANCHO, ALTO, 0x1a0f33).setOrigin(0);
     // Rayos de luz que salen del centro y giran despacio.
     const rayos = this.add.graphics({ x: cx, y: cy }).fillStyle(0x432470, 1);
@@ -690,7 +699,7 @@ class EscenaPrueba extends Phaser.Scene {
       duration: 1500,
       onComplete: () => {
         this.add
-          .text(ANCHO / 2, ALTO / 2, '¡Nivel 1 superado!\n(El Nivel 2 viene pronto)', {
+          .text(ANCHO / 2, ALTO / 2, '¡Nivel 1 superado!', {
             fontFamily: 'monospace',
             fontSize: '14px',
             color: '#333333',
@@ -699,8 +708,24 @@ class EscenaPrueba extends Phaser.Scene {
           .setOrigin(0.5)
           .setScrollFactor(0)
           .setDepth(31);
+        this.time.delayedCall(2500, () => this.escenaDeCharla(DIALOGO_NIVEL2, () => this.cartelNivel2()));
       },
     });
+  }
+
+  // Por ahora, después de la charla queda este cartel (aquí empezará el Nivel 2).
+  cartelNivel2() {
+    this.add.rectangle(0, 0, ANCHO, ALTO, 0x000000).setOrigin(0).setScrollFactor(0).setDepth(32);
+    this.add
+      .text(ANCHO / 2, ALTO / 2, 'Nivel 2: rumbo al F\n(viene pronto)', {
+        fontFamily: 'monospace',
+        fontSize: '14px',
+        color: '#ffffff',
+        align: 'center',
+      })
+      .setOrigin(0.5)
+      .setScrollFactor(0)
+      .setDepth(33);
   }
 
   // Muestra un mensaje en la pantallita (reemplaza al anterior, como un SMS de Nokia).
