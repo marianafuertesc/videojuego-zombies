@@ -25,6 +25,7 @@ const META = 1500;
 const DANO_ZOMBI = 4; // cada atropellado abolla un poco el carro
 const DANO_CHOQUE = 20; // chocar con una barrera (contra un carro se pierde de una)
 const DANO_GIGANTE = 35; // dejar que un zombi gigante llegue hasta el carro
+const ZONA_GRANADA = 36; // a qué distancia cae la granada
 const BALAS = 120; // cargador de la ametralladora (se recarga solo, poco a poco)
 const GLOBO_MAX = ANCHO - 112; // para que el globo no se salga por la derecha
 const CONTROLES = {
@@ -707,26 +708,72 @@ export default class EscenaNivel3 extends Phaser.Scene {
       this.tweens.add({ targets: this.cameras.main, zoom: ZOOM * 1.01, duration: 60, yoyo: true, repeat: 3 });
       return;
     }
-    // Granada: vuela hacia adelante y explota, limpiando todo lo que haya cerca.
+    // Granada: vuela lejos, cae en la calle y explota allá, sin sacudir el carro.
     this.espera.granada = this.time.now + 1500;
     this.granadas--;
     sonar('lanzar');
-    const bomba = this.add.image(this.carro.x + 37, 180, 'granada').setScale(3).setDepth(295);
-    this.tweens.add({ targets: bomba, x: this.carro.x, scale: 1, angle: 540, duration: 700 });
-    this.tweens.add({ targets: bomba, y: 70, duration: 350, yoyo: false, ease: 'Sine.easeOut', onComplete: () => this.tweens.add({ targets: bomba, y: yDe(26), duration: 350, ease: 'Sine.easeIn' }) });
-    this.time.delayedCall(720, () => {
-      bomba.destroy();
-      sonar('explosion');
-      this.cameras.main.shake(350, 0.012);
-      const fuego = this.add.circle(bomba.x, yDe(26) - 10, 8, 0xffd54a).setDepth(296);
-      this.tweens.add({ targets: fuego, radius: 70, alpha: 0, duration: 450, onUpdate: () => fuego.setFillStyle(0xff8a2a), onComplete: () => fuego.destroy() });
-      for (const c of [...this.cosas]) {
-        if (c.z < 12 || c.z > 55 || Math.abs(c.u) > 1) continue;
-        if (c.tipo === 'zombi') this.matarZombi(c);
-        else if (c.tipo === 'gigante') this.herir(c, 5);
-        else if (c.tipo === 'obstaculo') this.quitar(c);
-      }
+    const u = this.lado; // cae derecho, delante del carro
+    const enPantalla = (z) => {
+      const y = yDe(z);
+      const w = anchoDe(y);
+      return { x: ANCHO / 2 + (u - this.lado * CAMARA_SIGUE) * w, y, w };
+    };
+    const desde = { x: this.carro.x + this.quien[this.artillero].x, y: 160 };
+    const bomba = this.add.image(desde.x, desde.y, 'granada').setDepth(295);
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 800,
+      onUpdate: (tween) => {
+        const k = tween.getValue();
+        const fin = enPantalla(ZONA_GRANADA);
+        // Línea recta hasta el punto de caída, más un arco por el aire.
+        bomba.setPosition(desde.x + (fin.x - desde.x) * k, desde.y + (fin.y - desde.y) * k - Math.sin(Math.PI * k) * 60);
+        bomba.setScale(3 - 2 * k).setAngle(540 * k);
+      },
+      onComplete: () => {
+        bomba.destroy();
+        this.explotar(enPantalla);
+      },
     });
+  }
+
+  explotar(enPantalla) {
+    sonar('explosion');
+    // Bola de fuego, onda, chispas y humo: todo "pegado" a ese punto de la calle,
+    // así que se va acercando a medida que el carro avanza.
+    const piezas = this.add.graphics().setDepth(296);
+    const chispas = Array.from({ length: 16 }, () => ({ a: Phaser.Math.FloatBetween(Math.PI, Math.PI * 2), v: Phaser.Math.FloatBetween(0.6, 1.3) }));
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 900,
+      onUpdate: (tween) => {
+        const k = tween.getValue();
+        const { x, y, w } = enPantalla(ZONA_GRANADA - VELOCIDAD * 0.9 * k);
+        const r = w * (0.25 + 0.55 * Math.min(1, k * 2.5));
+        const vida = 1 - k;
+        piezas.clear();
+        piezas.fillStyle(0x17121c, 0.6).fillEllipse(x, y, w * 1.3, w * 0.25); // la marca en el piso
+        piezas.lineStyle(2, 0xfff3b0, vida).strokeEllipse(x, y, w * 3 * k, w * 0.8 * k); // la onda
+        piezas.fillStyle(0x4a4650, 0.7 * vida).fillCircle(x - r * 0.5, y - r - 20 * k, r * 0.7).fillCircle(x + r * 0.5, y - r * 1.3 - 26 * k, r * 0.6);
+        piezas.fillStyle(0xff5a1a, vida).fillCircle(x, y - r * 0.6, r);
+        piezas.fillStyle(0xffb52e, vida).fillCircle(x, y - r * 0.6, r * 0.66);
+        piezas.fillStyle(0xfff3b0, vida).fillCircle(x, y - r * 0.6, r * 0.33);
+        for (const c of chispas) {
+          const d = w * 1.6 * c.v * k;
+          piezas.fillStyle(0xffd54a, vida).fillRect(x + Math.cos(c.a) * d, y + Math.sin(c.a) * d + 40 * k * k, 2, 2);
+        }
+      },
+      onComplete: () => piezas.destroy(),
+    });
+    // Elimina todo lo que esté cerca de donde explotó.
+    for (const c of [...this.cosas]) {
+      if (Math.abs(c.z - ZONA_GRANADA) > 22 || Math.abs(c.u) > 1) continue;
+      if (c.tipo === 'zombi') this.matarZombi(c);
+      else if (c.tipo === 'gigante') this.herir(c, 8);
+      else if (c.tipo === 'obstaculo') this.quitar(c);
+    }
   }
 
   chocar(dano) {

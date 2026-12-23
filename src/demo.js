@@ -31,7 +31,7 @@ export function jugarSolo(escena, { velocidad, choque }) {
   const fuego = delante.some((c) => (c.tipo === 'gigante' && c.z < 75) || (c.tipo === 'zombi' && c.z < 40));
 
   // Los botones del tablero.
-  const zombis = delante.filter((c) => c.tipo === 'zombi' && c.z > 15 && c.z < 55);
+  const zombis = delante.filter((c) => c.tipo === 'zombi' && c.z > 25 && c.z < 70);
   if (zombis.length >= 3 && escena.granadas > 0 && ahora > escena.espera.granada) escena.pulsar('granada');
   else if (zombis.length >= 2 && ahora > escena.espera.pito + 4000) escena.pulsar('pito');
   if (!escena.luces && escena.recorrido > escena.meta * 0.55) escena.pulsar('luces');
