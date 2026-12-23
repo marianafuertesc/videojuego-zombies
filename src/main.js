@@ -1,3 +1,4 @@
+import { sonar } from './sonidos.js';
 import Phaser from 'phaser';
 import EscenaNoticiero from './noticiero.js';
 import crearNivel2 from './nivel2.js';
@@ -689,6 +690,7 @@ class EscenaPrueba extends Phaser.Scene {
   }
 
   empezarBeso(x, y) {
+    sonar('beso');
     this.faseFinal = 'beso';
     for (const j of this.jugadores) j.sprite.setVisible(false);
     const k = this.add.sprite(x, y, 'beso', 0).setOrigin(0.5, 1).setScale(5 / 3).setDepth(5);
@@ -708,6 +710,7 @@ class EscenaPrueba extends Phaser.Scene {
 
   // Serpentinas chiquitas de colores que caen por toda la pantalla.
   lanzarSerpentinas() {
+    sonar('victoria');
     const colores = [0xff5577, 0xffd54a, 0x55ccff, 0x77dd77, 0xff9944, 0xcc77ff];
     const vista = { x: this.cameras.main.scrollX, y: this.cameras.main.scrollY };
     for (let i = 0; i < 60; i++) {
@@ -758,6 +761,7 @@ class EscenaPrueba extends Phaser.Scene {
 
   // Después de la charla sale este cartel y empieza el Nivel 2.
   cartelNivel2() {
+    sonar('aviso');
     this.add.rectangle(0, 0, ANCHO, ALTO, 0x000000).setOrigin(0).setScrollFactor(0).setDepth(32);
     this.add
       .text(ANCHO / 2, ALTO / 2, 'Nivel 2: las alcantarillas', {
@@ -774,6 +778,7 @@ class EscenaPrueba extends Phaser.Scene {
 
   // Muestra un mensaje en la pantallita (reemplaza al anterior, como un SMS de Nokia).
   mostrarSms(texto) {
+    sonar('sms');
     const c = this.celular;
     c.texto.setText('');
     c.cuenta.setText(`${this.dialogoPos + 1}/${this.dialogoLineas.length}`);
@@ -795,6 +800,7 @@ class EscenaPrueba extends Phaser.Scene {
       return;
     }
     const [quien, texto] = this.dialogoLineas[this.dialogoPos];
+    sonar('voz');
     if (this.enfocar) this.enfocar(quien);
     const colores = { Soto: '#7fd1ff', Camilo: '#ffd54a', Mariana: '#ff8a8a' };
     this.dialogoNombre
@@ -837,6 +843,7 @@ class EscenaPrueba extends Phaser.Scene {
   // Termina la charla: Soto abre la maleta, los dos reciben la espada y suena la alarma.
   sacarArmas() {
     this.soto.setFrame(6); // pulgar arriba
+    sonar('recoger');
     this.time.delayedCall(1800, () => this.soto && this.soto.active && this.soto.setFrame(2));
     for (const j of this.jugadores) j.arma = 'espada';
     this.setObjetivo('Bajen por la escalera de mano, suban por las escaleras grandes y venzan a Marlon (B-301, a la derecha)');
@@ -844,6 +851,7 @@ class EscenaPrueba extends Phaser.Scene {
     this.mostrarMensaje('¡Recibieron una espada cada uno!\n(pega 3 veces más fuerte que el puño)', '#7fd1ff');
     // La alarma: destellos rojos y más zombis en el segundo piso.
     this.time.delayedCall(2500, () => {
+      sonar('alarma');
       for (let i = 0; i < 3; i++) this.time.delayedCall(i * 500, () => this.cameras.main.flash(300, 255, 0, 0));
       this.cameras.main.shake(600, 0.004);
       this.mostrarMensaje('¡Sonó una alarma!\n¡Están saliendo zombis en el segundo piso!', '#ff6666');
@@ -1211,6 +1219,7 @@ class EscenaPrueba extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(10);
     this.mensajes.push(t);
+    sonar('aviso', 300);
     this.tweens.add({ targets: t, alpha: 0, delay: 3500, duration: 800, onComplete: () => t.destroy() });
     return t;
   }
@@ -1219,6 +1228,7 @@ class EscenaPrueba extends Phaser.Scene {
   soltarTarjeta(x, y) {
     const t = this.tarjetas.create(x, y - 20, 'tarjeta');
     t.setBounce(0.35).setDepth(4);
+    sonar('aviso');
     t.setVelocity(Phaser.Math.Between(-40, 40), -160);
     this.tweens.add({ targets: t, scale: 1.3, duration: 500, yoyo: true, repeat: -1 });
     this.mostrarMensaje('¡Marlon soltó la tarjeta de acceso!\nRecójanla.', '#7fd1ff');
@@ -1226,6 +1236,7 @@ class EscenaPrueba extends Phaser.Scene {
 
   recogerTarjeta(t) {
     if (this.tieneTarjeta) return;
+    sonar('recoger');
     this.tieneTarjeta = true;
     t.destroy();
     this.setObjetivo('Baja a la planta baja y acércate al lector, a la izquierda de la reja');
@@ -1261,6 +1272,7 @@ class EscenaPrueba extends Phaser.Scene {
       onComplete: () => {
         tarjeta.destroy();
         this.ledLector.setFillStyle(0x33ff66).setAlpha(1);
+        sonar('bip');
         this.tweens.killTweensOf(this.ledLector);
         this.time.delayedCall(400, () => {
           j.pasando = false;
@@ -1275,6 +1287,7 @@ class EscenaPrueba extends Phaser.Scene {
   abrirReja() {
     if (this.rejaAbierta) return;
     this.rejaAbierta = true;
+    sonar('reja');
     this.setObjetivo('Crucen los dos la reja y entren al pasillo');
     this.cameras.main.shake(400, 0.003);
     this.tweens.add({
@@ -1298,12 +1311,14 @@ class EscenaPrueba extends Phaser.Scene {
       // Saltarle encima solo le hace un poquito de daño (y rebotas). A Marlon, nada.
       if (!zombie.esJefe) this.herirEnemigo(zombie, DANO_PISOTON, sprite.x < zombie.x ? 1 : -1);
       sprite.setVelocityY(-220);
+      sonar('golpe');
       return;
     }
 
     if (jugador.invulnerable || this.inmortal) return;
 
     this.atacarEnemigo(zombie);
+    sonar('dano');
     // El golpe baja la barra de ESTE jugador. Si se vacía, el equipo pierde una vida.
     jugador.salud = Math.max(0, jugador.salud - (zombie.danoAlJugador || DANO_ZOMBI));
     this.actualizarMarcadores();
@@ -1359,6 +1374,7 @@ class EscenaPrueba extends Phaser.Scene {
     zombie.setVelocity(0, 0);
     zombie.body.enable = false; // ya no hace daño ni se puede volver a golpear
     this.zombiesEliminados++;
+    sonar(zombie.esJefe ? 'jefeMuere' : zombie.texture.key.startsWith('rata') ? 'ratonMuere' : 'zombiMuere');
     this.actualizarMarcadores();
     if (zombie.esJefe) {
       this.soltarTarjeta(zombie.x, zombie.y);
@@ -1385,6 +1401,7 @@ class EscenaPrueba extends Phaser.Scene {
     if (this.muerto) return;
     this.muerto = true;
     this.vidas--;
+    sonar('caida');
     this.actualizarMarcadores();
     for (const j of this.jugadores) {
       this.terminarGolpe(j);
@@ -1419,6 +1436,7 @@ class EscenaPrueba extends Phaser.Scene {
     j.atacando = true;
     const id = ++j.golpeId;
     j.proximoGolpe = this.time.now + arma.duracion + arma.espera;
+    sonar(j.arma === 'espada' ? 'espada' : 'punio');
     j.sprite.anims.stop();
     j.sprite.setVisible(false);
     j.imagenAtaque.setFrame(arma.cuadro).setVisible(true);
@@ -1465,6 +1483,7 @@ class EscenaPrueba extends Phaser.Scene {
   herirEnemigo(z, dano, dir) {
     if (z.esJefe && dano < 2) dano = 0; // los puños no le hacen nada, la espada sí
     z.salud -= dano;
+    if (z.salud > 0) sonar('golpe');
     if (z.salud <= 0) {
       this.derrotarZombie(z);
       return;
@@ -1493,6 +1512,7 @@ class EscenaPrueba extends Phaser.Scene {
       if (!j.teclas[p.tecla].isDown) continue;
       if (Math.abs(sprite.x - P(p.x)) > 14 || Math.abs(sprite.body.bottom - P(p.y)) > 6) continue;
       j.pasando = true;
+      sonar('desvanecer');
       sprite.setVelocity(0, 0);
       sprite.anims.stop();
       sprite.setTexture(j.nombre, 0);
@@ -1675,6 +1695,7 @@ class EscenaPrueba extends Phaser.Scene {
       const lado = derecha ? 1 : izquierda ? -1 : 0;
       if (lado) j.mirando = lado > 0;
       sprite.setVelocity(lado * 100, -300);
+      sonar('salto');
       return false;
     }
 
@@ -1709,12 +1730,20 @@ class EscenaPrueba extends Phaser.Scene {
     if (dir !== 0) {
       j.mirando = dir > 0;
       sprite.anims.play(j.animacion, true);
+      this.sonarPaso(j, 'escalon');
     } else {
       sprite.anims.stop();
       sprite.setTexture(j.nombre, 0);
     }
     sprite.setFlipX(j.mirando);
     return true;
+  }
+
+  // Una pisada cada tanto mientras ese jugador camina o trepa.
+  sonarPaso(j, nombre) {
+    if (this.time.now < (j.proximoPaso || 0) && j.proximoPaso - this.time.now < 1000) return;
+    j.proximoPaso = this.time.now + 270;
+    sonar(nombre);
   }
 
   // Controla a UN jugador: caminar, saltar, trepar escaleras y animarse.
@@ -1794,6 +1823,7 @@ class EscenaPrueba extends Phaser.Scene {
       sprite.anims.stop();
       sprite.setTexture(`${j.nombre}_poses`, 1);
       sprite.setFlipX(trepando ? fase : false);
+      if (trepando) this.sonarPaso(j, 'escalon');
       if (saltar) {
         // Salto para soltarse de la escalera (hacia el lado que estés pulsando).
         j.escalando = false;
@@ -1825,6 +1855,7 @@ class EscenaPrueba extends Phaser.Scene {
       sprite.setTexture(j.nombre, 1);
     } else if (izquierda || derecha) {
       sprite.anims.play(j.animacion, true);
+      this.sonarPaso(j, 'paso');
     } else {
       sprite.anims.stop();
       sprite.setTexture(j.nombre, 0);
@@ -1835,6 +1866,7 @@ class EscenaPrueba extends Phaser.Scene {
     if (!arriba) j.sinSaltarArriba = false;
     if ((saltar || (arriba && !j.sinSaltarArriba)) && cuerpo.blocked.down) {
       sprite.setVelocityY(-340);
+      sonar('salto');
     }
   }
 }

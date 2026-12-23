@@ -1,3 +1,4 @@
+import { sonar } from './sonidos.js';
 import Phaser from 'phaser';
 import { ponerBichos, ponerReja, decir } from './alcantarilla-extras.js';
 import { escenaFinal } from './final-nivel2.js';
@@ -401,6 +402,7 @@ export default function crearNivel2(Base) {
         if (!dentro || this.inmortal || this.time.now < (this.proximaQuemadura.get(j) || 0)) continue;
         this.proximaQuemadura.set(j, this.time.now + 700);
         j.salud = Math.max(0, j.salud - 10);
+        sonar('quemado');
         s.setVelocityY(-330);
         s.setTint(0x66ff44);
         this.time.delayedCall(200, () => !this.muerto && s.clearTint());

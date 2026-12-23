@@ -277,3 +277,8 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - Ciudad en apocalipsis: edificios con fuego y zombis al fondo; obstáculos en la vía.
 - Quien maneja atropella zombis; a los muy grandes les dispara el copiloto con la ametralladora.
 - Todo el nivel pasa en la carretera.
+
+### Avance del Nivel 3
+- Hecho: charla dentro del carro, carretera en perspectiva, zombis y obstáculos, botones (1 granada, 2 pito, 3 luces), A/D para girar.
+- Hecho: efectos de sonido en todo el juego (`src/sonidos.js`, sin archivos de audio; M silencia).
+- Falta: zombis grandes y la ametralladora de Camilo; a dónde van y cómo termina el nivel.

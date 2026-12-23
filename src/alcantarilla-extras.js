@@ -1,3 +1,4 @@
+import { sonar } from './sonidos.js';
 import { PISOS_Y } from './alcantarilla-arte.js';
 import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
 
@@ -155,6 +156,7 @@ export function ponerReja(escena, x, suelo) {
     if (abierta || !escena.jugadores) return;
     if (!escena.jugadores.some((j) => Math.abs(j.sprite.x - x) < 75 && Math.abs(j.sprite.body.bottom - suelo) < 20)) return;
     abierta = true;
+    sonar('reja');
     escena.mostrarMensaje('¡La reja se está abriendo!', '#ffe08a');
     // Primero tiembla (está oxidada) y después se levanta.
     escena.tweens.add({ targets: tapa, y: suelo - 5, duration: 60, yoyo: true, repeat: 5 });
@@ -193,6 +195,7 @@ export function decir(escena, lineas) {
     const dueno = escena.jugadores.find((j) => j.nombre === quien.toLowerCase());
     const sigue = (dueno || escena.jugadores[0]).sprite;
     // (Si juega una sola persona, la burbuja dice quién habla.)
+    sonar('voz');
     const burbuja = globoPixel(escena, dueno ? texto : `${quien}: ${texto}`);
     const seguir = () => burbuja.setPosition(Math.round(sigue.x), Math.round(sigue.y - 42));
     seguir();

@@ -1,3 +1,4 @@
+import { sonar } from './sonidos.js';
 import Phaser from 'phaser';
 
 // La mini historia de antes del Nivel 1: un noticiero en pixel art.
@@ -400,6 +401,7 @@ export default class EscenaNoticiero extends Phaser.Scene {
     this.bandaTitular.setVisible(!!n.titular);
     this.centro.setText(n.centro || '');
     this.cameras.main.flash(180, 255, 255, 255);
+    sonar(n.fondo === 'estatica' ? 'estatica' : 'noticia');
 
     for (const z of this.caminantes) z.destroy();
     this.caminantes = [];

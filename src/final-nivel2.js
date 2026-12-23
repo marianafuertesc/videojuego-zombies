@@ -1,3 +1,4 @@
+import { sonar } from './sonidos.js';
 import Phaser from 'phaser';
 
 import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
@@ -145,7 +146,7 @@ function subirEscalera(escena, alSalir) {
   const subir = (nombre, x, espera, hasta) => {
     const p = fijo(escena.add.sprite(x, ALTO + 90, `${nombre}_poses`, 1).setOrigin(0.5, 1).setScale(8 / 3), 42);
     let lado = false;
-    const paso = escena.time.addEvent({ delay: 180, loop: true, callback: () => p.setFlipX((lado = !lado)) });
+    const paso = escena.time.addEvent({ delay: 180, loop: true, callback: () => { p.setFlipX((lado = !lado)); sonar('escalon', 150); } });
     escena.tweens.add({ targets: p, y: hasta, delay: espera, duration: 2300, onComplete: () => paso.remove() });
     return p;
   };
@@ -158,6 +159,7 @@ function subirEscalera(escena, alSalir) {
     escena.tweens.add({ targets: arriba, y: 106, duration: 90, yoyo: true, repeat: 3 });
   });
   escena.time.delayedCall(3300, () => {
+    sonar('tapa');
     escena.tweens.add({ targets: tapa, x: centro + 98, duration: 800, ease: 'Sine.easeInOut' });
     escena.tweens.add({ targets: luz, alpha: 1, duration: 800 });
   });
@@ -292,6 +294,7 @@ function afuera(escena) {
         const x = 80 + i * 82;
         const g = guardar(fijo(escena.add.graphics(), 54));
         dibujar(g, x, 108);
+        sonar('recoger');
         g.setAlpha(0);
         escena.tweens.add({ targets: g, alpha: 1, duration: 300 });
         guardar(letra(x, 164, nombre[0].toUpperCase() + nombre.slice(1), 8));
@@ -306,6 +309,7 @@ function afuera(escena) {
       tapa.fillStyle(0x2a3f24).fillRect(-178, 70, 356, 14);
       tapa.fillStyle(0xd9a521).fillRect(-90, 136, 30, 14).fillRect(60, 136, 30, 14);
       tapa.setPosition(ANCHO / 2, 34).setScale(1, 0);
+      sonar('puerta');
       escena.tweens.add({
         targets: tapa,
         scaleY: 1,
@@ -325,6 +329,7 @@ function afuera(escena) {
     const [camilo, mariana] = [quienes[0], quienes[1]];
     camilo.setFlipX(false); // Camilo mira hacia Mariana
     const decirle = (texto, ms) => {
+      sonar('voz');
       const globo = fijo(globoPixel(escena, texto), 65);
       globo.setPosition(mariana.x, mariana.y - 76).setScale(0);
       escena.tweens.add({ targets: globo, scale: ESCALA_GLOBO, duration: 250, ease: 'Back.easeOut' });
@@ -341,6 +346,7 @@ function afuera(escena) {
         angle: 0,
         duration: 500,
         onComplete: () => {
+          sonar('puerta');
           puerta.setVisible(false);
           baul.setVisible(false);
         },
@@ -360,6 +366,8 @@ function afuera(escena) {
         });
       });
     });
+    despues(3700, () => sonar('motorEnciende'));
+    despues(4800, () => sonar('victoria'));
     despues(4800, () => letra(ANCHO / 2, 30, `¡Nivel 2 superado!  Zombis y ratas eliminados: ${escena.zombiesEliminados}`, 9, '#111111', '#ffffff'));
     // Unos segundos para leerlo y empieza el Nivel 3, dentro del carro.
     despues(8000, () => {
