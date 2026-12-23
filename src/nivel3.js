@@ -42,6 +42,8 @@ const anchoDe = (y) => (y - HORIZONTE) * 1.5 + 4; // media carretera a la altura
 const CHARLA_CARRO = [
   ['camilo', 'Mariana, conduce. ¡Tenemos que salir de aquí!'],
   ['mariana', 'Amor, necesitaremos municiones para las armas.'],
+  ['camilo', 'En mi apartamento hay municiones.'],
+  ['mariana', 'Ok, amor. Vamos para allá.'],
 ];
 // Y lo que conversan ya andando, sin detener el juego.
 const CHARLA_VIA = [
