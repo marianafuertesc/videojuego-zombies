@@ -17,6 +17,9 @@ const LEJOS = 130; // hasta dónde se ve
 const CHOQUE = 7.5; // distancia a la que las cosas tocan el carro
 const VELOCIDAD = 24; // distancia por segundo
 const META = 1500;
+const DANO_ZOMBI = 4; // cada atropellado abolla un poco el carro
+const DANO_CHOQUE = 20; // chocar con un obstáculo u otro carro
+const CAMARA_SIGUE = 0.4; // cuánto se mueve la vista con el carro (el resto se mueve el carro)
 
 const yDe = (z) => HORIZONTE + CAMARA / z;
 const anchoDe = (y) => (y - HORIZONTE) * 1.5 + 4; // media carretera a la altura y
@@ -163,16 +166,42 @@ function crearDibujos(escena) {
     v.refresh();
   }
   // Obstáculos.
-  lienzo(escena, 'carro-chocado', 48, 34, (r) => {
-    r('#101014', 4, 24, 10, 9);
-    r('#101014', 34, 24, 10, 9);
-    r('#8e2f2a', 1, 13, 46, 15);
-    r('#a23a33', 8, 3, 31, 11);
-    r('#23303c', 11, 5, 11, 8);
-    r('#23303c', 25, 5, 11, 8);
-    r('#ffd27a', 3, 16, 6, 4);
-    r('#ffd27a', 39, 16, 6, 4);
-    r('#ff6a1a', 20, 0, 8, 5);
+  // Otros carros: por detrás (van en nuestro sentido) y de frente (vienen).
+  const carroVia = (clave, color, deFrente, extra) => {
+    lienzo(escena, clave, 48, 40, (r) => {
+      r('#101014', 3, 30, 10, 9);
+      r('#101014', 35, 30, 10, 9);
+      r('#101014', 0, 16, 48, 18);
+      r(color, 1, 17, 46, 15);
+      r('#101014', 6, 5, 36, 13);
+      r(color, 8, 6, 32, 12);
+      r('#2b4256', 11, 8, 26, 9);
+      r(deFrente ? '#fff3b0' : '#ff3b2f', 3, 20, 8, 5);
+      r(deFrente ? '#fff3b0' : '#ff3b2f', 37, 20, 8, 5);
+      r(deFrente ? '#1b1d22' : '#f2d04a', 17, 23, 14, 6);
+      if (extra) extra(r);
+    });
+  };
+  carroVia('auto-azul', '#3566b8', false);
+  carroVia('auto-verde', '#3f8f5a', false);
+  carroVia('auto-amarillo', '#e0b030', true);
+  carroVia('auto-morado', '#7a4a9a', true);
+  // Chocado: abollado, con el vidrio roto y humo.
+  carroVia('carro-chocado', '#8a8f94', false, (r) => {
+    r('#101014', 12, 8, 2, 9);
+    r('#101014', 14, 12, 8, 2);
+    r('#5a5f64', 26, 18, 14, 8);
+    r('rgba(60,60,70,0.8)', 18, 0, 14, 7);
+  });
+  // Incendiado: dos dibujos para que las llamas se muevan.
+  [0, 1].forEach((n) => {
+    carroVia(`carro-fuego-${n}`, '#3a2420', false, (r) => {
+      for (const [x, h] of [[6, 14], [15, 22], [24, 17], [33, 20]]) {
+        const alto = h + (n ? -5 : 3) * (x % 2 ? 1 : -1);
+        r('#ff6a1a', x, 22 - alto, 9, alto);
+        r('#ffc43a', x + 2, 24 - alto / 2 - 3, 5, alto / 2);
+      }
+    });
   });
   lienzo(escena, 'barrera', 40, 22, (r) => {
     r('#222', 4, 14, 4, 8);
@@ -215,7 +244,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
     this.atropellados = datos.atropellados ?? 0;
     this.granadas = 3;
     this.luces = false;
-    this.lado = 0; // posición del carro: -0.7 (izquierda) a 0.7 (derecha)
+    this.lado = 0; // posición del carro: -0.75 (izquierda) a 0.75 (derecha)
     this.cosas = [];
     this.espera = { granada: 0, pito: 0 };
     this.acabado = false;
@@ -227,7 +256,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
     // La oscuridad de la noche y el chorro de luz de las farolas del carro.
     this.noche = this.add.rectangle(0, 0, ANCHO, ALTO, 0x060818, 1).setOrigin(0).setDepth(300);
     this.farolas = this.add.graphics().setDepth(301).setVisible(false);
-    this.farolas.fillStyle(0xfff2b0, 0.16).fillTriangle(125, 160, 165, 92, 235, 92).fillTriangle(125, 160, 235, 92, 275, 160);
+    this.farolas.fillStyle(0xfff2b0, 0.2).fillTriangle(-38, 162, -10, 92, 10, 92).fillTriangle(-38, 162, 10, 92, 38, 162);
 
     this.crearCabina();
     this.crearHUD();
@@ -254,59 +283,74 @@ export default class EscenaNivel3 extends Phaser.Scene {
     this.dibujar();
   }
 
-  // El carro: angosto, en el centro, con parabrisas, capó, espejos, volante, pantalla
-  // en el tablero y las cabezas de los dos, pegaditas.
+  // Nuestro carro: una camioneta blanca destapada, vista desde atrás. Sin techo ni
+  // parales, para que no tape la calle. Todo va en un "contenedor" que se mueve entero.
   crearCabina() {
-    const poli = (g, color, puntos) => g.fillStyle(color).fillPoints(puntos.map(([x, y]) => ({ x, y })), true);
-    const g = this.add.graphics().setDepth(400);
-    // Capó blanco.
-    poli(g, 0x101216, [[138, 158], [262, 158], [300, 178], [100, 178]]);
-    poli(g, 0xdfe4ea, [[141, 160], [259, 160], [295, 178], [105, 178]]);
-    g.fillStyle(0xb8c0ca).fillRect(170, 162, 2, 14).fillRect(228, 162, 2, 14);
-    // Parales y techo (delgados, para que se vea la calle).
-    poli(g, 0x15161b, [[101, 178], [110, 178], [128, 62], [121, 62]]);
-    poli(g, 0x15161b, [[299, 178], [290, 178], [272, 62], [279, 62]]);
-    poli(g, 0x15161b, [[121, 56], [279, 56], [279, 64], [121, 64]]);
-    // Puertas, espejos y tablero.
-    for (const x of [78, 303]) {
-      g.fillStyle(0x101216).fillRect(x, 164, 19, 14);
-      g.fillStyle(0xdfe4ea).fillRect(x + 2, 166, 15, 10);
-      g.fillStyle(0x8fb4c8).fillRect(x + 4, 168, 11, 6);
-    }
-    poli(g, 0xdfe4ea, [[100, 176], [300, 176], [316, 225], [84, 225]]);
-    poli(g, 0x23252e, [[104, 176], [296, 176], [308, 225], [92, 225]]);
-    g.fillStyle(0x3a3d48).fillRect(104, 176, 192, 3);
-    // Velocímetro y rejillas del aire.
-    for (const x of [112, 124]) g.fillStyle(0x0c0d10).fillCircle(x, 186, 5).fillStyle(0xff7a3a).fillRect(x, 183, 1, 4);
-    for (const x of [270, 283]) {
-      g.fillStyle(0x0c0d10).fillRect(x, 182, 11, 8);
-      g.fillStyle(0x6b707c).fillRect(x + 1, 184, 9, 1).fillRect(x + 1, 187, 9, 1);
-    }
-    // Espejo retrovisor con un ambientador que se mece.
-    g.fillStyle(0x15161b).fillRect(187, 63, 26, 9);
-    g.fillStyle(0x8aa0b0).fillRect(189, 65, 22, 5);
-    this.colgante = this.add.container(200, 72).setDepth(401);
-    this.colgante.add([this.add.rectangle(0, 0, 1, 9, 0x15161b).setOrigin(0.5, 0), this.add.triangle(0, 13, 0, 10, 4, 0, 8, 10, 0x3fae5a)]);
+    const g = this.add.graphics();
+    const poli = (color, puntos) => g.fillStyle(color).fillPoints(puntos.map(([x, y]) => ({ x, y })), true);
+    const caja = (color, x, y, w, h, radio = 4) => g.fillStyle(color).fillRoundedRect(x, y, w, h, radio);
+    // Llantas.
+    caja(0x0b0c0f, -74, 193, 20, 30);
+    caja(0x0b0c0f, 54, 193, 20, 30);
+    // Capó (hacia adelante) con sus dos luces.
+    poli(0x101216, [[-42, 160], [42, 160], [61, 178], [-61, 178]]);
+    poli(0xf0f3f7, [[-39, 162], [39, 162], [56, 177], [-56, 177]]);
+    g.fillStyle(0xc3cbd4).fillRect(-18, 164, 2, 12).fillRect(16, 164, 2, 12);
+    g.fillStyle(0xfff3b0).fillRect(-39, 161, 9, 3).fillRect(30, 161, 9, 3);
+    // Interior: puertas, tablero y piso.
+    caja(0x101216, -68, 172, 136, 46, 8);
+    caja(0xf0f3f7, -66, 174, 132, 42, 7);
+    caja(0x23252e, -59, 177, 118, 40, 5);
+    g.fillStyle(0x454957).fillRect(-57, 178, 114, 2);
 
-    this.volante = this.add.image(137, 198, 'volante').setDepth(405);
+    // El volante, frente a Mariana.
+    this.volante = this.add.image(-37, 180, 'volante').setScale(0.85);
 
-    // La pantalla del tablero, alta, con los tres botones.
-    this.add.rectangle(200, 193, 68, 62, 0x0c0d10).setStrokeStyle(2, 0x8a8f9c).setDepth(402);
+    // La pantalla del tablero con los tres botones.
+    const piezas = [g, this.volante, this.add.rectangle(0, 184, 38, 41, 0x0c0d10).setStrokeStyle(1, 0x8a8f9c)];
     this.botones = {};
     BOTONES.forEach((b, i) => {
-      const y = 173 + i * 20;
-      const fondo = this.add.rectangle(200, y, 62, 18, 0x1c2633).setDepth(403).setInteractive({ useHandCursor: true });
+      const y = 171 + i * 13;
+      const fondo = this.add.rectangle(0, y, 34, 12, 0x1c2633).setInteractive({ useHandCursor: true });
       fondo.on('pointerdown', () => this.pulsar(b.id));
-      this.letras(200, y - 4, `${b.numero} ${b.nombre}`, 7, '#ffffff').setDepth(404);
-      const estado = this.letras(200, y + 4, '', 6, '#46d27a').setDepth(404);
+      const nombre = this.letras(0, y - 2.5, `${b.numero} ${b.nombre}`, 5, '#ffffff');
+      const estado = this.letras(0, y + 3, '', 4.5, '#46d27a');
+      piezas.push(fondo, nombre, estado);
       this.botones[b.id] = { fondo, estado };
     });
 
-    // Solo se ve la cabeza y un pedacito del cuerpo.
+    // Las dos cabezas, pegaditas.
     this.quien = {};
-    for (const [nombre, x] of [['mariana', 139], ['camilo', 261]]) {
-      this.quien[nombre] = this.add.sprite(x, 244, `${nombre}_poses`, 1).setOrigin(0.5, 1).setScale(2.5).setDepth(410);
+    for (const [nombre, x] of [['mariana', -37], ['camilo', 37]]) {
+      this.quien[nombre] = this.add.sprite(x, 224, `${nombre}_poses`, 1).setOrigin(0.5, 1).setScale(2.1);
+      piezas.push(this.quien[nombre]);
     }
+
+    // La parte de atrás: bomper, luces rojas y placa. Con eso se nota que es un carro.
+    const cola = this.add.graphics();
+    cola.fillStyle(0x101216).fillRoundedRect(-69, 204, 138, 21, 6);
+    cola.fillStyle(0xf0f3f7).fillRoundedRect(-67, 206, 134, 17, 5);
+    cola.fillStyle(0xc3cbd4).fillRect(-67, 217, 134, 6);
+    cola.fillStyle(0xd8261c).fillRect(-63, 208, 14, 8).fillRect(49, 208, 14, 8);
+    cola.fillStyle(0xf2d04a).fillRect(-17, 209, 34, 10);
+    this.golpes = this.add.graphics(); // las abolladuras
+    piezas.push(cola, this.letras(0, 214, 'ICI 024', 6, '#101216'), this.golpes);
+
+    this.carro = this.add.container(ANCHO / 2, 0, piezas).setDepth(400);
+  }
+
+  // Abolladuras, humo y fuego según cuánto daño tenga el carro.
+  mostrarDano(tiempo) {
+    const g = this.golpes;
+    g.clear().lineStyle(1, 0x3a3d48);
+    const marcas = Math.floor((100 - this.salud) / 8);
+    const sitios = [[-44, 210], [28, 211], [-52, 182], [40, 166], [-28, 168], [52, 196], [-60, 198], [22, 215], [-38, 219], [8, 167], [58, 214], [-14, 172]];
+    for (const [x, y] of sitios.slice(0, marcas)) g.lineBetween(x, y, x + 6, y + 4).lineBetween(x + 6, y + 4, x + 3, y + 8).lineBetween(x + 6, y + 4, x + 11, y + 2);
+    if (this.salud > 55 || tiempo < (this.proximoHumo || 0)) return;
+    this.proximoHumo = tiempo + (this.salud > 25 ? 170 : 80);
+    const fuego = this.salud <= 25 && Math.random() < 0.5;
+    const humo = this.add.circle(this.carro.x + Phaser.Math.Between(-30, 30), 164, fuego ? 4 : 5, fuego ? 0xff7a1f : 0x55565e, 0.85).setDepth(399);
+    this.tweens.add({ targets: humo, y: 125, scale: 2.2, alpha: 0, duration: 700, onComplete: () => humo.destroy() });
   }
 
   letras(x, y, texto, tam, color) {
@@ -334,7 +378,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
     const persona = this.quien[nombre];
     sonar('voz');
     // El globo se acerca al centro para que no se salga de la pantalla.
-    this.globo = globoPixel(this, texto).setPosition(persona.x + (nombre === 'mariana' ? 6 : -6), 164).setScale(0).setDepth(420);
+    this.globo = globoPixel(this, texto).setPosition(this.carro.x + persona.x, 150).setScale(0).setDepth(420);
     this.tweens.add({ targets: this.globo, scale: ESCALA_GLOBO, duration: 220, ease: 'Back.easeOut' });
     this.avance.setText('Enter: seguir');
   }
@@ -366,13 +410,20 @@ export default class EscenaNivel3 extends Phaser.Scene {
   }
 
   oleada() {
-    const carril = () => Phaser.Math.RND.pick([-0.6, 0, 0.6]) + Phaser.Math.FloatBetween(-0.12, 0.12);
-    if (Math.random() < 0.35) {
-      this.crearCosa('obstaculo', Math.random() < 0.5 ? 'carro-chocado' : 'barrera', carril(), LEJOS);
+    const carril = () => Phaser.Math.RND.pick([-0.66, 0, 0.66]);
+    const azar = Math.random();
+    if (azar < 0.2) {
+      // Carro abandonado, chocado, en llamas o una barrera.
+      this.crearCosa('obstaculo', Phaser.Math.RND.pick(['carro-chocado', 'carro-fuego-0', 'barrera']), carril(), LEJOS);
+    } else if (azar < 0.4) {
+      // Carros andando: por la derecha van como nosotros; por la izquierda vienen de frente.
+      const vienen = Math.random() < 0.5;
+      const auto = this.crearCosa('obstaculo', Phaser.Math.RND.pick(vienen ? ['auto-amarillo', 'auto-morado'] : ['auto-azul', 'auto-verde']), vienen ? -0.66 : 0.66, LEJOS);
+      auto.propia = vienen ? 14 : -11; // velocidad de ese carro (se suma a la nuestra)
     } else {
       const cuantos = Phaser.Math.Between(1, 3);
       for (let i = 0; i < cuantos; i++) {
-        this.crearCosa('zombi', Phaser.Math.RND.pick(['zombi', 'zombi_chica', 'zombi_balde']), carril(), LEJOS - i * 5);
+        this.crearCosa('zombi', Phaser.Math.RND.pick(['zombi', 'zombi_chica', 'zombi_balde']), carril() + Phaser.Math.FloatBetween(-0.15, 0.15), LEJOS - i * 5);
       }
     }
   }
@@ -425,14 +476,14 @@ export default class EscenaNivel3 extends Phaser.Scene {
     this.espera.granada = this.time.now + 1500;
     this.granadas--;
     sonar('lanzar');
-    const bomba = this.add.image(262, 180, 'granada').setScale(3).setDepth(295);
-    this.tweens.add({ targets: bomba, x: ANCHO / 2, scale: 1, angle: 540, duration: 700 });
+    const bomba = this.add.image(this.carro.x + 37, 180, 'granada').setScale(3).setDepth(295);
+    this.tweens.add({ targets: bomba, x: this.carro.x, scale: 1, angle: 540, duration: 700 });
     this.tweens.add({ targets: bomba, y: 70, duration: 350, yoyo: false, ease: 'Sine.easeOut', onComplete: () => this.tweens.add({ targets: bomba, y: yDe(26), duration: 350, ease: 'Sine.easeIn' }) });
     this.time.delayedCall(720, () => {
       bomba.destroy();
       sonar('explosion');
       this.cameras.main.shake(350, 0.012);
-      const fuego = this.add.circle(ANCHO / 2, yDe(26) - 10, 8, 0xffd54a).setDepth(296);
+      const fuego = this.add.circle(bomba.x, yDe(26) - 10, 8, 0xffd54a).setDepth(296);
       this.tweens.add({ targets: fuego, radius: 70, alpha: 0, duration: 450, onUpdate: () => fuego.setFillStyle(0xff8a2a), onComplete: () => fuego.destroy() });
       for (const c of [...this.cosas]) {
         if (c.z < 12 || c.z > 55 || Math.abs(c.u) > 1) continue;
@@ -443,18 +494,27 @@ export default class EscenaNivel3 extends Phaser.Scene {
   }
 
   chocar() {
-    this.salud = Math.max(0, this.salud - 25);
     sonar('choque');
     this.cameras.main.shake(350, 0.018);
     this.cameras.main.flash(200, 180, 30, 30);
-    if (this.salud > 0) return;
+    this.danar(DANO_CHOQUE);
+  }
+
+  // El carro pierde resistencia. Si llega a cero, se pierde una vida y el nivel reinicia.
+  danar(cuanto) {
+    this.salud = Math.max(0, this.salud - cuanto);
+    if (this.salud > 0 || this.acabado) return;
     this.acabado = true;
     this.vidas--;
+    sonar('explosion');
     sonar('caida');
     if (this.motor) this.motor.apagar();
-    this.aviso(this.vidas > 0 ? `¡Se dañó el carro!\nQuedan ${this.vidas} vida${this.vidas === 1 ? '' : 's'}` : 'Los infectaron...', 2500);
+    const fuego = this.add.circle(this.carro.x, 185, 12, 0xff8a2a).setDepth(450);
+    this.tweens.add({ targets: fuego, radius: 90, alpha: 0, duration: 900, onComplete: () => fuego.destroy() });
+    this.aviso(this.vidas > 0 ? `¡El carro se dañó!\nQuedan ${this.vidas} vida${this.vidas === 1 ? '' : 's'}` : 'El carro se dañó...\nLos infectaron', 2600);
+    this.dibujar();
     const quedan = this.vidas;
-    this.time.delayedCall(2500, () => this.scene.restart({ vidas: quedan > 0 ? quedan : 3, sinCharla: true }));
+    this.time.delayedCall(2700, () => this.scene.restart({ vidas: quedan > 0 ? quedan : 3, sinCharla: true }));
   }
 
   ganar() {
@@ -480,10 +540,10 @@ export default class EscenaNivel3 extends Phaser.Scene {
     for (const b of BOTONES) if (una(t[b.tecla])) this.pulsar(b.id);
 
     const giro = (t.D.isDown || t.RIGHT.isDown ? 1 : 0) - (t.A.isDown || t.LEFT.isDown ? 1 : 0);
-    this.lado = Phaser.Math.Clamp(this.lado + giro * 1.3 * dt, -0.75, 0.75);
-    for (const p of Object.values(this.quien)) p.angle = giro * 3; // se inclinan al girar
+    this.lado = Phaser.Math.Clamp(this.lado + giro * 1.5 * dt, -0.75, 0.75);
+    this.carro.y = Math.floor(tiempo / 90) % 2; // vibra con el motor
+    for (const p of Object.values(this.quien)) p.angle = giro * 4; // se inclinan al girar
     this.volante.angle = Phaser.Math.Linear(this.volante.angle, giro * 50, 0.2);
-    this.colgante.angle = Phaser.Math.Linear(this.colgante.angle, -giro * 25 + Math.sin(tiempo / 220) * 6, 0.1);
     this.motor.tono(58 + Math.abs(giro) * 8 + Math.sin(tiempo / 90) * 3);
 
     this.recorrido += VELOCIDAD * dt;
@@ -494,19 +554,23 @@ export default class EscenaNivel3 extends Phaser.Scene {
 
     for (const c of [...this.cosas]) {
       const antes = c.z;
-      c.z -= VELOCIDAD * dt;
+      c.z -= (VELOCIDAD + (c.propia || 0)) * dt;
+      if (c.s.texture.key.startsWith('carro-fuego')) c.s.setTexture(`carro-fuego-${Math.floor(tiempo / 130) % 2}`);
       if (c.huye) c.u = Phaser.Math.Clamp(c.u + c.huye * 1.6 * dt, -1.3, 1.3);
       // ¿Acaba de llegar a la altura del carro y está en nuestro camino?
-      if (antes > CHOQUE && c.z <= CHOQUE && Math.abs(c.u - this.lado) < (c.tipo === 'zombi' ? 0.36 : 0.42)) {
+      if (antes > CHOQUE && c.z <= CHOQUE && Math.abs(c.u - this.lado) < (c.tipo === 'zombi' ? 0.38 : 0.45)) {
         if (c.tipo === 'zombi') {
           sonar('atropello');
           this.cameras.main.shake(120, 0.006);
           this.matarZombi(c);
+          this.danar(DANO_ZOMBI);
+          if (this.acabado) return;
           continue;
         }
         if (c.tipo === 'obstaculo') {
           this.quitar(c);
           this.chocar();
+          if (this.acabado) return;
           continue;
         }
       }
@@ -520,6 +584,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
     }
 
     this.dibujar();
+    this.mostrarDano(tiempo);
     if (this.recorrido >= META) this.ganar();
   }
 
@@ -530,7 +595,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
     const tarde = Phaser.Math.Clamp((this.recorrido / META - 0.1) / 0.7, 0, 1);
     this.cielo.clear();
     CIELO_DIA.forEach((color, i) => this.cielo.fillStyle(mezclar(color, CIELO_NOCHE[i], tarde)).fillRect(0, i * 12, ANCHO, 12));
-    const centro = (y) => ANCHO / 2 - this.lado * anchoDe(y);
+    const centro = (y) => ANCHO / 2 - this.lado * CAMARA_SIGUE * anchoDe(y);
     for (let y = HORIZONTE; y < ALTO; y++) {
       const mundo = CAMARA / (y - HORIZONTE + 0.5) + this.recorrido;
       const franja = Math.floor(mundo / 6) % 2 === 0;
@@ -543,6 +608,8 @@ export default class EscenaNivel3 extends Phaser.Scene {
       if (franja) g.fillStyle(0xf2d04a).fillRect(x - w * 0.34, y, w * 0.025, 1).fillRect(x + w * 0.32, y, w * 0.025, 1);
     }
     this.ciudad.x = -this.lado * 3;
+    this.carro.x = ANCHO / 2 + this.lado * (1 - CAMARA_SIGUE) * anchoDe(yDe(CHOQUE));
+    this.farolas.x = this.carro.x;
 
     for (const c of this.cosas) {
       const y = yDe(c.z);
