@@ -34,14 +34,12 @@ const ESC_TEXTURA = 1 / ZOOM; // los .png del mapa y de la reja tienen 3 px por 
 // Convierte una medida de la imagen original a una medida del mundo.
 const P = (v) => v * ESC;
 
-// Los personajes (y los zombis) se dibujan 25 % más grandes para que queden
-// proporcionales al edificio. La caja de choque crece con ellos.
-const TAMANO_PERSONAJE = 2;
-// El zombi (de lado, píxeles exactos) mide 36 px con el cono: x1.5 lo deja en ~54 px.
-const ESCALA_ZOMBI = 1.75;
-// Marlon es un jefe: su dibujo mide 34 px de alto y se amplía x2 (unos 68 px), más
-// grande que los jugadores (51 px). Escala entera = píxeles parejos.
-const ESCALA_MARLON = 2;
+// Tamaño de los dibujos. Estos números hacen que cada cuadrito del dibujo mida un número
+// entero de píxeles en pantalla (x ZOOM), para que no se vean deformes.
+const TAMANO_PERSONAJE = 8 / 3; // jugadores: unos 77 px de alto en el mundo
+const ESCALA_ZOMBI = 7 / 3;
+const ESCALA_MARLON = 8 / 3;    // Marlon es el jefe: más grande que los jugadores
+const ESCALA_SOTO = 2;
 
 // --- Combate ------------------------------------------------------------------------
 // Vida de cada jugador (su propia barra). Un zombi le quita 20 (5 golpes la vacían) y
@@ -379,7 +377,7 @@ class EscenaPrueba extends Phaser.Scene {
     this.actualizarMarcadores();
 
     // --- Soto, esperando en el balcón de la maleta (3.er piso, a la izquierda) ---------
-    this.soto = this.add.sprite(P(SOTO.x), P(SOTO.y), 'soto', 2).setOrigin(0.5, 1).setScale(1.5).setDepth(3);
+    this.soto = this.add.sprite(P(SOTO.x), P(SOTO.y), 'soto', 2).setOrigin(0.5, 1).setScale(ESCALA_SOTO).setDepth(3);
     this.teclasAvanzar = [tecla(KC.ENTER), tecla(KC.SPACE)];
     // Mensaje de texto de Soto al empezar el nivel (solo la primera vez, no al reintentar).
     if (!this.esReinicio) {
@@ -641,7 +639,7 @@ class EscenaPrueba extends Phaser.Scene {
   empezarBeso(x, y) {
     this.faseFinal = 'beso';
     for (const j of this.jugadores) j.sprite.setVisible(false);
-    const k = this.add.sprite(x, y, 'beso', 0).setOrigin(0.5, 1).setScale(1.3).setDepth(5);
+    const k = this.add.sprite(x, y, 'beso', 0).setOrigin(0.5, 1).setScale(5 / 3).setDepth(5);
     const orden = [0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 4, 4, 4, 4];
     let n = 0;
     this.time.addEvent({
@@ -806,9 +804,9 @@ class EscenaPrueba extends Phaser.Scene {
   crearJugador(nombre, x, teclas) {
     // Dibujo de 32x32, pero la "caja de choque" (hitbox) es más pequeña y ajustada
     // al cuerpo: 12 de ancho x 29 de alto, centrada en el dibujo.
-    const sprite = this.physics.add.sprite(x, P(PLANTA_BAJA) - 30, nombre, 0);
+    const sprite = this.physics.add.sprite(x, P(PLANTA_BAJA) - 42, nombre, 0);
     sprite.setScale(TAMANO_PERSONAJE);
-    sprite.body.setSize(12, 29).setOffset(10, 2);
+    sprite.body.setSize(9, 29).setOffset(11.5, 2);
     sprite.setCollideWorldBounds(true);
 
     // Animación de caminar: los 4 cuadros en bucle (6 cuadros por segundo).
@@ -1061,7 +1059,7 @@ class EscenaPrueba extends Phaser.Scene {
     const z = this.zombies.create(P((desde + hasta) / 2), P(piso) - 50, variante, 0);
     z.setScale(ESCALA_ZOMBI);
     // Caja de choque (en px del dibujo): el cuerpo sin los brazos.
-    z.body.setSize(12, 35).setOffset(10, filaPies - 34);
+    z.body.setSize(9, 35).setOffset(11.5, filaPies - 34);
     z.cuadrosDerrota = [6]; // al vencerlo se queda en el cuadro de golpe (con sangre)
     z.cuadroAtaque = 5;     // brazos extendidos
     z.cuadroHerido = 6;     // el cuadro con sangre cuando lo golpean
@@ -1082,7 +1080,7 @@ class EscenaPrueba extends Phaser.Scene {
   crearMarlon(piso, desde, hasta) {
     const m = this.zombies.create(P((desde + hasta) / 2), P(piso) - 60, 'marlon', 0);
     m.setScale(ESCALA_MARLON);
-    m.body.setSize(12, 34).setOffset(12, 1); // el cuerpo; los pies en la fila 34 del dibujo
+    m.body.setSize(9, 34).setOffset(13.5, 1); // el cuerpo; los pies en la fila 34 del dibujo
     m.cuadrosDerrota = [6]; // al vencerlo se queda en el cuadro de golpe
     m.cuadroAtaque = 5;     // ataque con la regla
     m.salud = m.saludMax = SALUD_MARLON;
@@ -1351,8 +1349,9 @@ class EscenaPrueba extends Phaser.Scene {
       const cuerpo = j.sprite.body;
       const dir = j.mirando ? 1 : -1;
       // La zona del golpe: un rectángulo delante del jugador, del alto de su cuerpo.
-      const x0 = dir > 0 ? cuerpo.center.x : cuerpo.center.x - cuerpo.halfWidth - arma.alcance;
-      const zona = new Phaser.Geom.Rectangle(x0, cuerpo.y, cuerpo.halfWidth + arma.alcance, cuerpo.height);
+      const alcance = arma.alcance * (TAMANO_PERSONAJE / 2); // brazos más largos, más alcance
+      const x0 = dir > 0 ? cuerpo.center.x : cuerpo.center.x - cuerpo.halfWidth - alcance;
+      const zona = new Phaser.Geom.Rectangle(x0, cuerpo.y, cuerpo.halfWidth + alcance, cuerpo.height);
       for (const z of this.zombies.getChildren()) {
         if (z.muriendo || !z.body.enable) continue;
         const caja = new Phaser.Geom.Rectangle(z.body.x, z.body.y, z.body.width, z.body.height);
