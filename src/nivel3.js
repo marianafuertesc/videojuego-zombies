@@ -297,7 +297,9 @@ export default class EscenaNivel3 extends Phaser.Scene {
   preload() {
     for (const n of ['mariana', 'camilo']) {
       this.load.spritesheet(`${n}_poses`, `assets/personajes/${n}_poses.png`, { frameWidth: 32, frameHeight: 32 });
+      this.load.spritesheet(n, `assets/personajes/${n}_caminar.png`, { frameWidth: 32, frameHeight: 32 });
     }
+    this.load.image('torre1', 'assets/niveles/torre1.webp'); // el parqueadero de la Torre 1 (llegada)
     this.load.spritesheet('zombi', 'assets/personajes/zombi.png', { frameWidth: 34, frameHeight: 38 });
     for (const v of ['zombi_chica', 'zombi_balde']) {
       this.load.spritesheet(v, `assets/personajes/${v}.png`, { frameWidth: 34, frameHeight: 42 });
@@ -927,7 +929,77 @@ export default class EscenaNivel3 extends Phaser.Scene {
       sonar('motorEnciende');
     });
     mover(7300, { x: 294, abajo: 142, escala: 0.28 }, 1800);
-    this.time.delayedCall(9500, () => this.ganar());
+    this.time.delayedCall(9500, () => {
+      const c = this.cameras.main;
+      c.fadeOut(600, 0, 0, 0);
+      c.once('camerafadeoutcomplete', () => {
+        this.parqueadero();
+        c.fadeIn(600, 0, 0, 0);
+      });
+    });
+  }
+
+  // Final: parquean la camioneta golpeada, se bajan y caminan hasta la puerta de la Torre 1.
+  parqueadero() {
+    this.callar();
+    this.textures.get('torre1').setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.add.image(0, 0, 'torre1').setOrigin(0).setDisplaySize(ANCHO, ALTO).setDepth(600);
+    this.camionetaGolpeada();
+
+    const bajarse = (nombre, espera, x, y) => {
+      const clave = 'n3-camina-' + nombre;
+      if (!this.anims.exists(clave)) {
+        this.anims.create({ key: clave, frames: this.anims.generateFrameNumbers(nombre, { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
+      }
+      const p = this.add.sprite(x, y, nombre, 0).setOrigin(0.5, 30 / 32).setScale(1.4).setDepth(610).setAlpha(0);
+      this.time.delayedCall(espera, () => {
+        sonar('puerta');
+        this.tweens.add({ targets: p, alpha: 1, duration: 250 });
+      });
+      // Primero caminan por el parqueadero hasta el andén...
+      this.time.delayedCall(espera + 700, () => {
+        p.setFlipX(true).play(clave); // el dibujo mira a la izquierda: se voltea
+        this.tweens.add({ targets: p, x: 357, y: 214, duration: (357 - x) * 14, onComplete: () => {
+          // ...y suben de espaldas hasta la puerta.
+          p.stop();
+          p.setFlipX(false);
+          p.setTexture(`${nombre}_poses`, 1);
+          this.tweens.add({ targets: p, x: 332, y: 187, scale: 1.2, duration: 1300, onComplete: () => {
+            sonar('puerta');
+            this.tweens.add({ targets: p, alpha: 0, duration: 300 });
+          } });
+        } });
+      });
+    };
+    bajarse('camilo', 800, 112, 212);
+    bajarse('mariana', 1900, 106, 216);
+    this.time.delayedCall(8200, () => this.ganar());
+  }
+
+  // Abolladuras, vidrio roto, sangre y humo sobre la camioneta parqueada del fondo.
+  camionetaGolpeada() {
+    const g = this.add.graphics().setDepth(601);
+    const poli = (color, puntos, alfa = 1) => g.fillStyle(color, alfa).fillPoints(puntos.map(([x, y]) => ({ x, y })), true);
+    // La placa de ustedes.
+    g.fillStyle(0xf2d04a).fillRect(49, 192, 19, 6);
+    this.letras(58.5, 195, 'UWU 067', 4, '#17121c').setDepth(602);
+    // Vidrio de atrás estrellado.
+    g.lineStyle(0.6, 0xe8f4ff);
+    for (const [x, y] of [[43, 165], [50, 173], [66, 164], [75, 168], [70, 174], [55, 163]]) g.lineBetween(61, 169, x, y);
+    g.strokeCircle(61, 169, 2.5);
+    // Abolladuras, rayones y el stop derecho roto.
+    poli(0x6d6478, [[40, 185], [47, 182], [51, 188], [45, 191]], 0.8);
+    poli(0x6d6478, [[84, 196], [93, 192], [92, 201], [86, 202]], 0.8);
+    poli(0x2e2834, [[76, 177], [81, 180], [78, 183], [83, 186], [75, 185]]);
+    g.lineStyle(0.7, 0x4a4454).lineBetween(36, 195, 48, 201).lineBetween(70, 183, 88, 179).lineBetween(72, 186, 86, 184);
+    g.fillStyle(0x8a1d24);
+    for (const [x, y, r] of [[89, 186, 2.5], [92, 189, 1.2], [39, 180, 1.8], [80, 200, 1.4]]) g.fillCircle(x, y, r);
+    g.fillRect(88, 187, 1.2, 6);
+    // Humo saliendo de adelante.
+    for (let i = 0; i < 5; i++) {
+      const humo = this.add.circle(88, 162, 3, 0x55565e, 0.8).setDepth(603);
+      this.tweens.add({ targets: humo, x: 100, y: 118, scale: 3, alpha: 0, duration: 2000, delay: i * 400, repeat: -1 });
+    }
   }
 
   ganar() {
