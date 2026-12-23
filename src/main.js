@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import EscenaNoticiero from './noticiero.js';
+import crearNivel2 from './nivel2.js';
 
 // Lo que se ve en pantalla: 480x270 = 30x17 bloques de 16 px.
 // (Antes 480x270. Con 400x225 todo se ve 20 % más grande, o sea "más zoom".)
@@ -150,8 +151,8 @@ const RAMPAS = [
 const PASOS = [];
 
 class EscenaPrueba extends Phaser.Scene {
-  constructor() {
-    super('EscenaPrueba');
+  constructor(clave = 'EscenaPrueba') {
+    super(clave);
   }
 
   // preload() carga las imágenes ANTES de que empiece la escena.
@@ -220,6 +221,9 @@ class EscenaPrueba extends Phaser.Scene {
     this.enDialogo = false;
     this.sotoHablo = false;
 
+    this.mundoAncho = MUNDO_ANCHO;
+    this.mundoAlto = MUNDO_ALTO;
+    this.terminando = false;
     this.crearTexturas();
 
     // --- El edificio de fondo (tu imagen). No es pixel art puro, así que le pedimos
@@ -227,32 +231,8 @@ class EscenaPrueba extends Phaser.Scene {
     this.textures.get('mapa1').setFilter(Phaser.Textures.FilterMode.LINEAR);
     this.textures.get('reja').setFilter(Phaser.Textures.FilterMode.LINEAR);
 
-    // Las letras se dibujan con el mismo detalle que la pantalla (si no, se verían borrosas).
-    if (!this.textosNitidos) {
-      this.textosNitidos = true;
-      const crearTexto = this.add.text;
-      this.add.text = (x, y, texto, estilo) => crearTexto.call(this.add, x, y, texto, { resolution: ZOOM, ...estilo });
-    }
-    this.anims.create({
-      key: 'marlon-caminar',
-      frames: this.anims.generateFrameNumbers('marlon', { start: 1, end: 4 }),
-      frameRate: 6,
-      repeat: -1,
-    });
-    for (const v of ['zombi_chica', 'zombi_balde']) {
-      this.anims.create({
-        key: v + '-caminar',
-        frames: this.anims.generateFrameNumbers(v, { start: 1, end: 4 }),
-        frameRate: 6,
-        repeat: -1,
-      });
-    }
-    this.anims.create({
-      key: 'zombi-caminar',
-      frames: this.anims.generateFrameNumbers('zombi', { start: 1, end: 4 }),
-      frameRate: 6,
-      repeat: -1,
-    });
+    this.prepararTextos();
+    this.crearAnimaciones();
     this.add.image(0, 0, 'mapa1').setOrigin(0).setScale(ESC_TEXTURA).setDepth(-10);
 
     // --- El mundo y la cámara --------------------------------------------------
@@ -312,6 +292,63 @@ class EscenaPrueba extends Phaser.Scene {
       .setDepth(6)
       .setVisible(false);
 
+    this.crearJugadores();
+    // La cámara sigue un punto invisible ubicado en el MEDIO entre los dos jugadores.
+    this.seguirCamara(1);
+
+    this.crearMarcadores();
+
+    // --- Soto, esperando en el balcón de la maleta (3.er piso, a la izquierda) ---------
+    this.soto = this.add.sprite(P(SOTO.x), P(SOTO.y), 'soto', 2).setOrigin(0.5, 1).setScale(ESCALA_SOTO).setDepth(3);
+    const KC = Phaser.Input.Keyboard.KeyCodes;
+    this.teclasAvanzar = [KC.ENTER, KC.SPACE].map((c) => this.input.keyboard.addKey(c));
+    // Mensaje de texto de Soto al empezar el nivel (solo la primera vez, no al reintentar).
+    if (!this.esReinicio) {
+      const mensaje = () => this.iniciarDialogo(DIALOGO_MENSAJE, null, true);
+      // (En ?prueba se salta la escena, igual que el noticiero.)
+      if (CON_NOTICIERO) this.escenaDeCharla(DIALOGO_INICIO, mensaje);
+      else this.time.delayedCall(400, mensaje);
+    }
+  }
+
+  prepararTextos() {
+    // Las letras se dibujan con el mismo detalle que la pantalla (si no, se verían borrosas).
+    if (!this.textosNitidos) {
+      this.textosNitidos = true;
+      const crearTexto = this.add.text;
+      this.add.text = (x, y, texto, estilo) => crearTexto.call(this.add, x, y, texto, { resolution: ZOOM, ...estilo });
+    }
+  }
+
+  // Crea una animación solo si no existe (las comparten los dos niveles).
+  animacion(datos) {
+    if (!this.anims.exists(datos.key)) this.anims.create(datos);
+  }
+
+  crearAnimaciones() {
+    this.animacion({
+      key: 'marlon-caminar',
+      frames: this.anims.generateFrameNumbers('marlon', { start: 1, end: 4 }),
+      frameRate: 6,
+      repeat: -1,
+    });
+    for (const v of ['zombi_chica', 'zombi_balde']) {
+      this.animacion({
+        key: v + '-caminar',
+        frames: this.anims.generateFrameNumbers(v, { start: 1, end: 4 }),
+        frameRate: 6,
+        repeat: -1,
+      });
+    }
+    this.animacion({
+      key: 'zombi-caminar',
+      frames: this.anims.generateFrameNumbers('zombi', { start: 1, end: 4 }),
+      frameRate: 6,
+      repeat: -1,
+    });
+  }
+
+  crearJugadores() {
     // --- Los dos jugadores ------------------------------------------------------------
     // Provisional: los dos en el mismo teclado. Más adelante, cada uno en su computador.
     const KC = Phaser.Input.Keyboard.KeyCodes;
@@ -341,10 +378,10 @@ class EscenaPrueba extends Phaser.Scene {
       sobra.sprite.destroy();
       sobra.imagenAtaque.destroy();
     }
-    // La cámara sigue un punto invisible ubicado en el MEDIO entre los dos jugadores.
     this.puntoCamara = this.add.rectangle(P(350), P(PLANTA_BAJA - 40), 1, 1).setVisible(false);
-    this.seguirCamara(1);
+  }
 
+  crearMarcadores() {
     // --- Marcadores (HUD): pegados a la pantalla con setScrollFactor(0) -----------
     const estilo = { fontFamily: 'monospace', fontSize: '10px', color: '#ffffff' };
     this.textoVidas = this.add.text(8, 6, '', estilo).setScrollFactor(0).setDepth(10);
@@ -384,17 +421,6 @@ class EscenaPrueba extends Phaser.Scene {
       }
     }
     this.actualizarMarcadores();
-
-    // --- Soto, esperando en el balcón de la maleta (3.er piso, a la izquierda) ---------
-    this.soto = this.add.sprite(P(SOTO.x), P(SOTO.y), 'soto', 2).setOrigin(0.5, 1).setScale(ESCALA_SOTO).setDepth(3);
-    this.teclasAvanzar = [tecla(KC.ENTER), tecla(KC.SPACE)];
-    // Mensaje de texto de Soto al empezar el nivel (solo la primera vez, no al reintentar).
-    if (!this.esReinicio) {
-      const mensaje = () => this.iniciarDialogo(DIALOGO_MENSAJE, null, true);
-      // (En ?prueba se salta la escena, igual que el noticiero.)
-      if (CON_NOTICIERO) this.escenaDeCharla(DIALOGO_INICIO, mensaje);
-      else this.time.delayedCall(400, mensaje);
-    }
   }
 
   // ---------------------------------------------------------------------------
@@ -713,11 +739,11 @@ class EscenaPrueba extends Phaser.Scene {
     });
   }
 
-  // Por ahora, después de la charla queda este cartel (aquí empezará el Nivel 2).
+  // Después de la charla sale este cartel y empieza el Nivel 2.
   cartelNivel2() {
     this.add.rectangle(0, 0, ANCHO, ALTO, 0x000000).setOrigin(0).setScrollFactor(0).setDepth(32);
     this.add
-      .text(ANCHO / 2, ALTO / 2, 'Nivel 2: rumbo al F\n(viene pronto)', {
+      .text(ANCHO / 2, ALTO / 2, 'Nivel 2: rumbo al F', {
         fontFamily: 'monospace',
         fontSize: '14px',
         color: '#ffffff',
@@ -726,6 +752,7 @@ class EscenaPrueba extends Phaser.Scene {
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(33);
+    this.time.delayedCall(2000, () => this.scene.start('Nivel2', { vidas: this.vidas }));
   }
 
   // Muestra un mensaje en la pantallita (reemplaza al anterior, como un SMS de Nokia).
@@ -1158,6 +1185,7 @@ class EscenaPrueba extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(10);
     this.tweens.add({ targets: t, alpha: 0, delay: 3500, duration: 800, onComplete: () => t.destroy() });
+    return t;
   }
 
   // Marlon cae y suelta la tarjeta de acceso (una tarjeta chiquita que brilla).
@@ -1465,8 +1493,8 @@ class EscenaPrueba extends Phaser.Scene {
   // La cámara persigue suavemente el punto medio entre los jugadores, sin salirse del mapa.
   seguirCamara(suavidad = 0.1) {
     const c = this.cameras.main;
-    const x = Phaser.Math.Clamp(this.puntoCamara.x - ANCHO / 2, 0, MUNDO_ANCHO - ANCHO);
-    const y = Phaser.Math.Clamp(this.puntoCamara.y - ALTO / 2, 0, MUNDO_ALTO - ALTO);
+    const x = Phaser.Math.Clamp(this.puntoCamara.x - ANCHO / 2, 0, this.mundoAncho - ANCHO);
+    const y = Phaser.Math.Clamp(this.puntoCamara.y - ALTO / 2, 0, this.mundoAlto - ALTO);
     c.setScroll(c.scrollX + (x - c.scrollX) * suavidad, c.scrollY + (y - c.scrollY) * suavidad);
   }
 
@@ -1784,6 +1812,13 @@ class EscenaPrueba extends Phaser.Scene {
   }
 }
 
+const Nivel2 = crearNivel2(EscenaPrueba);
+// ?nivel=2 empieza directamente en el Nivel 2 (para probarlo).
+const ESCENAS =
+  PARAMS.get('nivel') === '2'
+    ? [Nivel2]
+    : [...(CON_NOTICIERO ? [EscenaNoticiero] : []), EscenaPrueba, Nivel2];
+
 const config = {
   type: Phaser.AUTO,
   width: ANCHO * ZOOM,
@@ -1801,7 +1836,7 @@ const config = {
     arcade: { gravity: { y: 900 }, debug: false },
   },
   // La primera de la lista es la que arranca.
-  scene: CON_NOTICIERO ? [EscenaNoticiero, EscenaPrueba] : [EscenaPrueba],
+  scene: ESCENAS,
 };
 
 // Guardamos el juego en window.juego solo para poder inspeccionarlo desde la consola.

@@ -263,3 +263,6 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 
 - Al superar el Nivel 1 hay una charla (`DIALOGO_NIVEL2` en `src/main.js`): Mariana tiene una maleta llena de armas en el carro de su papá, en el F, al otro lado de la universidad.
 - Objetivo del Nivel 2: cruzar la universidad llena de zombis hasta el carro.
+- Recorrido (un solo piso, `src/nivel2.js`): salida → Wonka → camino de cemento → edificio L (Medicina) → calle → 2 canchas de tenis → coliseo → puentecito → baños → camioneta blanca.
+- Los fondos actuales son un boceto dibujado con código; falta el arte final y decidir los obstáculos.
+- Para probarlo: `?prueba&nivel=2` (teclas 1-6 saltan por el camino, 7 va al carro).
