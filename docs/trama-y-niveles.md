@@ -252,4 +252,4 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - Del tercer piso (Marlon) se baja caminando hacia la escalera.
 - Se quitó la baranda doble de la escalera que sube de la planta baja al segundo piso.
 
-- Antes del mensaje de Soto hay una escena de Camilo y Mariana (rayos y relámpago). La respuesta de Mariana está en `DIALOGO_INICIO` en `src/main.js`.
+- Antes del mensaje de Soto hay una escena de Camilo y Mariana (rayos de fondo y acercamiento a quien habla). La respuesta de Mariana está en `DIALOGO_INICIO` en `src/main.js`.

@@ -456,10 +456,6 @@ class EscenaPrueba extends Phaser.Scene {
       const b = a + Math.PI / 18;
       rayos.fillTriangle(0, 0, Math.cos(a) * 340, Math.sin(a) * 340, Math.cos(b) * 340, Math.sin(b) * 340);
     }
-    // El relámpago del medio, en zigzag.
-    const rayo = this.add.graphics();
-    const puntos = [[214, 6], [190, 74], [206, 74], [182, 156], [222, 62], [204, 62], [232, 6]];
-    rayo.fillStyle(0xffe45c, 1).fillPoints(puntos.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
     const camilo = this.add.sprite(96, ALTO - 62, 'camilo', 0).setOrigin(0.5, 1).setScale(4).setFlipX(true);
     const mariana = this.add.sprite(ANCHO - 96, ALTO - 62, 'mariana', 0).setOrigin(0.5, 1).setScale(4);
     const marco = this.add.graphics();
@@ -476,14 +472,28 @@ class EscenaPrueba extends Phaser.Scene {
     const pista = this.add
       .text(ANCHO - 14, ALTO - 18, '▼ Enter', { fontFamily: 'monospace', fontSize: '8px', color: '#aaaaaa' })
       .setOrigin(1, 0);
-    caja.add([fondo, rayos, rayo, camilo, mariana, marco, this.dialogoNombre, this.dialogoTexto, pista]);
+    // El "plano" (rayos y personajes) va aparte para poder acercarlo sin mover la caja de texto.
+    const plano = this.add.container(0, 0, [rayos, camilo, mariana]);
+    caja.add([fondo, plano, marco, this.dialogoNombre, this.dialogoTexto, pista]);
     this.dialogoCaja = caja;
 
     const giro = this.tweens.add({ targets: rayos, angle: 360, duration: 40000, repeat: -1 });
-    const brillo = this.tweens.add({ targets: rayo, alpha: 0.25, duration: 90, yoyo: true, repeat: -1, repeatDelay: 900 });
+    // Acercamiento a la cara de quien habla (queda en el centro, arriba de la caja).
+    this.enfocar = (quien) => {
+      const persona = quien === 'Camilo' ? camilo : mariana;
+      const zoom = 1.8;
+      this.tweens.add({
+        targets: plano,
+        scale: zoom,
+        x: cx - persona.x * zoom,
+        y: 80 - 68 * zoom,
+        duration: 450,
+        ease: 'Sine.easeInOut',
+      });
+    };
     this.dialogoFin = () => {
       giro.stop();
-      brillo.stop();
+      this.enfocar = null;
       alTerminar();
     };
     this.mostrarLineaDialogo();
@@ -718,6 +728,7 @@ class EscenaPrueba extends Phaser.Scene {
       return;
     }
     const [quien, texto] = this.dialogoLineas[this.dialogoPos];
+    if (this.enfocar) this.enfocar(quien);
     const colores = { Soto: '#7fd1ff', Camilo: '#ffd54a', Mariana: '#ff8a8a' };
     this.dialogoNombre
       .setText((this.dialogoEsMensaje ? '[Mensaje] ' : '') + quien)
