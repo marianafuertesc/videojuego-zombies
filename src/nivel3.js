@@ -45,13 +45,6 @@ const CHARLA_CARRO = [
   ['camilo', 'En mi apartamento hay municiones.'],
   ['mariana', 'Ok, amor. Vamos para allá.'],
 ];
-// Y lo que conversan ya andando, sin detener el juego.
-const CHARLA_VIA = [
-  ['mariana', 'Tenemos las armas, pero necesitamos ropa, comida y municiones.'],
-  ['camilo', 'Está bien, podemos ir a mi apartamento.'],
-  ['mariana', 'Sí, ese es el mejor lugar para ir, porque hay municiones, según Camilo.'],
-];
-
 // El camino por tramos. `hasta` = porcentaje del recorrido; `lados` = lo que se ve a los
 // lados en ese tramo. Para agregar un lugar nuevo: se dibuja y se pone aquí.
 const TRAMOS = [
@@ -327,7 +320,6 @@ export default class EscenaNivel3 extends Phaser.Scene {
     this.luces = false;
     this.balas = BALAS;
     this.cola = []; // lo que falta por decir mientras manejan
-    this.charlaDicha = false;
     this.momentoDicho = false;
     this.conductor = this.registry.get('conductor') || 'mariana';
     this.puentes = [0.27, 0.74].map((f) => f * META);
@@ -1086,10 +1078,6 @@ export default class EscenaNivel3 extends Phaser.Scene {
     if (this.recorrido > this.proximoGigante && this.recorrido < META - 200 && !this.cosas.some((c) => c.tipo === 'gigante')) {
       this.proximoGigante = this.recorrido + 200;
       this.crearGigante();
-    }
-    if (!this.charlaDicha && this.recorrido > META * 0.36) {
-      this.charlaDicha = true;
-      this.cola.push(...CHARLA_VIA);
     }
     this.revisarCola();
     if (this.time.now > this.proximaOleada && this.recorrido < META - LEJOS) {
