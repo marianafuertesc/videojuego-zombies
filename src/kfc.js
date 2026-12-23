@@ -12,12 +12,14 @@ const GLOBO = 0.95;
 const MESA_X = 112; // centro de la mesa
 const GASEOSAS_X = 228; // donde está la máquina de gaseosas
 
-// Lo que hablan mientras comen.
+// Lo que hablan mientras comen. Cada frase se pasa con Enter.
 const CHARLA_1 = [
   ['mariana', '¡Tenía un hambre, Camilo!'],
   ['camilo', 'Uy, sí, yo también.'],
-  ['mariana', 'Uy, pero súper sorprendente que KFC todavía funcione en medio de un apocalipsis zombi mundial.'],
-  ['camilo', 'Increíble, amor. ¿Qué vamos a hacer ahora? El carro quedó prácticamente destruido y no podemos volver.'],
+  ['mariana', 'Pero súper sorprendente que KFC todavía funcione en medio de un apocalipsis zombi mundial.'],
+  ['camilo', 'Increíble, amor.'],
+  ['camilo', '¿Qué vamos a hacer ahora?'],
+  ['camilo', 'El carro quedó prácticamente destruido y no podemos volver.'],
   ['mariana', 'No sé, amore.'],
   ['mariana', 'Déjame pensar. ¿Y me puedes traer más gaseosa, porfa?'],
   ['camilo', 'Claro, amore.'],
@@ -56,24 +58,31 @@ export default class EscenaKFC extends Phaser.Scene {
     this.piernas = {};
     this.pollo = {};
 
-    // La escena, paso a paso: [a los cuántos ms, qué pasa]
-    const pasos = [
-      [500, () => this.caminar('camilo', 318, 2600)],
-      [500, () => this.caminar('mariana', 262, 2200)],
-      [3600, () => {
-        this.quien.camilo.setFlipX(false); // mira a Mariana
-        this.decir('camilo', '¿Lo de siempre?');
-      }],
-      [6000, () => this.decir('mariana', 'Obvio, amore.')],
-      [8400, () => this.decir('camilo', 'Mi mamita invita.')],
-      [10800, () => this.pedir()],
-      [14000, () => this.caminar('mariana', MESA_X - 46, 2000)],
-      [14000, () => this.caminar('camilo', MESA_X + 46, 2400)],
-      [16700, () => this.sentarse()],
-      [17800, () => this.servir()],
-      [19000, () => this.sobremesa()],
-    ];
-    for (const [ms, hacer] of pasos) this.time.delayedCall(ms, hacer);
+    this.historia();
+  }
+
+  // La escena, en orden. Lo que se habla avanza con Enter; lo demás pasa solo.
+  async historia() {
+    await this.esperar(500);
+    this.caminar('camilo', 318, 2600);
+    this.caminar('mariana', 262, 2200);
+    await this.esperar(3100);
+    this.quien.camilo.setFlipX(false); // mira a Mariana
+    await this.charlar([
+      ['camilo', '¿Lo de siempre?'],
+      ['mariana', 'Obvio, amore.'],
+      ['camilo', 'Mi mamita invita.'],
+    ]);
+    this.pedir();
+    await this.esperar(3200);
+    this.caminar('mariana', MESA_X - 46, 2000);
+    this.caminar('camilo', MESA_X + 46, 2400);
+    await this.esperar(2700);
+    this.sentarse();
+    await this.esperar(1100);
+    this.servir();
+    await this.esperar(1200);
+    await this.sobremesa();
   }
 
   letras(x, y, texto, tam, color) {
@@ -102,13 +111,29 @@ export default class EscenaKFC extends Phaser.Scene {
     return new Promise((listo) => this.time.delayedCall(ms, listo));
   }
 
-  // Dice las frases una por una; las largas duran más en pantalla.
+  // Dice las frases una por una y espera el Enter de quien está hablando.
   async charlar(frases) {
     for (const [nombre, texto] of frases) {
-      const ms = 1500 + texto.length * 55;
-      this.decir(nombre, texto, ms);
-      await this.esperar(ms + 350);
+      this.decir(nombre, texto);
+      await this.esperar(300); // para que un Enter no se salte dos frases
+      await this.esperarEnter(nombre);
     }
+    this.globo.destroy();
+    this.globo = null;
+  }
+
+  esperarEnter(nombre) {
+    const quien = nombre === 'mariana' ? 'Mariana' : 'Camilo';
+    const aviso = this.letras(ANCHO / 2, ALTO - 9, `${quien}: pulsa Enter ↵`, 9, '#ffd54a').setDepth(60).setBackgroundColor('#000000aa').setPadding(4, 1, 4, 1);
+    return new Promise((listo) => {
+      const alPulsar = (e) => {
+        if (e.repeat) return; // dejarlo hundido no cuenta
+        this.input.keyboard.off('keydown-ENTER', alPulsar);
+        aviso.destroy();
+        listo();
+      };
+      this.input.keyboard.on('keydown-ENTER', alPulsar);
+    });
   }
 
   async sobremesa() {
@@ -175,15 +200,13 @@ export default class EscenaKFC extends Phaser.Scene {
     await this.esperar(600);
   }
 
-  decir(nombre, texto, ms = 2100) {
+  decir(nombre, texto) {
     if (this.globo) this.globo.destroy();
     sonar('voz');
     this.globo = globoPixel(this, texto);
     const x = Phaser.Math.Clamp(this.quien[nombre].x, 10, ANCHO - this.globo.width * GLOBO - 4);
     this.globo.setPosition(x, this.alturaGlobo).setScale(0).setDepth(50);
     this.tweens.add({ targets: this.globo, scale: GLOBO, duration: 220, ease: 'Back.easeOut' });
-    const globo = this.globo;
-    this.time.delayedCall(ms, () => globo.active && globo.setScale(0));
   }
 
   // Tocan la pantalla grande y sale el pedido.
