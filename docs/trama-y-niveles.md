@@ -253,3 +253,8 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - Se quitó la baranda doble de la escalera que sube de la planta baja al segundo piso.
 
 - Antes del mensaje de Soto hay una escena de Camilo y Mariana (rayos de fondo y acercamiento a quien habla). La respuesta de Mariana está en `DIALOGO_INICIO` en `src/main.js`.
+
+## Mapa en alta resolución (23 de diciembre)
+
+- El mapa sale de `arte/tramos_hd/tramo_01..12.webp` (generados a partir de `arte/pedazos/`, 4 columnas x 3 filas).
+- La reja se rearmó como una capa aparte (`reja2.png`) para que pueda subir.

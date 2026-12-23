@@ -17,8 +17,8 @@ const ANCHO = 400;
 const ALTO = 225;
 const BLOQUE = 16;
 
-// El Nivel 1 es TU mapa general (arte/mapa_general_mariana.webp) con los 12 tramos en alta
-// resolución encajados encima. Las medidas de abajo están en PÍXELES DE LA IMAGEN
+// El Nivel 1 son tus 12 tramos de arte/tramos_hd (cada uno sobre un pedazo de tu mapa general).
+// Las medidas de abajo están en PÍXELES DE LA IMAGEN
 // (tu mapa x4 = 5984 x 2560) y P() las pasa al mundo del juego (ESC = 0.25).
 // El archivo del juego, mapa1.webp, mide 4488 x 1920: tiene 3 píxeles por cada uno del mundo.
 const ESC = 0.25;
@@ -90,7 +90,7 @@ const PAREDES = [
 
 // La reja del pasillo de salida, en la planta baja (A-114). Medidas sobre la imagen.
 // (Es solo la capa de BARROTES; lo que hay detrás ya está dibujado en el mapa.)
-const REJA = { x: 3389, y: 1880, ancho: 1213, alto: 435 };
+const REJA = { x: 3387, y: 1880, ancho: 1224, alto: 464 };
 // El lector de tarjetas, pegado al pilar a la IZQUIERDA de la reja (sobre la imagen).
 const LECTOR = { x: 3290, y: 2220 };
 // Zona de salida (el pasillo): los DOS jugadores deben estar dentro, con la reja abierta.
@@ -134,7 +134,7 @@ const PISOS = [
 
 // Escaleras en diagonal: del extremo de ABAJO (x0, y0) al extremo de ARRIBA (x1, y1).
 const RAMPAS = [
-  { x0: 4592, y0: PLANTA_BAJA, x1: 5620, y1: SEGUNDO },   // planta baja -> segundo piso (derecha)
+  { x0: 4655, y0: PLANTA_BAJA, x1: 5630, y1: SEGUNDO },   // planta baja -> segundo piso (derecha)
   // (arriba hay una pared, así que también se baja simplemente caminando hacia la escalera)
   { x0: 2040, y0: SEGUNDO, x1: 3260, y1: TERCERO_DER, bajaCaminando: true }, // 2.º -> 3.er piso (centro)
 ];
