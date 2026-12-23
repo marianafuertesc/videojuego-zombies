@@ -386,7 +386,7 @@ export default class EscenaNivel5 extends Phaser.Scene {
     const lado = presa > ANCHO / 2 ? -1 : 1;
     this.abuela.x = Phaser.Math.Clamp(presa + lado * 120, 40, ANCHO - 30);
     // Esto lo dice el juego, no un personaje.
-    const aviso = this.letras(ANCHO / 2, 62, '¡SE FUE LA LUZ!\nEn Bochalema se mantiene yendo la luz.', 11, '#ffd54a')
+    const aviso = this.letras(ANCHO / 2, 62, '¡SE FUE LA LUZ!\nSe nota que estamos en Bochalema.', 11, '#ffd54a')
       .setDepth(615)
       .setBackgroundColor('#000000cc')
       .setPadding(8, 4, 8, 4);

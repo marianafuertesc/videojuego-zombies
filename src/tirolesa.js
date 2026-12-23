@@ -12,7 +12,7 @@ const ZOOM = 3;
 const HORIZONTE = 80;
 const LENTE = 100;
 const DURACION = 16000; // ms que dura el viaje
-const RECORRIDO = 212; // hasta dónde avanzan
+const RECORRIDO = 213.4; // terminan bien cerquita del KFC // hasta dónde avanzan
 
 // Los tramos del camino, en orden: [desde, hasta, qué hay]
 const TRAMOS = [
@@ -39,6 +39,7 @@ export default class EscenaTirolesa extends Phaser.Scene {
   create() {
     this.cameras.main.setOrigin(0, 0).setZoom(ZOOM).fadeIn(700, 0, 0, 0);
     this.crearTexturas();
+    for (const n of ['mariana', 'camilo']) this.crearPasos(n);
     this.viaje = { d: 0, alto: 3.4, t: 0 };
     this.llegando = false;
 
@@ -163,6 +164,27 @@ export default class EscenaTirolesa extends Phaser.Scene {
     });
     local('t-pizza', '#f2d9a0', '#2e7d4f', 'PIZZA');
     local('t-helados', '#f4d6e4', '#a04a8a', 'HELADOS');
+  }
+
+  // El dibujo de espaldas solo tiene una pose: para que caminen se le levanta un pie y luego
+  // el otro. Cuadros: 0 quieto, 1 pie izquierdo arriba, 2 pie derecho arriba.
+  crearPasos(nombre) {
+    const clave = `${nombre}_pasos`;
+    if (this.textures.exists(clave)) return;
+    const original = this.textures.get(`${nombre}_poses`).getSourceImage();
+    const c = this.textures.createCanvas(clave, 96, 32);
+    const g = c.getContext();
+    for (let f = 0; f < 3; f++) {
+      g.drawImage(original, 32, 0, 32, 32, f * 32, 0, 32, 32);
+      if (f) {
+        const x = f === 1 ? 0 : 16; // media figura: izquierda o derecha
+        g.clearRect(f * 32 + x, 23, 16, 9);
+        g.drawImage(original, 32 + x, 25, 16, 7, f * 32 + x, 23, 16, 7);
+      }
+      c.add(f, 0, f * 32, 0, 32, 32);
+    }
+    c.refresh();
+    this.anims.create({ key: `${nombre}-camina-espalda`, frames: [1, 0, 2, 0].map((frame) => ({ key: clave, frame })), frameRate: 7, repeat: -1 });
   }
 
   cielo() {
@@ -340,28 +362,69 @@ export default class EscenaTirolesa extends Phaser.Scene {
     }
   }
 
-  // Se sueltan, caminan hasta la puerta del KFC y entran.
+  // Se sueltan de la tirolesa, caminan hasta el local y entran por la puerta.
   aterrizar() {
     this.llegando = true;
     sonar('paso');
-    const puerta = { x: this.kfc.x + this.kfc.displayWidth * 0.26, y: this.kfc.y };
-    const altoPuerta = this.kfc.displayHeight * 0.37;
+    const k = this.kfc;
+    const izq = k.x - k.displayWidth / 2;
+    const arriba = k.y - k.displayHeight;
+    const puerta = {
+      x: izq + (97 / 128) * k.displayWidth,
+      ancho: (30 / 128) * k.displayWidth,
+      alto: (36 / 96) * k.displayHeight,
+      y: k.y,
+    };
+    // El andén que lleva a la puerta.
+    const anden = this.add.graphics().setDepth(1400);
+    anden.fillStyle(0xe2d8c4).fillPoints(
+      [
+        { x: puerta.x - puerta.ancho / 2 - 3, y: puerta.y },
+        { x: puerta.x + puerta.ancho / 2 + 3, y: puerta.y },
+        { x: ANCHO / 2 + 75, y: ALTO },
+        { x: ANCHO / 2 - 75, y: ALTO },
+      ],
+      true
+    );
+    // La puerta abierta (con la luz de adentro); aparece cuando están llegando.
+    const abierta = this.add.graphics().setDepth(1401).setVisible(false);
+    abierta.fillStyle(0x2a1408).fillRect(puerta.x - puerta.ancho / 2, puerta.y - puerta.alto, puerta.ancho, puerta.alto);
+    abierta.fillStyle(0xffcf6a, 0.55).fillRect(puerta.x - puerta.ancho / 2 + 4, puerta.y - puerta.alto + 4, puerta.ancho - 8, puerta.alto - 4);
+
+    const escala = puerta.alto / 31; // al llegar caben justo por la puerta
     this.viajeros.forEach((v, i) => {
-      v.s.setAngle(0);
-      this.tweens.add({
-        targets: v.s,
-        x: puerta.x,
-        y: puerta.y + 2,
-        scale: altoPuerta / 30,
-        delay: 300 + i * 500,
-        duration: 1500,
-        onComplete: () => {
-          sonar('puerta');
-          this.tweens.add({ targets: v.s, alpha: 0, duration: 300 });
-        },
+      v.s.setAngle(0).setDepth(1600 - i);
+      this.time.delayedCall(300 + i * 1100, () => {
+        v.s.play(`${v.nombre}-camina-espalda`);
+        this.tweens.add({
+          targets: v.s,
+          x: puerta.x,
+          y: puerta.y + 3,
+          scale: escala,
+          duration: 2400,
+          onUpdate: () => this.sonarPaso(),
+          onComplete: () => {
+            // Cruza el marco: se mete un poquito más y desaparece adentro.
+            this.tweens.add({ targets: v.s, y: puerta.y - 5, scale: escala * 0.8, alpha: 0, duration: 600, onComplete: () => v.s.stop() });
+          },
+        });
       });
     });
-    this.time.delayedCall(3300, () => this.ganar());
+    this.time.delayedCall(2200, () => {
+      abierta.setVisible(true);
+      sonar('puerta');
+    });
+    this.time.delayedCall(5000, () => {
+      abierta.setVisible(false);
+      sonar('puerta');
+    });
+    this.time.delayedCall(5900, () => this.ganar());
+  }
+
+  sonarPaso() {
+    if (this.time.now < (this.proximoPaso || 0)) return;
+    this.proximoPaso = this.time.now + 280;
+    sonar('paso');
   }
 
   ganar() {
