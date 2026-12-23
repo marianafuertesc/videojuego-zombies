@@ -52,8 +52,8 @@ const TRAMOS = [
   { hasta: 0.18, nombre: 'Centro en llamas', lados: ['edificio-a', 'edificio-b'], tierra: [0x2c3128, 0x323830] },
   { hasta: 0.34, nombre: 'Barrio de casas', lados: ['casa-a', 'casa-b', 'casa-a', 'arbol'], tierra: [0x3f5a32, 0x48663a] },
   { hasta: 0.5, nombre: 'Los parques', lados: ['parque', 'arbol', 'parque', 'palma'], tierra: [0x2f6a34, 0x397a3e] },
-  // `izq` = lo que va solo al lado izquierdo.
-  { hasta: 0.7, nombre: 'La UAO', izq: ['uao'], lados: ['arbol', 'palma', 'parque'], tierra: [0x3f5a32, 0x48663a] },
+  // La UAO no se repite por pedazos: a la izquierda va una sola fachada larga (dibujarUAO).
+  { hasta: 0.7, nombre: 'La UAO', izq: ['nada'], lados: ['arbol', 'palma', 'parque'], tierra: [0x3f5a32, 0x48663a] },
   { hasta: 0.86, nombre: 'Zona de tiendas', lados: ['gasolinera', 'tienda', 'arbol'], tierra: [0x4a463c, 0x545044] },
   { hasta: 9, nombre: 'Llegando donde Camilo', lados: ['conjunto', 'palma'], tierra: [0x3f5a32, 0x48663a] },
 ];
@@ -184,19 +184,7 @@ function crearDibujos(escena) {
     r('#3a2a1a', 57, 37, 2, 7);
     r('#3a2a1a', 67, 37, 2, 7);
   });
-  // La UAO: edificio de ladrillo con su reja negra al frente.
-  lienzo(escena, 'uao', 96, 70, (r) => {
-    r('#17121c', 2, 2, 92, 66);
-    r('#a5472f', 4, 4, 88, 64);
-    for (let y = 8; y < 68; y += 4) r('#8a3826', 4, y, 88, 1);
-    for (let y = 22; y < 52; y += 15) for (let x = 9; x < 88; x += 14) r('#2b4256', x, y, 8, 9);
-    r('#e8e0d0', 30, 6, 36, 13);
-    const letras = { U: ['101', '101', '101', '101', '111'], A: ['111', '101', '111', '101', '101'], O: ['111', '101', '101', '101', '111'] };
-    ['U', 'A', 'O'].forEach((l, i) => letras[l].forEach((fila, y) => [...fila].forEach((v, x) => v === '1' && r('#8a1c1c', 34 + i * 11 + x * 2, 8 + y * 2, 2, 2))));
-    r('#0d0d10', 0, 49, 96, 2);
-    r('#0d0d10', 0, 64, 96, 2);
-    for (let x = 1; x < 96; x += 6) r('#0d0d10', x, 45, 2, 25);
-  });
+  lienzo(escena, 'nada', 1, 1, () => {}); // lado vacío (ahí se dibuja la UAO, ver dibujarUAO)
   // Puente de carros. Sigue a los dos lados y baja en rampa hasta el suelo: por ahí se
   // entra y se sale. La parte del centro (200 px) es la que cruza sobre la calle.
   lienzo(escena, 'puente', 600, 92, (r) => {
@@ -347,6 +335,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
     this.cielo = this.add.graphics().setDepth(0);
     this.ciudad = this.add.image(0, HORIZONTE, 'ciudad').setOrigin(0, 1).setDepth(1);
     this.suelo = this.add.graphics().setDepth(2);
+    this.muro = this.add.graphics(); // la fachada de la UAO
     // La oscuridad de la noche y el chorro de luz de las farolas del carro.
     this.noche = this.add.rectangle(0, 0, ANCHO, ALTO, 0x060818, 1).setOrigin(0).setDepth(300);
     this.farolas = this.add.graphics().setDepth(301).setVisible(false);
@@ -1001,6 +990,64 @@ export default class EscenaNivel3 extends Phaser.Scene {
     if (this.recorrido >= META) this.llegar();
   }
 
+  // La UAO: UN edificio largo de ladrillo al lado izquierdo, con la fachada mirando a la
+  // calle y su reja negra adelante. Cada punto de la fachada se define con la distancia a
+  // lo largo del camino (d) y la altura; lo de lejos sale más pequeño, como todo lo demás.
+  dibujarUAO(centro) {
+    const g = this.muro;
+    g.clear();
+    const desde = 0.5 * META; // donde empieza y termina el tramo de la UAO
+    const hasta = 0.7 * META;
+    const cerca = Math.max(desde, this.recorrido + 6);
+    const lejos = Math.min(hasta, this.recorrido + LEJOS);
+    if (lejos <= cerca) return;
+    // La pared va al fondo de la calle: postes, zombis y carros se ven por delante de ella,
+    // y solo tapa lo que está más allá de donde termina el edificio.
+    g.setDepth(10 + LEJOS - (lejos - this.recorrido));
+
+    const punto = (d, u, altura) => {
+      const y = yDe(d - this.recorrido);
+      const w = anchoDe(y);
+      return { x: centro(y) + u * w, y: y - altura * w };
+    };
+    // Un pedazo de pared entre las distancias d0 y d1 y las alturas h0 y h1.
+    const pared = (color, d0, d1, h0, h1, u = -1.75) => {
+      const a = Math.max(d0, cerca);
+      const b = Math.min(d1, lejos);
+      if (b <= a) return;
+      g.fillStyle(color).fillPoints([punto(a, u, h0), punto(a, u, h1), punto(b, u, h1), punto(b, u, h0)], true);
+    };
+
+    pared(0xa5472f, desde, hasta, 0, 1.15); // ladrillo
+    for (let h = 0.08; h < 1.1; h += 0.11) pared(0x8a3826, desde, hasta, h, h + 0.012);
+    pared(0xe8e0d0, desde, hasta, 1.15, 1.2); // el borde de arriba
+    pared(0x5e2a1e, desde, hasta, 0, 0.06);
+    for (let d = desde + 2; d < hasta - 6; d += 9) {
+      for (const h of [0.18, 0.5]) {
+        pared(0x17121c, d, d + 5, h, h + 0.22);
+        pared(0x2b4256, d + 0.5, d + 4.5, h + 0.02, h + 0.2);
+      }
+    }
+    // Letreros "UAO", letra por letra sobre la pared.
+    const letras = { U: ['101', '101', '101', '101', '111'], A: ['111', '101', '111', '101', '101'], O: ['111', '101', '101', '101', '111'] };
+    for (let d = desde + 8; d < hasta - 20; d += 55) {
+      pared(0xf2eee4, d, d + 18, 0.79, 1.1);
+      ['U', 'A', 'O'].forEach((l, i) =>
+        letras[l].forEach((fila, y) =>
+          [...fila].forEach((v, x) => {
+            if (v !== '1') return;
+            const s = d + 2 + (i * 4 + x) * 1.3;
+            const h = 1.06 - y * 0.05;
+            pared(0x8a1c1c, s, s + 1.3, h - 0.05, h);
+          })
+        )
+      );
+    }
+    // La reja negra, un poco más cerca de la calle.
+    for (const h of [0.07, 0.24]) pared(0x0d0d10, desde, hasta, h, h + 0.02, -1.48);
+    for (let d = Math.ceil(cerca / 2) * 2; d < lejos; d += 2) pared(0x0d0d10, d, d + 0.3, 0, 0.3, -1.48);
+  }
+
   dibujar() {
     const g = this.suelo;
     g.clear();
@@ -1021,6 +1068,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
       if (franja) g.fillStyle(0xf2d04a).fillRect(x - w * 0.34, y, w * 0.025, 1).fillRect(x + w * 0.32, y, w * 0.025, 1);
     }
     this.ciudad.x = -this.lado * 3;
+    this.dibujarUAO(centro);
     this.carro.x = ANCHO / 2 + this.lado * (1 - CAMARA_SIGUE) * anchoDe(yDe(CHOQUE));
     this.farolas.x = this.carro.x;
 
