@@ -284,4 +284,4 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - Falta: zombis grandes y la ametralladora de Camilo; a dónde van y cómo termina el nivel.
 - Destino: el apartamento de Camilo (ropa, comida y municiones).
 - El camino va por tramos (lista `TRAMOS` en `src/nivel3.js`); Mariana dará los lugares reales.
-- Nivel 3 jugable: se elige quién maneja y quién dispara al inicio; zombis gigantes (caen de un disparo, ocupan 2 carriles); puente, parques, UAO (ladrillo y rejas negras), semáforos; final entrando al condominio (edificio blanco).
+- Nivel 3 jugable: se elige quién maneja y quién dispara al inicio; zombis gigantes (caen con una ráfaga de 15 balas, ocupan 2 carriles); puente, parques, UAO (ladrillo y rejas negras), semáforos; final entrando al condominio (edificio blanco).

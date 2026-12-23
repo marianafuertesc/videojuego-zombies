@@ -615,7 +615,8 @@ export default class EscenaNivel3 extends Phaser.Scene {
     const clave = Phaser.Math.RND.pick(['zombi', 'zombi_balde']);
     const g = this.crearCosa('zombi', clave, Phaser.Math.RND.pick([-0.33, 0.33]), LEJOS - 20); // entre dos carriles
     g.tipo = 'gigante';
-    g.salud = 1; // cae de un solo disparo: vamos rápido
+    g.salud = 15; // cae con una ráfaga de 15 balas (poco más de un segundo disparando)
+    g.barra = this.add.rectangle(0, 0, 32, 3, 0xff4433).setVisible(false);
     g.propia = -13; // camina despacio: da tiempo de dispararle
     sonar('gigante');
     this.aviso('¡ZOMBI GIGANTE!\n¡Dispárenle!', 1600);
@@ -635,7 +636,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
   // La ametralladora apunta sola: primero a los gigantes y luego al zombi más cercano.
   disparar(tiempo) {
     if (tiempo < this.proximaBala) return;
-    this.proximaBala = tiempo + 120;
+    this.proximaBala = tiempo + 80; // muchas balas seguidas
     if (this.balas < 1) {
       sonar('vacio', 300);
       return;
@@ -656,6 +657,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
   }
 
   quitar(cosa) {
+    if (cosa.barra) cosa.barra.destroy();
     cosa.s.destroy();
     this.cosas.splice(this.cosas.indexOf(cosa), 1);
   }
@@ -977,6 +979,12 @@ export default class EscenaNivel3 extends Phaser.Scene {
       c.s.setDepth(10 + (LEJOS - c.z));
       // El gigante es bien ancho: ocupa dos de los tres carriles.
       if (c.tipo === 'gigante') c.s.setScale(w / 17, w / 28);
+      if (c.barra) {
+        // La barrita de vida sobre su cabeza (se va acortando con cada bala).
+        c.barra.setPosition(c.s.x, Math.max(40, y - c.s.displayHeight - 4)).setDepth(299).setVisible(c.s.visible);
+        c.barra.width = c.salud * 2.4;
+        c.barra.setOrigin(0.5);
+      }
       if (c.tipo === 'zombi') c.s.setFlipX(c.huye > 0);
       // De noche, lo que está lejos se ve oscuro si las luces están apagadas.
       if (this.time.now < (c.destello || 0)) c.s.setTintFill(0xffffff);
