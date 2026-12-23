@@ -106,11 +106,19 @@ function voz(f0, f1, dur, vol = 0.22, temblor = 14, t = 0) {
 // Cada quejido sale un poquito más agudo o más grave, para que no suene repetido.
 const azar = () => 0.85 + Math.random() * 0.35;
 
+// Una pisada: un golpecito grave y corto, alternando pie izquierdo y derecho.
+let pie = 0;
+function pisada(agudo) {
+  const k = agudo * (++pie % 2 ? 1 : 0.85);
+  tono(150 * k, 55 * k, 0.07, 0.32, 'sine'); // el "toc" del zapato
+  ruido(0.018, 0.05, 500 * k, 250); // el roce, muy bajito
+}
+
 const notas = (lista, dur, vol, tipo) => lista.forEach((f, i) => tono(f, f, dur, vol, tipo, i * dur * 0.9));
 
 const EFECTOS = {
-  paso: () => ruido(0.07, 0.22, 700, 250),
-  escalon: () => tono(220, 160, 0.06, 0.12, 'triangle'),
+  paso: () => pisada(1),
+  escalon: () => pisada(1.35), // en las escaleras, un poquito más agudo
   salto: () => tono(240, 620, 0.16, 0.12),
   punio: () => ruido(0.09, 0.2, 1500, 500, 0, 'bandpass'),
   espada: () => ruido(0.16, 0.3, 900, 5000, 0, 'bandpass'),
