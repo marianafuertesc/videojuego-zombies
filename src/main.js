@@ -112,6 +112,8 @@ const DIALOGO_NIVEL2 = [
   ['Camilo', 'Amor, ¿por qué tienes armas en el carro en la universidad?'],
   ['Mariana', 'Amor, por si había un apocalipsis zombi. ¿Ves que yo soy muy precavida?'],
   ['Camilo', 'Sí, ajá... Entonces vamos al carro.'],
+  ['Mariana', 'Pero por arriba no se puede pasar. Vamos por las alcantarillas, salen justo al lado del F.'],
+  ['Camilo', '¿Por las alcantarillas? Qué asco... Bueno, tú primero.'],
 ];
 const DIALOGO_MENSAJE = [
   ['Soto', '¡Holaaaaaa!'],
@@ -158,6 +160,7 @@ class EscenaPrueba extends Phaser.Scene {
   // preload() carga las imágenes ANTES de que empiece la escena.
   preload() {
     this.load.image('mapa1', 'assets/niveles/mapa1.webp');
+    this.load.image('campus', 'assets/niveles2/wonka.webp'); // fondo de la charla del Nivel 2
     this.load.image('reja', 'assets/niveles/reja2.png');
     this.load.image('telefono', 'assets/ui/telefono.png'); // el celular del mensaje de Soto
     // El zombi, de LADO y en píxeles exactos: 7 cuadros de 34x38.
@@ -469,7 +472,8 @@ class EscenaPrueba extends Phaser.Scene {
 
   // Escena de videojuego: fondo de rayos, los dos en grande y una caja para lo que dicen.
   // Usa el mismo sistema de diálogos (Enter o Espacio para seguir).
-  escenaDeCharla(lineas, alTerminar) {
+  // `foto`: si se da, el fondo es esa imagen en vez de los rayos.
+  escenaDeCharla(lineas, alTerminar, foto) {
     this.enDialogo = true;
     this.dialogoLineas = lineas;
     this.dialogoPos = 0;
@@ -505,8 +509,15 @@ class EscenaPrueba extends Phaser.Scene {
     const pista = this.add
       .text(ANCHO - 14, ALTO - 18, '▼ Enter', { fontFamily: 'monospace', fontSize: '8px', color: '#aaaaaa' })
       .setOrigin(1, 0);
+    let decorado = rayos;
+    if (foto) {
+      this.textures.get(foto).setFilter(Phaser.Textures.FilterMode.LINEAR);
+      // Un poco más grande que la pantalla, para que al acercarse no se vean los bordes.
+      decorado = this.add.image(cx, ALTO / 2, foto).setDisplaySize(500, 282);
+      rayos.setVisible(false);
+    }
     // El "plano" (rayos y personajes) va aparte para poder acercarlo sin mover la caja de texto.
-    const plano = this.add.container(0, 0, [rayos, camilo, mariana]);
+    const plano = this.add.container(0, 0, [decorado, camilo, mariana]);
     caja.add([fondo, plano, marco, this.dialogoNombre, this.dialogoTexto, pista]);
     this.dialogoCaja = caja;
 
@@ -734,7 +745,7 @@ class EscenaPrueba extends Phaser.Scene {
           .setOrigin(0.5)
           .setScrollFactor(0)
           .setDepth(31);
-        this.time.delayedCall(2500, () => this.escenaDeCharla(DIALOGO_NIVEL2, () => this.cartelNivel2()));
+        this.time.delayedCall(2500, () => this.escenaDeCharla(DIALOGO_NIVEL2, () => this.cartelNivel2(), 'campus'));
       },
     });
   }
@@ -743,7 +754,7 @@ class EscenaPrueba extends Phaser.Scene {
   cartelNivel2() {
     this.add.rectangle(0, 0, ANCHO, ALTO, 0x000000).setOrigin(0).setScrollFactor(0).setDepth(32);
     this.add
-      .text(ANCHO / 2, ALTO / 2, 'Nivel 2: rumbo al F', {
+      .text(ANCHO / 2, ALTO / 2, 'Nivel 2: las alcantarillas', {
         fontFamily: 'monospace',
         fontSize: '14px',
         color: '#ffffff',
