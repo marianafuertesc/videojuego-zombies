@@ -100,6 +100,11 @@ const SALIDA = { desde: 3440, hasta: 4560 };
 const SOTO = { x: 840, y: TERCERO_IZQ };
 
 // Mensaje de texto al empezar el nivel (escena importante: el juego se pausa).
+// La escena de antes del mensaje de Soto: solo Camilo y Mariana.
+const DIALOGO_INICIO = [
+  ['Camilo', 'Amor, tenemos que salir de aquí, mi trabajo de Aplicadas se está haciendo realidad.'],
+  ['Mariana', 'Amore, ¿y por lo menos sí te va a dar cinco?'],
+];
 const DIALOGO_MENSAJE = [
   ['Soto', '¡Holaaaaaa!'],
   // Cada mensaje es corto para que quepa en la pantallita del celular.
@@ -378,7 +383,10 @@ class EscenaPrueba extends Phaser.Scene {
     this.teclasAvanzar = [tecla(KC.ENTER), tecla(KC.SPACE)];
     // Mensaje de texto de Soto al empezar el nivel (solo la primera vez, no al reintentar).
     if (!this.esReinicio) {
-      this.time.delayedCall(400, () => this.iniciarDialogo(DIALOGO_MENSAJE, null, true));
+      const mensaje = () => this.iniciarDialogo(DIALOGO_MENSAJE, null, true);
+      // (En ?prueba se salta la escena, igual que el noticiero.)
+      if (CON_NOTICIERO) this.escenaInicial(mensaje);
+      else this.time.delayedCall(400, mensaje);
     }
   }
 
@@ -423,6 +431,61 @@ class EscenaPrueba extends Phaser.Scene {
     caja.add([fondo, this.dialogoNombre, this.dialogoTexto, this.dialogoPista]);
     this.dialogoCaja = caja;
     this.dialogoEsMensaje = esMensaje;
+    this.mostrarLineaDialogo();
+  }
+
+  // Escena de videojuego: fondo de rayos, los dos en grande y una caja para lo que dicen.
+  // Usa el mismo sistema de diálogos (Enter o Espacio para seguir).
+  escenaInicial(alTerminar) {
+    this.enDialogo = true;
+    this.dialogoLineas = DIALOGO_INICIO;
+    this.dialogoPos = 0;
+    this.dialogoDesde = this.time.now;
+    this.dialogoEsMensaje = false;
+    this.physics.world.pause();
+    for (const z of this.zombies.getChildren()) z.anims.pause();
+
+    const cx = ANCHO / 2;
+    const cy = 92;
+    const caja = this.add.container(0, 0).setScrollFactor(0).setDepth(20);
+    const fondo = this.add.rectangle(0, 0, ANCHO, ALTO, 0x1a0f33).setOrigin(0);
+    // Rayos de luz que salen del centro y giran despacio.
+    const rayos = this.add.graphics({ x: cx, y: cy }).fillStyle(0x432470, 1);
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const b = a + Math.PI / 18;
+      rayos.fillTriangle(0, 0, Math.cos(a) * 340, Math.sin(a) * 340, Math.cos(b) * 340, Math.sin(b) * 340);
+    }
+    // El relámpago del medio, en zigzag.
+    const rayo = this.add.graphics();
+    const puntos = [[214, 6], [190, 74], [206, 74], [182, 156], [222, 62], [204, 62], [232, 6]];
+    rayo.fillStyle(0xffe45c, 1).fillPoints(puntos.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+    const camilo = this.add.sprite(96, ALTO - 62, 'camilo', 0).setOrigin(0.5, 1).setScale(4).setFlipX(true);
+    const mariana = this.add.sprite(ANCHO - 96, ALTO - 62, 'mariana', 0).setOrigin(0.5, 1).setScale(4);
+    const marco = this.add.graphics();
+    marco.fillStyle(0x000000, 0.9).fillRect(8, ALTO - 62, ANCHO - 16, 54);
+    marco.lineStyle(1, 0xffffff, 1).strokeRect(8, ALTO - 62, ANCHO - 16, 54);
+    this.dialogoNombre = this.add.text(14, ALTO - 58, '', { fontFamily: 'monospace', fontSize: '9px', color: '#ffd54a' });
+    this.dialogoTexto = this.add.text(14, ALTO - 46, '', {
+      fontFamily: 'monospace',
+      fontSize: '9px',
+      color: '#ffffff',
+      wordWrap: { width: ANCHO - 32 },
+      lineSpacing: 2,
+    });
+    const pista = this.add
+      .text(ANCHO - 14, ALTO - 18, '▼ Enter', { fontFamily: 'monospace', fontSize: '8px', color: '#aaaaaa' })
+      .setOrigin(1, 0);
+    caja.add([fondo, rayos, rayo, camilo, mariana, marco, this.dialogoNombre, this.dialogoTexto, pista]);
+    this.dialogoCaja = caja;
+
+    const giro = this.tweens.add({ targets: rayos, angle: 360, duration: 40000, repeat: -1 });
+    const brillo = this.tweens.add({ targets: rayo, alpha: 0.25, duration: 90, yoyo: true, repeat: -1, repeatDelay: 900 });
+    this.dialogoFin = () => {
+      giro.stop();
+      brillo.stop();
+      alTerminar();
+    };
     this.mostrarLineaDialogo();
   }
 

@@ -307,7 +307,7 @@ const NOTICIAS = [
   {
     fondo: 'icesi',
     titular: 'CALI, COLOMBIA',
-    texto: 'Y atención: reportan los primeros infectados en la Universidad Icesi. Hay estudiantes atrapados...',
+    texto: 'Y atención: fuentes aseguran que todo comenzó aquí, en la Universidad Icesi. Hay estudiantes atrapados...',
     zombis: { cuantos: 6, y: 163 },
   },
   {

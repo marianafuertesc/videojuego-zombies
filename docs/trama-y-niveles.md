@@ -251,3 +251,5 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - Saltar sobre un zombi ya no lo mata: le quita 0.5 de sus 4 de salud.
 - Del tercer piso (Marlon) se baja caminando hacia la escalera.
 - Se quitó la baranda doble de la escalera que sube de la planta baja al segundo piso.
+
+- Antes del mensaje de Soto hay una escena de Camilo y Mariana (rayos y relámpago). La respuesta de Mariana es provisional: está en `DIALOGO_INICIO` en `src/main.js`.
