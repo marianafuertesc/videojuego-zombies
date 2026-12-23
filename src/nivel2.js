@@ -73,6 +73,7 @@ export default function crearNivel2(Base) {
       this.reja2 = ponerReja(this, 440, CALLE); // la reja que tapa la bajada
       this.burbujas = [];
       this.charlaHecha = false;
+      this.charlaAguasHecha = false;
       this.jefe = null;
 
       this.zombies = this.physics.add.group();
@@ -345,6 +346,11 @@ export default function crearNivel2(Base) {
 
     // La conversación mientras caminan (no detiene el juego).
     revisarCharla() {
+      // Al llegar a las aguas radiactivas (segundo piso bajo tierra).
+      if (!this.charlaAguasHecha && this.pisoActual === 2) {
+        this.charlaAguasHecha = true;
+        this.time.delayedCall(4500, () => decir(this, [['Mariana', '¡De razón dicen que el brote de zombis inició aquí!']]));
+      }
       if (this.charlaHecha || this.pisoActual !== 1) return;
       this.charlaHecha = true;
       // (espera a que se quite el nombre del piso)
