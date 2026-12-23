@@ -7,6 +7,7 @@ import EscenaNivel4 from './nivel4.js';
 import EscenaNivel5 from './nivel5.js';
 import { ponerPausa } from './pausa.js';
 import EscenaTirolesa from './tirolesa.js';
+import EscenaKFC from './kfc.js';
 
 // Lo que se ve en pantalla: 480x270 = 30x17 bloques de 16 px.
 // (Antes 480x270. Con 400x225 todo se ve 20 % más grande, o sea "más zoom".)
@@ -1882,12 +1883,13 @@ const Nivel2 = crearNivel2(EscenaPrueba);
 // ?nivel=2 o ?nivel=3 empiezan directamente en ese nivel (para probarlo).
 const ESCENAS =
   {
-    2: [Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa],
-    3: [EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa],
-    4: [EscenaNivel4, EscenaNivel5, EscenaTirolesa],
-    5: [EscenaNivel5, EscenaTirolesa],
-    tirolesa: [EscenaTirolesa],
-  }[PARAMS.get('nivel')] || [...(CON_NOTICIERO ? [EscenaNoticiero] : []), EscenaPrueba, Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa];
+    2: [Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC],
+    3: [EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC],
+    4: [EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC],
+    5: [EscenaNivel5, EscenaTirolesa, EscenaKFC],
+    tirolesa: [EscenaTirolesa, EscenaKFC],
+    kfc: [EscenaKFC],
+  }[PARAMS.get('nivel')] || [...(CON_NOTICIERO ? [EscenaNoticiero] : []), EscenaPrueba, Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC];
 
 const config = {
   type: Phaser.AUTO,

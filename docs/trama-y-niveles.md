@@ -291,3 +291,6 @@ Pasillo de paredes blancas en la Torre 1, se suben al ascensor, hablan y se besa
 
 ## Nivel 5: la abuela zombi (hecho)
 Pasillo del piso 7 con balcón. Se ve todo el pasillo de una. Poderes: patadas de cerca, mango rotador (dispara balas y luego queda mareada), apagón (se busca con linterna) y rosario (escudo por delante; si reza se cura). Armas: Desert Eagle (7 balas, recarga lenta). Al final Camilo sale del apartamento con una maleta (municiones y ropa), hablan y se van en tirolesa por la ventana, sobre el parque y la carretera, hasta KFC.
+
+## Adentro del KFC (hecho)
+Van a las pantallas de autoservicio. Camilo: "¿Lo de siempre?" Mariana: "Obvio, amore." Camilo: "Mi mamita invita." Piden, caminan a la izquierda y se sientan en una mesa.

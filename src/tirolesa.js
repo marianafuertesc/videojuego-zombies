@@ -431,6 +431,7 @@ export default class EscenaTirolesa extends Phaser.Scene {
     sonar('victoria');
     this.add.rectangle(0, 0, ANCHO, ALTO, 0x000000, 0.7).setOrigin(0).setDepth(1800);
     this.letras(ANCHO / 2, ALTO / 2, '¡Nivel 5 superado!\nLlegaron a KFC', 12, '#ffd54a').setDepth(1801);
+    this.time.delayedCall(3500, () => this.scene.start('KFC')); // adentro del local
   }
 
   update(tiempo, delta) {
