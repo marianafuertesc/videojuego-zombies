@@ -282,3 +282,5 @@ convertida. En otros lugares, el obstáculo es el entorno u otros enemigos.
 - Hecho: charla dentro del carro, carretera en perspectiva, zombis y obstáculos, botones (1 granada, 2 pito, 3 luces), A/D para girar.
 - Hecho: efectos de sonido en todo el juego (`src/sonidos.js`, sin archivos de audio; M silencia).
 - Falta: zombis grandes y la ametralladora de Camilo; a dónde van y cómo termina el nivel.
+- Destino: el apartamento de Camilo (ropa, comida y municiones).
+- El camino va por tramos (lista `TRAMOS` en `src/nivel3.js`); Mariana dará los lugares reales.
