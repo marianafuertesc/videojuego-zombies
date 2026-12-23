@@ -259,8 +259,9 @@ function afuera(escena) {
   });
 
   // 3) Sale la maleta.
+  let maleta;
   despues(5200, () => {
-    const maleta = escena.add.graphics();
+    maleta = escena.add.graphics();
     maleta.fillStyle(0x14171b).fillRect(-22, -20, 44, 22);
     maleta.fillStyle(0x3d5a34).fillRect(-20, -18, 40, 18);
     maleta.fillStyle(0x2a3f24).fillRect(-20, -10, 40, 3);
@@ -332,6 +333,8 @@ function afuera(escena) {
     decirle('¡Súbete al carro!', 1800);
     despues(2000, () => {
       camilo.setFlipX(true);
+      // Camilo se lleva la maleta consigo (las armas se van en el carro).
+      escena.tweens.add({ targets: maleta, x: 205, y: SUELO - 12, delay: 400, duration: 1300, onComplete: () => maleta.setVisible(false) });
       // Se cierra la puerta de atrás y cada uno camina hasta la suya.
       escena.tweens.add({
         targets: puerta,
