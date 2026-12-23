@@ -7,7 +7,8 @@ const DEMO = new URLSearchParams(window.location.search).has('demo');
 
 // Nivel 3: la carretera. Maneja Mariana y dispara Camilo; con el botón CONFIG (o la
 // tecla C) se pueden cambiar los papeles.
-// Mariana usa A / D para manejar y F para disparar; Camilo, las flechas y Shift.
+// Se maneja con el teclado (Mariana A / D; Camilo las flechas) y quien dispara apunta con el
+// mouse y dispara con clic derecho.
 // Botones del tablero: 1 granada, 2 pito, 3 luces.
 //
 // Truco para que se vea "en profundidad": cada cosa tiene una distancia z. Entre más
@@ -29,8 +30,8 @@ const ZONA_GRANADA = 36; // a qué distancia cae la granada
 const BALAS = 120; // cargador de la ametralladora (se recarga solo, poco a poco)
 const GLOBO_MAX = ANCHO - 112; // para que el globo no se salga por la derecha
 const CONTROLES = {
-  mariana: { izq: 'A', der: 'D', fuego: 'F', manejar: 'A / D', disparar: 'F' },
-  camilo: { izq: 'LEFT', der: 'RIGHT', fuego: 'SHIFT', manejar: 'flechas ← →', disparar: 'Shift' },
+  mariana: { izq: 'A', der: 'D', manejar: 'A / D' },
+  camilo: { izq: 'LEFT', der: 'RIGHT', manejar: 'flechas ← →' },
 };
 const CAMARA_SIGUE = 0.4; // cuánto se mueve la vista con el carro (el resto se mueve el carro)
 
@@ -326,6 +327,14 @@ export default class EscenaNivel3 extends Phaser.Scene {
     this.proximoSemaforo = 90;
     this.proximoGigante = 220;
     this.proximaBala = 0;
+    this.input.mouse.disableContextMenu(); // que el clic derecho no abra el menú
+    // La mira: un círculo con cruz que sigue el mouse.
+    this.mira = this.add.graphics().setDepth(640).setVisible(false);
+    this.mira.lineStyle(3, 0x17121c, 0.8).strokeCircle(0, 0, 7);
+    this.mira.lineStyle(1.5, 0xff5544).strokeCircle(0, 0, 7);
+    this.mira.lineBetween(-11, 0, -4, 0).lineBetween(4, 0, 11, 0).lineBetween(0, -11, 0, -4).lineBetween(0, 4, 0, 11);
+    this.mira.fillStyle(0xffffff).fillRect(-1, -1, 2, 2);
+    this.events.once('shutdown', () => this.input.setDefaultCursor('default'));
     this.lado = 0; // posición del carro: -0.75 (izquierda) a 0.75 (derecha)
     this.cosas = [];
     this.espera = { granada: 0, pito: 0 };
@@ -353,7 +362,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
     }
 
     const K = Phaser.Input.Keyboard.KeyCodes;
-    this.teclas = this.input.keyboard.addKeys({ A: K.A, D: K.D, LEFT: K.LEFT, RIGHT: K.RIGHT, ENTER: K.ENTER, SPACE: K.SPACE, C: K.C, F: K.F, SHIFT: K.SHIFT, ONE: K.ONE, TWO: K.TWO, THREE: K.THREE });
+    this.teclas = this.input.keyboard.addKeys({ A: K.A, D: K.D, LEFT: K.LEFT, RIGHT: K.RIGHT, ENTER: K.ENTER, SPACE: K.SPACE, C: K.C, ONE: K.ONE, TWO: K.TWO, THREE: K.THREE });
 
     this.frase = -1;
     this.globo = null;
@@ -482,6 +491,8 @@ export default class EscenaNivel3 extends Phaser.Scene {
   abrirConfig() {
     if (this.fase === 'llegada' || this.acabado) return;
     this.configurando = true;
+    this.mira.setVisible(false);
+    this.input.setDefaultCursor('default');
     this.time.paused = true;
     this.tweens.pauseAll();
     if (this.globo) this.globo.setVisible(false);
@@ -509,7 +520,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
         [`${nombre(this.artillero)} dispara`, '#7fd1ff'],
         [''],
         [`${nombre(this.conductor)}: manejar con ${CONTROLES[this.conductor].manejar}`],
-        [`${nombre(this.artillero)}: disparar con ${CONTROLES[this.artillero].disparar} (dejar presionada)`],
+        [`${nombre(this.artillero)}: apunta con el mouse y deja presionado el clic derecho`],
       ],
       'Flechas o A / D: cambiar  ·  Enter: listo'
     );
@@ -525,7 +536,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
         ['Zombis GIGANTES: no los atropellen. ¡Dispárenles!', '#ff8a7a'],
         ['Si chocan contra un CARRO, pierden de una.', '#ffd54a'],
         ['1 granada  ·  2 pito  ·  3 luces'],
-        [`Manejar: ${CONTROLES[this.conductor].manejar}  ·  Disparar: ${CONTROLES[this.artillero].disparar}`, '#7fd1ff'],
+        [`Manejar: ${CONTROLES[this.conductor].manejar}  ·  Disparar: mouse + clic derecho`, '#7fd1ff'],
       ],
       'Enter: seguir'
     );
@@ -639,10 +650,14 @@ export default class EscenaNivel3 extends Phaser.Scene {
     }
     this.balas--;
     sonar('disparo', 60);
-    const cerca = (tipo, hasta) => this.cosas.filter((c) => c.tipo === tipo && c.z > CHOQUE && c.z < hasta).sort((a, b) => a.z - b.z)[0];
-    const blanco = cerca('gigante', 100) || cerca('zombi', 60);
     const x = this.carro.x + this.quien[this.artillero].x;
-    const fin = blanco ? { x: blanco.s.x, y: blanco.s.y - blanco.s.displayHeight * 0.5 } : { x: this.carro.x, y: 85 };
+    const fin = { x: this.mira.x, y: this.mira.y };
+    // Le pega al zombi que esté debajo de la mira (si hay varios, al más cercano).
+    const margen = 6;
+    const blanco = this.cosas
+      .filter((c) => (c.tipo === 'zombi' || c.tipo === 'gigante') && c.s.visible && c.z > CHOQUE)
+      .sort((a, b) => a.z - b.z)
+      .find((c) => Phaser.Geom.Rectangle.Inflate(c.s.getBounds(), margen, margen).contains(fin.x, fin.y));
     const bala = this.add.line(0, 0, x, 165, fin.x + Phaser.Math.Between(-4, 4), fin.y + Phaser.Math.Between(-4, 4), 0xffe070).setOrigin(0).setDepth(410);
     const fogonazo = this.add.circle(x, 163, 4, 0xffb52e).setDepth(411);
     this.time.delayedCall(50, () => {
@@ -650,6 +665,23 @@ export default class EscenaNivel3 extends Phaser.Scene {
       fogonazo.destroy();
     });
     if (blanco) this.herir(blanco, 1);
+  }
+
+  // Mueve la mira y dice si se está disparando.
+  apuntar(auto) {
+    this.mira.setVisible(true);
+    this.input.setDefaultCursor('none');
+    if (auto) {
+      // En la demostración la mira va sola al zombi más peligroso.
+      const cerca = (tipo, hasta) => this.cosas.filter((c) => c.tipo === tipo && c.z > CHOQUE && c.z < hasta).sort((a, b) => a.z - b.z)[0];
+      const blanco = cerca('gigante', 100) || cerca('zombi', 60);
+      if (blanco) this.mira.setPosition(blanco.s.x, blanco.s.y - blanco.s.displayHeight * 0.5);
+      return auto.fuego && !!blanco;
+    }
+    const raton = this.input.activePointer;
+    const punto = raton.positionToCamera(this.cameras.main);
+    this.mira.setPosition(punto.x, punto.y);
+    return raton.rightButtonDown();
   }
 
   quitar(cosa) {
@@ -792,6 +824,8 @@ export default class EscenaNivel3 extends Phaser.Scene {
   llegar() {
     this.acabado = true;
     this.fase = 'llegada';
+    this.mira.setVisible(false);
+    this.input.setDefaultCursor('default');
     this.botonConfig.setVisible(false);
     this.manejando = false;
     this.callar();
@@ -905,7 +939,8 @@ export default class EscenaNivel3 extends Phaser.Scene {
     const mando = CONTROLES[this.conductor];
     const auto = DEMO ? jugarSolo(this, { velocidad: VELOCIDAD, choque: CHOQUE }) : null;
     const giro = auto ? auto.giro : (t[mando.der].isDown ? 1 : 0) - (t[mando.izq].isDown ? 1 : 0);
-    if (auto ? auto.fuego : t[CONTROLES[this.artillero].fuego].isDown) this.disparar(tiempo);
+    const disparando = this.apuntar(auto);
+    if (disparando) this.disparar(tiempo);
     else this.balas = Math.min(BALAS, this.balas + 6 * dt);
     this.lado = Phaser.Math.Clamp(this.lado + giro * 1.5 * dt, -0.75, 0.75);
     this.carro.y = Math.floor(tiempo / 90) % 2; // vibra con el motor
