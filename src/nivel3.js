@@ -19,7 +19,7 @@ const CHOQUE = 7.5; // distancia a la que las cosas tocan el carro
 const VELOCIDAD = 24; // distancia por segundo
 const META = 1500;
 const DANO_ZOMBI = 4; // cada atropellado abolla un poco el carro
-const DANO_CHOQUE = 20; // chocar con un obstáculo u otro carro
+const DANO_CHOQUE = 20; // chocar con una barrera (contra un carro se pierde de una)
 const DANO_GIGANTE = 35; // dejar que un zombi gigante llegue hasta el carro
 const BALAS = 120; // cargador de la ametralladora (se recarga solo, poco a poco)
 const GLOBO_MAX = ANCHO - 112; // para que el globo no se salga por la derecha
@@ -489,7 +489,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
         ['Lleguen con el carro entero: si se daña, pierden.'],
         ['Zombis pequeños: se atropellan, pero abollan el carro.', '#a6e08a'],
         ['Zombis GIGANTES: no los atropellen. ¡Dispárenles!', '#ff8a7a'],
-        ['Esquiven carros, barreras y tráfico.'],
+        ['Si chocan contra un CARRO, pierden de una.', '#ffd54a'],
         ['1 granada  ·  2 pito  ·  3 luces'],
       ],
       'Enter: seguir'
@@ -682,11 +682,11 @@ export default class EscenaNivel3 extends Phaser.Scene {
     });
   }
 
-  chocar() {
+  chocar(dano) {
     sonar('choque');
     this.cameras.main.shake(350, 0.018);
     this.cameras.main.flash(200, 180, 30, 30);
-    this.danar(DANO_CHOQUE);
+    this.danar(dano);
   }
 
   // El carro pierde resistencia. Si llega a cero, se pierde una vida y el nivel reinicia.
@@ -749,7 +749,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
       for (let i = 0; i <= 5; i++) g.lineBetween(x + dir * i * 3, 122 + i * 4, x + dir * i * 3, 150 + i * 5);
       g.lineBetween(x, 124, x + dir * 15, 144).lineBetween(x, 146, x + dir * 15, 172);
     }
-    this.letras(294, 18, 'CONDOMINIO', 8, '#ffffff').setDepth(551);
+    this.letras(294, 18, 'BOCHALEMA GRANDE', 9, '#ffffff').setDepth(551);
   }
 
   // El carro llega por la calle, voltea a la derecha y entra.
@@ -879,8 +879,11 @@ export default class EscenaNivel3 extends Phaser.Scene {
           continue;
         }
         if (c.tipo === 'obstaculo') {
-          this.quitar(c);
-          this.chocar();
+          // Chocar contra un carro (andando, chocado o en llamas) es perder de una.
+          // La barrera solo abolla.
+          const esCarro = /^(auto|carro)/.test(c.s.texture.key);
+          if (!esCarro) this.quitar(c);
+          this.chocar(esCarro ? 100 : DANO_CHOQUE);
           if (this.acabado) return;
           continue;
         }
