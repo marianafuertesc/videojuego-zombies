@@ -18,7 +18,7 @@ const FIN_X = 1110; // la silla del conductor
 const PUERTA_X = 1048; // la puerta de adelante, por donde sacan al conductor
 const DEMO = new URLSearchParams(window.location.search).has('demo');
 
-const ESCALA = 2.3; // tamaño de ustedes (unos 2/3 del alto del bus, como una persona)
+const ESCALA = 3; // tamaño de ustedes
 const CARGADOR = 7;
 const CADENCIA = 450; // ms entre disparos
 const RECARGA = 1600;
@@ -47,8 +47,8 @@ const TIPOS = {
   zombi_arquera: { w: 44, h: 44, vida: 11, vel: 26 },
   zombi_conductor: { w: 44, h: 44, vida: 20, vel: 30 },
 };
-const ALTO_ZOMBI = 60; // todos se ven de la misma altura
-const ALTO_CONDUCTOR = 68; // el jefe, un poco más grande
+const ALTO_ZOMBI = 87; // todos se ven de la misma altura
+const ALTO_CONDUCTOR = 98; // el jefe, un poco más grande
 const FLECHA = 210; // rapidez de las flechas
 const TENSAR = 700; // ms que apunta antes de soltar: da tiempo de saltar
 
@@ -97,7 +97,7 @@ export default class EscenaMio extends Phaser.Scene {
     for (const [nombre, x] of [['mariana', 80], ['camilo', INICIO_X + 8]]) {
       this.animar('mio-' + nombre, nombre, 0, 3, 9);
       const s = this.add.sprite(x, PISO, nombre, 0).setOrigin(0.5, 30 / 32).setScale(ESCALA).setDepth(nombre === 'mariana' ? 31 : 30).setFlipX(true);
-      const arma = this.add.image(x + 13, PISO - 19, 'eagle').setDepth(32);
+      const arma = this.add.image(x + 17, PISO - 25, 'eagle').setScale(1.3).setDepth(32);
       this.quien[nombre] = { nombre, s, arma, dir: 1, vy: 0, golpes: GOLPES, inmune: 0, balas: CARGADOR, listo: 0, recargando: 0 };
     }
     this.zombis = ZOMBIS.map(([clave, x]) => {
@@ -206,7 +206,7 @@ export default class EscenaMio extends Phaser.Scene {
 
   // La mímica: saca la tarjeta, la acerca al lector amarillo y suena el "bip".
   pasarTarjeta(j, despues) {
-    const tarjeta = this.add.container(j.s.x + 13, PISO - 20).setDepth(70);
+    const tarjeta = this.add.container(j.s.x + 17, PISO - 26).setDepth(70);
     tarjeta.add([
       this.add.rectangle(0, 0, 11, 7, 0x2a7fd8).setStrokeStyle(1, 0x17121c),
       this.add.rectangle(0, -1, 9, 2, 0xffffff),
@@ -230,7 +230,7 @@ export default class EscenaMio extends Phaser.Scene {
     const globo = globoPixel(this, texto);
     const izq = this.cameras.main.scrollX;
     const x = Phaser.Math.Clamp(s.x, izq + 10, izq + ANCHO - (globo.width - 11) * ESCALA_GLOBO - 4);
-    globo.setPosition(x, PISO - 66).setScale(0).setDepth(620);
+    globo.setPosition(x, PISO - 86).setScale(0).setDepth(620);
     this.tweens.add({ targets: globo, scale: ESCALA_GLOBO, duration: 200, ease: 'Back.easeOut' });
     const nombre = quien === 'mariana' ? 'Mariana' : 'Camilo';
     const pista = this.letrero(ANCHO / 2, ALTO - 12, `${nombre}: pulsa Enter ↵`, 7, '#ffd54a');
@@ -299,7 +299,7 @@ export default class EscenaMio extends Phaser.Scene {
       }
       if (o.mira) j.dir = o.mira;
       if (o.salto && s.y >= PISO) {
-        j.vy = -210;
+        j.vy = -235;
         sonar('salto');
       }
       j.vy += 560 * dt;
@@ -312,7 +312,7 @@ export default class EscenaMio extends Phaser.Scene {
         sonar('paso', 270);
       } else s.stop().setFrame(o.dir ? 1 : 0);
       s.setAlpha(ahora < j.inmune && Math.floor(ahora / 80) % 2 ? 0.35 : 1);
-      j.arma.setPosition(s.x + j.dir * 13, s.y - 19 + (j.recargando ? 5 : 0)).setFlipX(j.dir < 0).setAngle(j.recargando ? j.dir * 50 : 0);
+      j.arma.setPosition(s.x + j.dir * 17, s.y - 25 + (j.recargando ? 6 : 0)).setFlipX(j.dir < 0).setAngle(j.recargando ? j.dir * 50 : 0);
 
       if (j.recargando) {
         if (ahora >= j.recargando) {
@@ -327,7 +327,7 @@ export default class EscenaMio extends Phaser.Scene {
         j.listo = ahora + CADENCIA;
         j.balas--;
         sonar('disparo');
-        const b = this.add.rectangle(s.x + j.dir * 22, s.y - 20, 6, 2, 0xffd54a).setStrokeStyle(1, 0x7a4a10).setDepth(35);
+        const b = this.add.rectangle(s.x + j.dir * 29, s.y - 26, 7, 3, 0xffd54a).setStrokeStyle(1, 0x7a4a10).setDepth(35);
         b.vx = j.dir * 360;
         this.balas.push(b);
       }
@@ -353,10 +353,10 @@ export default class EscenaMio extends Phaser.Scene {
         s.stop().setFrame(6);
       } else if (s.x > vista + 10 || this.dormido(z)) {
         s.stop().setFrame(0); // todavía no los ha visto
-      } else if (Math.abs(lejos) < 20) {
+      } else if (Math.abs(lejos) < 26) {
         s.stop().setFrame(5);
         // Saltando se le pasa por encima sin que alcance a pegar.
-        if (presa.s.y > PISO - 24 && ahora >= z.golpea) {
+        if (presa.s.y > PISO - 30 && ahora >= z.golpea) {
           z.golpea = ahora + 900;
           this.herirJugador(presa, s.x);
         }
@@ -370,8 +370,8 @@ export default class EscenaMio extends Phaser.Scene {
       }
       s.setFlipX(lejos > 0);
       if (z.vida < z.t.vida) {
-        this.barras.fillStyle(0x17121c).fillRect(s.x - 11, PISO - 76, 22, 4);
-        this.barras.fillStyle(0xd8323c).fillRect(s.x - 10, PISO - 75, (20 * z.vida) / z.t.vida, 2);
+        this.barras.fillStyle(0x17121c).fillRect(s.x - 11, PISO - 105, 22, 4);
+        this.barras.fillStyle(0xd8323c).fillRect(s.x - 10, PISO - 104, (20 * z.vida) / z.t.vida, 2);
       }
     }
   }
@@ -390,7 +390,7 @@ export default class EscenaMio extends Phaser.Scene {
     z.suelta = ahora + 260;
     z.s.setFrame(5);
     const dir = Math.sign(lejos) || -1;
-    const g = this.add.graphics().setDepth(36).setPosition(z.s.x + dir * 22, PISO - 28); // sale del arco
+    const g = this.add.graphics().setDepth(36).setPosition(z.s.x + dir * 29, PISO - 34); // sale del arco
     g.fillStyle(0x6a4424).fillRect(-9, -1, 18, 2);
     g.fillStyle(0xd8dce4).fillTriangle(dir * 13, 0, dir * 8, -3, dir * 8, 3);
     g.fillStyle(0xd8323c).fillRect(dir > 0 ? -11 : 7, -3, 4, 6);
@@ -404,7 +404,7 @@ export default class EscenaMio extends Phaser.Scene {
     this.flechas = this.flechas.filter((f) => {
       f.x += f.vx * dt;
       // Le da a quien tenga los pies por debajo de la flecha.
-      const j = Object.values(this.quien).find((p) => Math.abs(p.s.x - f.x) < 10 && p.s.y > f.y);
+      const j = Object.values(this.quien).find((p) => Math.abs(p.s.x - f.x) < 13 && p.s.y > f.y);
       if (j) this.herirJugador(j, f.x - Math.sign(f.vx) * 10, DANO_FLECHA);
       if (j || f.x < vista - 20 || f.x > vista + ANCHO + 20) {
         f.destroy();
@@ -420,7 +420,7 @@ export default class EscenaMio extends Phaser.Scene {
       const antes = b.x;
       b.x += b.vx * dt;
       const [desde, hasta] = [Math.min(antes, b.x) - 9, Math.max(antes, b.x) + 9];
-      const z = this.zombis.find((z) => z.vida > 0 && !this.dormido(z) && z.s.x >= desde && z.s.x <= hasta && b.y > PISO - z.s.displayHeight);
+      const z = this.zombis.find((z) => z.vida > 0 && !this.dormido(z) && z.s.x >= desde && z.s.x <= hasta && b.y > PISO - 100);
       if (z) this.herirZombi(z, Math.sign(b.vx));
       if (z || b.x < vista - 10 || b.x > vista + ANCHO + 10) {
         b.destroy();
@@ -501,7 +501,7 @@ export default class EscenaMio extends Phaser.Scene {
     const camilo = this.quien.camilo.s;
     sonar('recoger');
     camilo.setCrop(0, 0, 32, 24); // sentado: las piernas quedan detrás del tablero
-    this.tweens.add({ targets: camilo, y: PISO - 8, duration: 300 });
+    this.tweens.add({ targets: camilo, y: PISO - 10, duration: 300 });
     const aviso = this.letrero(ANCHO / 2, 100, '¡Camilo toma el volante!', 11, '#ffd54a');
     this.time.delayedCall(1600, () => {
       aviso.destroy();
