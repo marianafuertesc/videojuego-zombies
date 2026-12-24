@@ -312,5 +312,5 @@ Decidido: llegan donde Soto en un bus del MIO ("nuestro propio Mercedes azul"); 
 ## Nivel 6: el MIO (parte 1 hecha)
 Bus de 3 vagones (dibujos de Mariana). Entran por atrás, avanzan peleando y pasan por detrás de los acordeones. Falta: el conductor zombi, sacarlo, Camilo al volante y la animación desde el cielo hasta Soto. Falta también un detalle que lo haga más interesante y los zombis nuevos que va a dibujar.
 
-## Zombis nuevos (pendiente)
-Los del 24 dic se quitaron porque no le gustaron a Mariana. Va a mandar otros. Sigue pendiente la arquera (flechas que se esquivan saltando) y el dibujo del conductor.
+## Zombis de Mariana (versión buena, 24 dic)
+Hojas de 7 cuadros. La pelirroja, el cajero, el repartidor, el abuelo, el calvo, el de cabeza de triángulo y la de blusa rosada salen en los niveles 1, 2, el carro, la tirolesa y el MIO. Solo en el MIO: la arquera (flechas, se esquivan saltando) y el conductor (al frente, un poco más de vida que los demás; lo sacan y Camilo toma el volante).

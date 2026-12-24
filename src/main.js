@@ -9,6 +9,7 @@ import { ponerPausa } from './pausa.js';
 import EscenaTirolesa from './tirolesa.js';
 import EscenaKFC from './kfc.js';
 import EscenaMio from './mio.js';
+import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
 
 // Lo que se ve en pantalla: 480x270 = 30x17 bloques de 16 px.
 // (Antes 480x270. Con 400x225 todo se ve 20 % más grande, o sea "más zoom".)
@@ -183,6 +184,9 @@ class EscenaPrueba extends Phaser.Scene {
     for (const v of ['zombi_chica', 'zombi_balde']) {
       this.load.spritesheet(v, `assets/personajes/${v}.png`, { frameWidth: 34, frameHeight: 42 });
     }
+    for (const v of ZOMBIS_DE_MARIANA) {
+      this.load.spritesheet(v, `assets/personajes/${v}.png`, { frameWidth: 44, frameHeight: 44 });
+    }
     for (const v of ZOMBIS_NUEVOS) {
       this.load.spritesheet(v, `assets/personajes/${v}.png`, { frameWidth: 48, frameHeight: 64 });
     }
@@ -268,22 +272,22 @@ class EscenaPrueba extends Phaser.Scene {
     // (piso, desde x, hasta x de su ronda, dibujo). Patrullan hasta que ven a un jugador.
     this.crearZombie(PLANTA_BAJA, 700, 1500);                 // planta baja, cerca del inicio
     this.crearZombie(PLANTA_BAJA, 1900, 2700, 'zombi_azul');
-    this.crearZombie(PLANTA_BAJA, 2800, 3300, 'zombi_chica'); // por los botes de basura
+    this.crearZombie(PLANTA_BAJA, 2800, 3300, 'zombi_pelirroja'); // por los botes de basura
     this.crearZombie(PLANTA_BAJA, 3600, 4300);                // frente a la reja
-    this.crearZombie(SEGUNDO, 500, 1200, 'zombi_balde');      // segundo piso, sala verde
-    this.crearZombie(SEGUNDO, 1300, 1900, 'zombi_castano');
+    this.crearZombie(SEGUNDO, 500, 1200, 'zombi_cajero');      // segundo piso, sala verde
+    this.crearZombie(SEGUNDO, 1300, 1900, 'zombi_rosa');
     this.crearZombie(SEGUNDO, 3300, 4100);                    // después de las escaleras
     this.crearZombie(SEGUNDO, 4300, 5100, 'zombi_balde');
     this.crearZombie(TERCERO_IZQ, 1250, 1900, 'zombi_chica'); // el balcón de la maleta
-    this.crearZombie(TERCERO_DER, 3500, 4100, 'zombi_azul');                // pasillo de B-301
+    this.crearZombie(TERCERO_DER, 3500, 4100, 'zombi_abuelo');                // pasillo de B-301
     this.crearMarlon(TERCERO_DER, 4400, 5100);                // Marlon, cerca de B-301
     // Oleadas: cuando un jugador pasa por la línea x de ese piso, aparecen más zombis
     // (una sola vez) y salen directo a atacar.
     this.oleadas = [
-      { piso: PLANTA_BAJA, x: 1900, zombis: [[2900, 'zombi'], [3100, 'zombi_chica']] },
-      { piso: PLANTA_BAJA, x: 3400, zombis: [[4500, 'zombi_castano'], [4700, 'zombi_azul']] },
-      { piso: SEGUNDO, x: 800, zombis: [[1900, 'zombi'], [2100, 'zombi_balde']] },
-      { piso: SEGUNDO, x: 3500, zombis: [[4700, 'zombi_chica'], [4900, 'zombi']] },
+      { piso: PLANTA_BAJA, x: 1900, zombis: [[2900, 'zombi'], [3100, 'zombi_pelirroja']] },
+      { piso: PLANTA_BAJA, x: 3400, zombis: [[4500, 'zombi_cajero'], [4700, 'zombi_repartidor']] },
+      { piso: SEGUNDO, x: 800, zombis: [[1900, 'zombi_calvo'], [2100, 'zombi_balde']] },
+      { piso: SEGUNDO, x: 3500, zombis: [[4700, 'zombi_abuelo'], [4900, 'zombi_triangulo']] },
     ];
     this.physics.add.collider(this.zombies, this.plataformas);
 
@@ -348,7 +352,7 @@ class EscenaPrueba extends Phaser.Scene {
       frameRate: 6,
       repeat: -1,
     });
-    for (const v of ['zombi_chica', 'zombi_balde', ...ZOMBIS_NUEVOS]) {
+    for (const v of ['zombi_chica', 'zombi_balde', ...ZOMBIS_NUEVOS, ...ZOMBIS_DE_MARIANA]) {
       this.animacion({
         key: v + '-caminar',
         frames: this.anims.generateFrameNumbers(v, { start: 1, end: 4 }),
@@ -861,10 +865,10 @@ class EscenaPrueba extends Phaser.Scene {
       for (let i = 0; i < 3; i++) this.time.delayedCall(i * 500, () => this.cameras.main.flash(300, 255, 0, 0));
       this.cameras.main.shake(600, 0.004);
       this.mostrarMensaje('¡Sonó una alarma!\n¡Están saliendo zombis en el segundo piso!', '#ff6666');
-      [[1500, 'zombi'], [2700, 'zombi_chica'], [3600, 'zombi_balde']].forEach(([x, v], i) =>
+      [[1500, 'zombi'], [2700, 'zombi_cajero'], [3600, 'zombi_triangulo']].forEach(([x, v], i) =>
         this.time.delayedCall(1200 + i * 1500, () => this.aparecerZombi(SEGUNDO, x, v))
       );
-      [[900, 'zombi'], [4600, 'zombi_chica']].forEach(([x, v], i) =>
+      [[900, 'zombi_rosa'], [4600, 'zombi_calvo']].forEach(([x, v], i) =>
         this.time.delayedCall(9000 + i * 2000, () => this.aparecerZombi(SEGUNDO, x, v))
       );
     });
@@ -1147,6 +1151,7 @@ class EscenaPrueba extends Phaser.Scene {
       z.setScale(4 / 3);
       z.body.setSize(16, 60).setOffset(16, 2);
     }
+    if (ZOMBIS_DE_MARIANA.includes(variante)) z.body.setSize(9, 35).setOffset(17.5, 7); // pies en la fila 42
     z.cuadrosDerrota = [6]; // al vencerlo se queda en el cuadro de golpe (con sangre)
     z.cuadroAtaque = 5;     // brazos extendidos
     z.cuadroHerido = 6;     // el cuadro con sangre cuando lo golpean

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
 import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
 import { sonar } from './sonidos.js';
 import { jugarSolo } from './demo.js';
@@ -302,11 +303,14 @@ export default class EscenaNivel3 extends Phaser.Scene {
     for (const v of ['zombi_chica', 'zombi_balde']) {
       this.load.spritesheet(v, `assets/personajes/${v}.png`, { frameWidth: 34, frameHeight: 42 });
     }
+    for (const v of ZOMBIS_DE_MARIANA) {
+      this.load.spritesheet(v, `assets/personajes/${v}.png`, { frameWidth: 44, frameHeight: 44 });
+    }
   }
 
   create(datos) {
     crearDibujos(this);
-    for (const v of ['zombi', 'zombi_chica', 'zombi_balde']) {
+    for (const v of ['zombi', 'zombi_chica', 'zombi_balde', ...ZOMBIS_DE_MARIANA]) {
       if (!this.anims.exists('calle-' + v)) {
         this.anims.create({ key: 'calle-' + v, frames: this.anims.generateFrameNumbers(v, { start: 1, end: 4 }), frameRate: 6, repeat: -1 });
       }
@@ -623,7 +627,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
     } else {
       const cuantos = Phaser.Math.Between(1, 3);
       for (let i = 0; i < cuantos; i++) {
-        this.crearCosa('zombi', Phaser.Math.RND.pick(['zombi', 'zombi_chica', 'zombi_balde']), carril() + Phaser.Math.FloatBetween(-0.15, 0.15), LEJOS - i * 5);
+        this.crearCosa('zombi', Phaser.Math.RND.pick(['zombi', 'zombi_chica', 'zombi_balde', ...ZOMBIS_DE_MARIANA]), carril() + Phaser.Math.FloatBetween(-0.15, 0.15), LEJOS - i * 5);
       }
     }
   }
