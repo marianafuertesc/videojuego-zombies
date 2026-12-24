@@ -34,14 +34,14 @@ const TIPOS = {
   zombi_balde: { w: 34, h: 42, escala: 1.65, vida: 5, vel: 24 },
   zombi_azul: { w: 48, h: 64, escala: 1.15, vida: 4, vel: 36 },
   zombi_castano: { w: 48, h: 64, escala: 1.15, vida: 4, vel: 34 },
-  zombi_pelirroja: { w: 48, h: 64, escala: 1.15, vida: 3, vel: 40 },
+  zombi_pelirroja: { w: 48, h: 64, escala: 1.75, vida: 3, vel: 40 },
   zombi_cajero: { w: 48, h: 64, escala: 1.15, vida: 4, vel: 36 },
-  zombi_abuelo: { w: 48, h: 64, escala: 1.15, vida: 5, vel: 22 },
+  zombi_abuelo: { w: 48, h: 64, escala: 1.75, vida: 5, vel: 22 },
   zombi_calvo: { w: 48, h: 64, escala: 1.15, vida: 3, vel: 52 },
   zombi_triangulo: { w: 48, h: 64, escala: 1.15, vida: 3, vel: 46 },
   zombi_rosa: { w: 48, h: 64, escala: 1.15, vida: 4, vel: 38 },
-  zombi_arquera: { w: 48, h: 64, escala: 1.15, vida: 8, vel: 26 },
-  zombi_conductor: { w: 48, h: 64, escala: 1.2, vida: 16, vel: 30 },
+  zombi_arquera: { w: 48, h: 64, escala: 1.75, vida: 8, vel: 26 },
+  zombi_conductor: { w: 48, h: 64, escala: 1.85, vida: 16, vel: 30 },
 };
 const FLECHA = 210; // rapidez de las flechas
 const TENSAR = 700; // ms que apunta antes de soltar: da tiempo de saltar
@@ -309,7 +309,7 @@ export default class EscenaMio extends Phaser.Scene {
       const antes = b.x;
       b.x += b.vx * dt;
       const [desde, hasta] = [Math.min(antes, b.x) - 9, Math.max(antes, b.x) + 9];
-      const z = this.zombis.find((z) => z.vida > 0 && !this.dormido(z) && z.s.x >= desde && z.s.x <= hasta && b.y > PISO - z.s.displayHeight);
+      const z = this.zombis.find((z) => z.vida > 0 && !this.dormido(z) && z.s.x >= desde && z.s.x <= hasta && b.y > PISO - 72);
       if (z) this.herirZombi(z, Math.sign(b.vx));
       if (z || b.x < vista - 10 || b.x > vista + ANCHO + 10) {
         b.destroy();

@@ -9,7 +9,7 @@ import { ponerPausa } from './pausa.js';
 import EscenaTirolesa from './tirolesa.js';
 import EscenaKFC from './kfc.js';
 import EscenaMio from './mio.js';
-import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
+import { ZOMBIS_DE_MARIANA, ZOMBIS_PIXEL_EXACTO } from './zombis-nuevos.js';
 
 // Lo que se ve en pantalla: 480x270 = 30x17 bloques de 16 px.
 // (Antes 480x270. Con 400x225 todo se ve 20 % más grande, o sea "más zoom".)
@@ -1147,6 +1147,10 @@ class EscenaPrueba extends Phaser.Scene {
     if (ZOMBIS_NUEVOS.includes(variante)) {
       z.setScale(4 / 3);
       z.body.setSize(16, 60).setOffset(16, 2);
+    }
+    if (ZOMBIS_PIXEL_EXACTO.includes(variante)) {
+      z.setScale(2);
+      z.body.setSize(10, 37).setOffset(19, 25);
     }
     z.cuadrosDerrota = [6]; // al vencerlo se queda en el cuadro de golpe (con sangre)
     z.cuadroAtaque = 5;     // brazos extendidos

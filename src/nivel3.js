@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
+import { ZOMBIS_DE_MARIANA, ZOMBIS_PIXEL_EXACTO } from './zombis-nuevos.js';
 import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
 import { sonar } from './sonidos.js';
 import { jugarSolo } from './demo.js';
@@ -1229,7 +1229,8 @@ export default class EscenaNivel3 extends Phaser.Scene {
       const w = anchoDe(y);
       const escala = w / { lado: 64, poste: 80, obstaculo: 120, zombi: 105, gigante: 44, puente: 66 }[c.tipo];
       // Los de Mariana vienen en cuadros más grandes: se achican para que midan lo mismo.
-      const talla = ZOMBIS_DE_MARIANA.includes(c.s.texture.key) ? 0.66 : 1;
+      const clave = c.s.texture.key;
+      const talla = ZOMBIS_PIXEL_EXACTO.includes(clave) ? 1 : ZOMBIS_DE_MARIANA.includes(clave) ? 0.66 : 1;
       c.s.setVisible(c.z < LEJOS).setPosition(centro(y) + c.u * w, y).setScale(escala * talla);
       // Lo más cercano tapa a lo más lejano: así el puente pasa por detrás de los edificios.
       c.s.setDepth(10 + (LEJOS - c.z));
