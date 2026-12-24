@@ -66,6 +66,7 @@ const ZOMBIS_NUEVOS = ['zombi_azul', 'zombi_castano'];
 // Vida de cada jugador (su propia barra). Un zombi le quita 20 (5 golpes la vacían) y
 // Marlon 30. Cuando la barra de uno llega a 0, el nivel vuelve a empezar.
 const SALUD_JUGADOR = 100;
+const SALUD_PRIMER_NIVEL = 150; // en el primer nivel aguantan un poco más
 const DANO_ZOMBI = 20;
 const DANO_MARLON = 30;
 // Persecución: un zombi que ve a un jugador en su mismo piso a menos de ALCANCE_VISTA px
@@ -895,6 +896,11 @@ class EscenaPrueba extends Phaser.Scene {
   // Crea un jugador. Cada uno tiene su PROPIO estado (si está en una escalera,
   // si lo acaban de golpear...) y sus propias teclas.
   // ---------------------------------------------------------------------------
+  // La barra llena de cada jugador en este nivel.
+  get saludMaxima() {
+    return this.scene.key === 'Nivel2' ? SALUD_JUGADOR : SALUD_PRIMER_NIVEL;
+  }
+
   crearJugador(nombre, x, teclas) {
     // Dibujo de 32x32, pero la "caja de choque" (hitbox) es más pequeña y ajustada
     // al cuerpo: 12 de ancho x 29 de alto, centrada en el dibujo.
@@ -932,7 +938,7 @@ class EscenaPrueba extends Phaser.Scene {
       sinSaltarArriba: false,
       golpeado: false,       // true = sin control por un momento (empujón)
       invulnerable: false,   // true = acaba de recibir daño
-      salud: SALUD_JUGADOR,  // su barra de vida
+      salud: this.saludMaxima,  // su barra de vida
       arma: 'puno',          // el arma que tiene en la mano
       atacando: false,       // true = está dando un golpe
       golpeId: 0,            // número del golpe en curso (para no mezclar golpes seguidos)
@@ -1207,7 +1213,7 @@ class EscenaPrueba extends Phaser.Scene {
     this.jugadores.forEach((j, i) => {
       const x = ANCHO - 98;
       const y = 7 + i * 14;
-      const parte = Phaser.Math.Clamp(j.salud / SALUD_JUGADOR, 0, 1);
+      const parte = Phaser.Math.Clamp(j.salud / this.saludMaxima, 0, 1);
       g.fillStyle(0x000000, 0.7).fillRect(x - 1, y - 1, 92, 8);
       g.fillStyle(parte > 0.35 ? 0x44cc44 : 0xdd3333).fillRect(x, y, Math.round(90 * parte), 6);
     });
