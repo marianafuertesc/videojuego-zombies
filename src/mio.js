@@ -5,7 +5,7 @@
 import { talla } from './tallas.js';
 import { ESCALA_GLOBO, globoSobre } from './globo-pixel.js';
 import Phaser from 'phaser';
-import { MARIANA } from './modo.js';
+import { MARIANA, controles } from './modo.js';
 import { sonar } from './sonidos.js';
 import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
 
@@ -175,7 +175,7 @@ export default class EscenaMio extends Phaser.Scene {
   empezarPelea() {
     this.fase = 'pelea';
     for (const j of Object.values(this.quien)) j.arma.setVisible(true);
-    const ayuda = this.letrero(ANCHO / 2, ALTO - 12, 'Mariana: A/D · W saltar · F disparar · S recargar\nCamilo: ← → · ↑ saltar · Shift disparar · ↓ recargar', 7, '#ffffff');
+    const ayuda = this.letrero(ANCHO / 2, ALTO - 12, controles('Mariana: A/D · W saltar · F disparar · S recargar\nCamilo: ← → · ↑ saltar · Shift disparar · ↓ recargar'), 7, '#ffffff');
     this.time.delayedCall(7000, () => ayuda.destroy());
   }
 

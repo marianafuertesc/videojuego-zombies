@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { MARIANA } from './modo.js';
+import { MARIANA, EN_LINEA } from './modo.js';
 import { talla } from './tallas.js';
 import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
 import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
@@ -523,7 +523,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
         [`◄  ${nombre(this.conductor)} maneja  ►`, '#ffd54a'],
         [`${nombre(this.artillero)} dispara`, '#7fd1ff'],
         [''],
-        [`${nombre(this.conductor)}: manejar con ${CONTROLES[this.conductor].manejar}`],
+        [`${nombre(this.conductor)}: manejar con ${EN_LINEA.activo ? 'flechas ← →' : CONTROLES[this.conductor].manejar}`],
         [`${nombre(this.artillero)}: apunta con el mouse y deja presionado el clic derecho`],
       ],
       'Flechas o A / D: cambiar  ·  Enter: listo'
@@ -540,7 +540,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
         ['Zombis GIGANTES: no los atropellen. ¡Dispárenles!', '#ff8a7a'],
         ['Si chocan contra un CARRO, pierden de una.', '#ffd54a'],
         ['1 granada  ·  2 pito  ·  3 luces'],
-        [`Manejar: ${CONTROLES[this.conductor].manejar}  ·  Disparar: mouse + clic derecho`, '#7fd1ff'],
+        [`Manejar: ${EN_LINEA.activo ? 'flechas ← →' : CONTROLES[this.conductor].manejar}  ·  Disparar: mouse + clic derecho`, '#7fd1ff'],
       ],
       'Enter: seguir'
     );

@@ -2,7 +2,7 @@
 // Caminan con A / D (Mariana) y las flechas (Camilo). Al llegar los dos al ascensor se suben,
 // hablan, y se besan mientras el ascensor va subiendo.
 import Phaser from 'phaser';
-import { MARIANA } from './modo.js';
+import { MARIANA, controles } from './modo.js';
 import { sonar, musicaAscensor } from './sonidos.js';
 import { globoSobre } from './globo-pixel.js';
 
@@ -51,7 +51,7 @@ export default class EscenaNivel4 extends Phaser.Scene {
       // El dibujo mira a la izquierda: se voltea para mirar a la derecha.
       this.quien[nombre] = this.add.sprite(x, PISO, nombre, 0).setOrigin(0.5, 30 / 32).setScale(ESCALA).setDepth(20).setFlipX(true);
     }
-    this.ayuda = this.letras(ANCHO / 2, 214, 'Vayan al ascensor:  Mariana A / D  ·  Camilo ← →', 8, '#3a3a44').setScrollFactor(0).setDepth(50);
+    this.ayuda = this.letras(ANCHO / 2, 214, controles('Vayan al ascensor:  Mariana A / D  ·  Camilo ← →'), 8, '#3a3a44').setScrollFactor(0).setDepth(50);
   }
 
   letras(x, y, texto, tam, color) {

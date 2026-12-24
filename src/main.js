@@ -1,7 +1,8 @@
 import { sonar } from './sonidos.js';
 import { talla } from './tallas.js';
 import Phaser from 'phaser';
-import { MARIANA } from './modo.js';
+import { iniciar } from './enlinea.js';
+import { MARIANA, controles, EN_LINEA } from './modo.js';
 import EscenaNoticiero from './noticiero.js';
 import crearNivel2 from './nivel2.js';
 import EscenaNivel3 from './nivel3.js';
@@ -426,10 +427,10 @@ class EscenaPrueba extends Phaser.Scene {
     this.barrasEnemigos = this.add.graphics().setDepth(6);
     const ayuda = { fontFamily: 'monospace', fontSize: '8px', color: '#aaaaaa' };
     this.add
-      .text(8, ALTO - 24, 'Camilo: flechas · Enter salta · Shift golpea', ayuda)
+      .text(8, ALTO - 24, controles('Camilo: flechas · Enter salta · Shift golpea'), ayuda)
       .setScrollFactor(0)
       .setDepth(10);
-    if (!SOLO) {
+    if (!SOLO && !EN_LINEA.activo) {
       this.add
         .text(8, ALTO - 14, 'Mariana: A D W S · Espacio salta · F golpea', ayuda)
         .setScrollFactor(0)
@@ -1932,5 +1933,8 @@ const config = {
 };
 
 // Guardamos el juego en window.juego solo para poder inspeccionarlo desde la consola.
-window.juego = new Phaser.Game(config);
-ponerPausa(window.juego);
+iniciar(() => {
+  window.juego = new Phaser.Game(config);
+  ponerPausa(window.juego);
+  return window.juego;
+});

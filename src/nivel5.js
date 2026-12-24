@@ -3,7 +3,7 @@
 // linterna) y el rosario (se defiende con él, y si reza se cura).
 // Mariana: A / D, W saltar, F disparar, S recargar. Camilo: ← →, ↑, Shift, ↓.
 import Phaser from 'phaser';
-import { MARIANA } from './modo.js';
+import { MARIANA, controles } from './modo.js';
 import { sonar } from './sonidos.js';
 import { globoSobre } from './globo-pixel.js';
 
@@ -242,7 +242,7 @@ export default class EscenaNivel5 extends Phaser.Scene {
     this.fase = 'pelea';
     this.jefe.estado = 'camina';
     this.jefe.hasta = this.time.now + 2000;
-    const aviso = this.letras(ANCHO / 2, 46, 'Mariana: A/D · W saltar · F disparar · S recargar\nCamilo: ← → · ↑ saltar · Shift disparar · ↓ recargar', 7, '#ffffff')
+    const aviso = this.letras(ANCHO / 2, 46, controles('Mariana: A/D · W saltar · F disparar · S recargar\nCamilo: ← → · ↑ saltar · Shift disparar · ↓ recargar'), 7, '#ffffff')
       .setDepth(605)
       .setScrollFactor(0)
       .setBackgroundColor('#000000aa')

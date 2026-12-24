@@ -33,6 +33,14 @@ export function pausarSonido(si) {
   else ctx.resume();
 }
 
+// El sonido del juego, para mandárselo al otro computador en la partida en línea.
+export function audioParaEnviar() {
+  if (!audio()) return null;
+  const destino = ctx.createMediaStreamDestination();
+  salida.connect(destino);
+  return destino.stream;
+}
+
 // El navegador solo deja sonar después de que alguien toca una tecla o hace clic.
 window.addEventListener('keydown', (e) => {
   audio();
