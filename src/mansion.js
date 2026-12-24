@@ -1,4 +1,4 @@
-// La mansión de Soto: entran detrás de él, suben las escaleras y se sientan en la sala.
+// La mansión de Soto: entran detrás de él, suben las escaleras y llegan a la sala.
 import Phaser from 'phaser';
 import { sonar } from './sonidos.js';
 import { sotoLleno } from './selfie-soto.js';
@@ -16,6 +16,7 @@ export default class EscenaMansion extends Phaser.Scene {
     for (const n of ['mariana', 'camilo']) {
       this.load.spritesheet(n, `assets/personajes/${n}_caminar.png`, { frameWidth: 32, frameHeight: 32 });
     }
+    this.load.image('cuadro-sala', 'assets/niveles/mansion/cuadro.png');
     this.load.spritesheet('soto', 'assets/personajes/soto.png', { frameWidth: 24, frameHeight: 47 });
   }
 
@@ -135,36 +136,23 @@ export default class EscenaMansion extends Phaser.Scene {
     });
   }
 
-  // 3) La sala: ustedes al sofá y Soto a su sillón.
+  // 3) La sala: quedan de pie frente a Soto.
   sala() {
     this.escenario(fondoSala(this));
+    this.textures.get('cuadro-sala').setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.add.image(200, 48.5, 'cuadro-sala').setDisplaySize(92, 65).setDepth(-999);
     const sitios = { soto: 286, mariana: 128, camilo: 172 };
     PERSONAJES.forEach((n, i) => {
       const x = sitios[n];
       this.recorrer(n, [[-25, 214, 2.2, 0], [x, 214, 2.2, (x + 25) / 110]], 700 + i * 500, () => {
-        this.sentar(n);
         if (n === 'soto') {
+          this.mirar('soto', false); // se voltea hacia ustedes
           this.time.delayedCall(900, () => {
             sonar('victoria');
-            this.letrero(16, 'Continuará...', 12);
+            this.letrero(214, 'Continuará...', 12);
           });
         }
       });
     });
-  }
-
-  // Sentado: se ve de la cintura para arriba, apoyado en el asiento.
-  sentar(nombre) {
-    const s = this.gente[nombre];
-    sonar('recoger');
-    if (nombre === 'soto') {
-      this.mirar(nombre, false);
-      s.setCrop(0, 0, 24, 34);
-      this.tweens.add({ targets: s, y: 180 + 13 * s.scaleY, duration: 350 });
-    } else {
-      this.mirar(nombre, true);
-      s.setCrop(0, 0, 32, 24);
-      this.tweens.add({ targets: s, y: 180 + 6 * s.scaleY, duration: 350 });
-    }
   }
 }

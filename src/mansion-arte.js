@@ -186,12 +186,9 @@ export function fondoSala(escena) {
       r(ORO, x - 14, 100, 14, 4);
       r(ORO, x + 56, 100, 14, 4);
     }
-    // cuadro grande con marco dorado
-    r(ORO, 166, 28, 68, 48);
-    r(ORO_OSCURO, 169, 31, 62, 42);
-    r('#8fc4e8', 172, 34, 56, 36);
-    for (let i = 0; i < 56; i++) r('#3f7d52', 172 + i, 58 - Math.round(8 * Math.sin(i / 10)), 1, 12 + Math.round(8 * Math.sin(i / 10)));
-    ovalo('#ffe08a', 214, 43, 5, 5);
+    // marco dorado del cuadro (la pintura la pone la escena encima)
+    r(ORO, 151, 13, 98, 71);
+    r(ORO_OSCURO, 153, 15, 94, 67);
     // chimenea
     r('#f4ecdc', 158, 88, 84, 66);
     r(ORO, 152, 84, 96, 7);
