@@ -280,7 +280,7 @@ export default class EscenaRio extends Phaser.Scene {
     this.clic = false;
     this.mira.setVisible(true);
     this.input.setDefaultCursor('none');
-    const ayuda = this.letrero(212, 'Apunten con el mouse y disparen con clic (déjenlo presionado)\nLas pirañas grandes necesitan 2 disparos', 7, '#ffffff');
+    const ayuda = this.letrero(46, 'Apunten con el mouse y disparen con clic (déjenlo presionado)\nLas pirañas grandes necesitan 2 disparos', 7, '#ffffff');
     this.time.delayedCall(6000, () => ayuda.destroy());
   }
 
@@ -301,13 +301,17 @@ export default class EscenaRio extends Phaser.Scene {
   // Una de cada tres es grande y aguanta dos disparos.
   nuevoPez() {
     const desde = Phaser.Math.Between(0, 2);
-    const x = desde === 0 ? -16 : desde === 1 ? ANCHO + 16 : Phaser.Math.Between(20, 380);
-    const y = desde === 2 ? ALTO + 10 : Phaser.Math.Between(50, 150);
+    // Siempre salen dentro de la pantalla, para que se les pueda disparar.
+    const x = desde === 0 ? 26 : desde === 1 ? ANCHO - 26 : Phaser.Math.Between(26, ANCHO - 26);
+    const y = desde === 2 ? ALTO - 18 : Phaser.Math.Between(50, 150);
     const presa = Phaser.Math.RND.pick(['mariana', 'camilo']);
     const grande = Math.random() < 0.33;
     const s = this.add.image(x, y, 'rio-pez1').setDepth(15).setScale(grande ? 2 : 1.2);
     const vel = (grande ? 42 : 60) + this.avance * 0.35;
     this.peces.push({ s, presa, vel, vida: grande ? 2 : 1, radio: grande ? 22 : 13, fase: Math.random() * 6 });
+    // Aparecen con un saltico, para que se note de dónde salen.
+    s.setAlpha(0);
+    this.tweens.add({ targets: s, alpha: 1, duration: 200 });
     if (desde === 2) sonar('lanzar');
   }
 
@@ -341,7 +345,10 @@ export default class EscenaRio extends Phaser.Scene {
     this.time.delayedCall(2100, () => {
       sonar('victoria');
       this.letrero(80, '¡Llegaron al final de la corriente!', 12);
-      this.letrero(100, 'Continuará...', 10);
+      this.time.delayedCall(2200, () => {
+        this.cameras.main.fadeOut(700, 0, 0, 0);
+        this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Torre'));
+      });
     });
   }
 

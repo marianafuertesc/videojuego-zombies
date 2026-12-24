@@ -329,3 +329,6 @@ En la sala conversan y, cuando Soto va a contar su secreto, se va la luz. Vuelve
 ## El río (hecho)
 Bajan las escaleras y salen al muelle. Por el agua no hay zombies (no saben nadar), pero hay pirañas carnívoras voladoras. Soto rema en el centro y Camilo y Mariana disparan con el mouse (las pirañas grandes aguantan 2 disparos), hasta el final de la corriente (`?nivel=rio`). Sigue: el helicóptero.
 
+## La torre y el helicóptero (hecho)
+Dejan la barca en la playa, caminan por el muelle hasta un edificio de 20 pisos, suben en ascensor (sin zombies) mientras conversan, y en la terraza toman el helicóptero, que vuela hacia las montañas ya de día (`?nivel=torre`). Sigue: el refugio y la familia.
+

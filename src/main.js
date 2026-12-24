@@ -14,6 +14,7 @@ import EscenaViajeMio from './viaje-mio.js';
 import EscenaLlegada from './llegada-soto.js';
 import EscenaMansion from './mansion.js';
 import EscenaRio from './rio.js';
+import EscenaTorre from './torre.js';
 import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
 
 // Lo que se ve en pantalla: 480x270 = 30x17 bloques de 16 px.
@@ -1891,18 +1892,19 @@ const Nivel2 = crearNivel2(EscenaPrueba);
 // ?nivel=2 o ?nivel=3 empiezan directamente en ese nivel (para probarlo).
 const ESCENAS =
   {
-    2: [Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio],
-    3: [EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio],
-    4: [EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio],
-    5: [EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio],
-    tirolesa: [EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio],
-    kfc: [EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio],
-    mio: [EscenaMio, EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio],
-    viaje: [EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio],
-    llegada: [EscenaLlegada, EscenaMansion, EscenaRio],
-    mansion: [EscenaMansion, EscenaRio],
-    rio: [EscenaRio],
-  }[PARAMS.get('nivel')] || [...(CON_NOTICIERO ? [EscenaNoticiero] : []), EscenaPrueba, Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio];
+    2: [Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio, EscenaTorre],
+    3: [EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio, EscenaTorre],
+    4: [EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio, EscenaTorre],
+    5: [EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio, EscenaTorre],
+    tirolesa: [EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio, EscenaTorre],
+    kfc: [EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio, EscenaTorre],
+    mio: [EscenaMio, EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio, EscenaTorre],
+    viaje: [EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio, EscenaTorre],
+    llegada: [EscenaLlegada, EscenaMansion, EscenaRio, EscenaTorre],
+    mansion: [EscenaMansion, EscenaRio, EscenaTorre],
+    rio: [EscenaRio, EscenaTorre],
+    torre: [EscenaTorre],
+  }[PARAMS.get('nivel')] || [...(CON_NOTICIERO ? [EscenaNoticiero] : []), EscenaPrueba, Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada, EscenaMansion, EscenaRio, EscenaTorre];
 
 const config = {
   type: Phaser.AUTO,
