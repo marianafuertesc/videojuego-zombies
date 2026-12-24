@@ -22,6 +22,24 @@ const CHARLA = [
   { quien: 'soto', nombre: 'Soto', texto: 'No es problema, mis guardaespaldas me cuidaron.' },
   { quien: 'camilo', nombre: 'Camilo', texto: '¿Cómo así que guardaespaldas?' },
   { quien: 'soto', nombre: 'Soto', texto: 'Tengo un secreto que contarles.' },
+  { apagon: true },
+  { quien: 'soto', nombre: 'Soto', texto: 'No se preocupen, aquí hay generador de energía.' },
+  { luz: true },
+  { quien: 'ambos', nombre: 'Camilo y Mariana', texto: '¿Cuál es el secreto, Soto?' },
+  { quien: 'soto', nombre: 'Soto', texto: 'Ah, ¿verdad?' },
+  { quien: 'soto', nombre: 'Soto', texto: 'No soy el que ustedes piensan. Soy el príncipe de Moscovia,' },
+  { quien: 'soto', nombre: 'Soto', texto: 'y desde hace un año y medio estoy encubierto en Colombia por mi seguridad.' },
+  { quien: 'soto', nombre: 'Soto', texto: 'En realidad soy multimillonario.' },
+  { quien: 'ambos', nombre: 'Camilo y Mariana', texto: '¡¿QUÉ?!' },
+  { quien: 'soto', nombre: 'Soto', texto: 'Pero tengo un problema. Necesito llegar a un helicóptero al otro lado de la ciudad.' },
+  { quien: 'soto', nombre: 'Soto', texto: 'Allá me recogerán y podremos ir todos a una casa segura en las montañas.' },
+  { quien: 'soto', nombre: 'Soto', texto: 'Pero mi moto se dañó. Necesito ayuda.' },
+  { quien: 'soto', nombre: 'Soto', texto: 'Mis guardaespaldas ahora son zombies.' },
+  { quien: 'ambos', nombre: 'Camilo y Mariana', texto: 'Sí, pero ¿qué putas?' },
+  { quien: 'mariana', nombre: 'Mariana', texto: 'Soto, no te creería si no estuviéramos aquí.' },
+  { quien: 'camilo', nombre: 'Camilo', texto: 'Mano, ¿cómo nunca nos invitaste a tu casa?' },
+  { quien: 'soto', nombre: 'Soto', texto: 'Oigan, ya.' },
+  { quien: 'soto', nombre: 'Soto', texto: 'No tenemos tiempo.' },
 ];
 
 export default class EscenaMansion extends Phaser.Scene {
@@ -176,12 +194,21 @@ export default class EscenaMansion extends Phaser.Scene {
 
   charlar(i) {
     if (i >= CHARLA.length) {
-      this.apagon();
+      sonar('victoria');
+      this.letrero(8, 'Continuará...', 10);
+      return;
+    }
+    if (CHARLA[i].apagon) {
+      this.apagon(() => this.charlar(i + 1));
+      return;
+    }
+    if (CHARLA[i].luz) {
+      this.encender(() => this.charlar(i + 1));
       return;
     }
     const { quien, nombre, texto } = CHARLA[i];
     sonar('voz');
-    const globo = globoPixel(this, texto).setPosition(quien === 'ambos' ? 110 : Math.min(SITIOS[quien], 286), 78).setScale(0).setDepth(900);
+    const globo = globoPixel(this, texto).setPosition(quien === 'ambos' ? 110 : Math.min(SITIOS[quien], 286), 78).setScale(0).setDepth(960); // se lee aun a oscuras
     this.tweens.add({ targets: globo, scale: ESCALA_GLOBO, duration: 200, ease: 'Back.easeOut' });
     const pista = this.letrero(8, `${nombre}: pulsa Enter ↵`, 7);
     this.esperando = {
@@ -196,8 +223,8 @@ export default class EscenaMansion extends Phaser.Scene {
   }
 
   // Justo cuando va a contar el secreto, se va la luz: parpadea y todo queda a oscuras.
-  apagon() {
-    const sombra = this.add.rectangle(0, 0, ANCHO, 225, 0x02010a).setOrigin(0).setDepth(950).setAlpha(0);
+  apagon(despues) {
+    const sombra = this.sombra = this.add.rectangle(0, 0, ANCHO, 225, 0x02010a).setOrigin(0).setDepth(950).setAlpha(0);
     [[500, 0.85], [650, 0], [850, 0.9], [950, 0.2], [1150, 0.95], [1230, 0.4], [1500, 0.96]].forEach(([ms, alfa]) => {
       this.time.delayedCall(ms, () => {
         sombra.setAlpha(alfa);
@@ -208,8 +235,23 @@ export default class EscenaMansion extends Phaser.Scene {
       sonar('explosion');
       this.cameras.main.shake(500, 0.008);
     });
-    this.time.delayedCall(2500, () => this.letrero(100, '¡Se fue la luz!', 14));
-    this.time.delayedCall(4200, () => this.letrero(130, 'Continuará...', 10));
+    this.time.delayedCall(2500, () => {
+      const aviso = this.letrero(100, '¡Se fue la luz!', 14);
+      this.time.delayedCall(1800, () => {
+        aviso.destroy();
+        despues();
+      });
+    });
+  }
+
+  // Prende el generador.
+  encender(despues) {
+    sonar('motorEnciende');
+    this.tweens.add({ targets: this.sombra, alpha: 0, delay: 500, duration: 500, onStart: () => sonar('interruptor') });
+    this.time.delayedCall(1300, () => {
+      this.sombra.destroy();
+      despues();
+    });
   }
 
   seguir() {

@@ -324,5 +324,5 @@ Se bajan del MIO por la puerta de adelante y caminan hasta Soto, que espera con 
 ## La mansión de Soto (hecho)
 Entran detrás de Soto, cruzan el vestíbulo (piscina con fuente, dos escaleras, candelabro), suben a la sala (con la pintura sobre la chimenea) (`?nivel=mansion`). Soto cuenta quién es y lo del helicóptero.
 
-En la sala conversan y, cuando Soto va a contar su secreto, se va la luz (hecho). Sigue: el secreto.
+En la sala conversan y, cuando Soto va a contar su secreto, se va la luz. Vuelve con el generador y Soto revela que es el príncipe de Moscovia, multimillonario y encubierto; necesita llegar a un helicóptero al otro lado de la ciudad porque su moto se dañó y sus guardaespaldas ahora son zombies (hecho). Sigue: el camino al helicóptero.
 
