@@ -1151,6 +1151,7 @@ class EscenaPrueba extends Phaser.Scene {
     if (ZOMBIS_PIXEL_EXACTO.includes(variante)) {
       z.setScale(2);
       z.body.setSize(10, 37).setOffset(19, 25);
+      z.y -= 16; // si no, los pies quedan metidos en el piso y se cae
     }
     z.cuadrosDerrota = [6]; // al vencerlo se queda en el cuadro de golpe (con sangre)
     z.cuadroAtaque = 5;     // brazos extendidos
