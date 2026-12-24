@@ -2,6 +2,7 @@
 // Caminan con A / D (Mariana) y las flechas (Camilo). Al llegar los dos al ascensor se suben,
 // hablan, y se besan mientras el ascensor va subiendo.
 import Phaser from 'phaser';
+import { MARIANA } from './modo.js';
 import { sonar, musicaAscensor } from './sonidos.js';
 import { globoPixel } from './globo-pixel.js';
 
@@ -243,6 +244,7 @@ export default class EscenaNivel4 extends Phaser.Scene {
     for (const [nombre, p] of Object.entries(this.quien)) {
       const [izq, der] = mandos[nombre];
       let dir = (der.isDown ? 1 : 0) - (izq.isDown ? 1 : 0);
+      if (MARIANA && nombre === 'camilo') dir = p.x < this.quien.mariana.x - 30 ? 1 : 0;
       if (DEMO) dir = p.x < PUERTA_X - (nombre === 'mariana' ? 30 : 90) ? 1 : 0;
       if (dir) {
         p.x = Phaser.Math.Clamp(p.x + dir * 85 * dt, 30, PUERTA_X + 30);

@@ -1,6 +1,7 @@
 // El río: en canoa hasta el final de la corriente. Soto rema en el centro, sonriendo, y
 // Camilo (atrás) y Mariana (adelante) les disparan a las pirañas voladoras con el mouse.
 import Phaser from 'phaser';
+import { MARIANA } from './modo.js';
 import { sonar } from './sonidos.js';
 import { sotoLleno } from './selfie-soto.js';
 import { crearCharla } from './charla.js';
@@ -316,6 +317,7 @@ export default class EscenaRio extends Phaser.Scene {
   }
 
   morder(nombre) {
+    if (MARIANA) return;
     const j = this.quien[nombre];
     if (this.time.now < j.inmune) return;
     j.inmune = this.time.now + 1000;

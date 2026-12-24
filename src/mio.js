@@ -5,6 +5,7 @@
 import { talla } from './tallas.js';
 import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
 import Phaser from 'phaser';
+import { MARIANA } from './modo.js';
 import { sonar } from './sonidos.js';
 import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
 
@@ -271,7 +272,8 @@ export default class EscenaMio extends Phaser.Scene {
 
   // Qué está haciendo cada uno: con el teclado, o solo (modo demostración).
   ordenes(j) {
-    if (!DEMO) {
+    // En ?mariana, Camilo pelea solo.
+    if (!DEMO && !(MARIANA && j.nombre === 'camilo')) {
       const t = this.teclas;
       const m = MANDOS[j.nombre];
       return { dir: (t[m.der].isDown ? 1 : 0) - (t[m.izq].isDown ? 1 : 0), salto: t[m.salto].isDown, fuego: t[m.fuego].isDown, recarga: t[m.recarga].isDown };
@@ -449,6 +451,7 @@ export default class EscenaMio extends Phaser.Scene {
   }
 
   herirJugador(j, desdeX, dano = 1) {
+    if (MARIANA) return;
     if (this.time.now < j.inmune || this.fase !== 'pelea') return;
     j.inmune = this.time.now + 1200;
     j.golpes = Math.max(0, j.golpes - dano);

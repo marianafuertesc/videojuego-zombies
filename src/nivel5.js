@@ -3,6 +3,7 @@
 // linterna) y el rosario (se defiende con él, y si reza se cura).
 // Mariana: A / D, W saltar, F disparar, S recargar. Camilo: ← →, ↑, Shift, ↓.
 import Phaser from 'phaser';
+import { MARIANA } from './modo.js';
 import { sonar } from './sonidos.js';
 import { globoPixel } from './globo-pixel.js';
 
@@ -257,7 +258,8 @@ export default class EscenaNivel5 extends Phaser.Scene {
   // --- Ustedes -----------------------------------------------------------------------------
   // Qué está haciendo cada uno: con el teclado, o solo (modo demostración).
   ordenes(j) {
-    if (!DEMO) {
+    // En ?mariana, Camilo pelea solo.
+    if (!DEMO && !(MARIANA && j.nombre === 'camilo')) {
       const t = this.teclas;
       const m = MANDOS[j.nombre];
       return {
@@ -327,6 +329,7 @@ export default class EscenaNivel5 extends Phaser.Scene {
   }
 
   herirJugador(j, desdeX) {
+    if (MARIANA) return;
     if (this.time.now < j.inmune || this.fase !== 'pelea') return;
     j.inmune = this.time.now + 1300;
     j.golpes--;

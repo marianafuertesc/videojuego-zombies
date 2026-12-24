@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { MARIANA } from './modo.js';
 import { talla } from './tallas.js';
 import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
 import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
@@ -326,7 +327,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
     this.balas = BALAS;
     this.cola = []; // lo que falta por decir mientras manejan
     this.momentoDicho = false;
-    this.conductor = this.registry.get('conductor') || 'mariana';
+    this.conductor = (!MARIANA && this.registry.get('conductor')) || 'mariana';
     this.puentes = [0.27, 0.74].map((f) => f * META);
     this.proximoSemaforo = 90;
     this.proximoGigante = 220;
@@ -821,6 +822,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
 
   // El carro pierde resistencia. Si llega a cero, se pierde una vida y el nivel reinicia.
   danar(cuanto) {
+    if (MARIANA) return;
     this.salud = Math.max(0, this.salud - cuanto);
     if (this.salud > 0 || this.acabado) return;
     this.acabado = true;

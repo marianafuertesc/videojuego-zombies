@@ -1,6 +1,7 @@
 import { sonar } from './sonidos.js';
 import { talla } from './tallas.js';
 import Phaser from 'phaser';
+import { MARIANA } from './modo.js';
 import EscenaNoticiero from './noticiero.js';
 import crearNivel2 from './nivel2.js';
 import EscenaNivel3 from './nivel3.js';
@@ -405,6 +406,7 @@ class EscenaPrueba extends Phaser.Scene {
       sobra.sprite.destroy();
       sobra.imagenAtaque.destroy();
     }
+    if (MARIANA) this.inmortal = true;
     this.puntoCamara = this.add.rectangle(P(350), P(PLANTA_BAJA - 40), 1, 1).setVisible(false);
   }
 
@@ -1631,7 +1633,8 @@ class EscenaPrueba extends Phaser.Scene {
       if (j.pasando) continue; // está en pleno fundido de un paso (ver PASOS)
       if (Phaser.Input.Keyboard.JustDown(j.teclas.golpear)) this.golpear(j);
       if (this.pasarPaso(j) || this.usarTarjeta(j)) continue;
-      this.moverJugador(j);
+      if (MARIANA && j.nombre === 'camilo') this.seguirAMariana(j);
+      else this.moverJugador(j);
     }
 
     // Salida: con la reja abierta, los DOS deben estar en el pasillo de la planta baja.
@@ -1765,6 +1768,16 @@ class EscenaPrueba extends Phaser.Scene {
   }
 
   // Controla a UN jugador: caminar, saltar, trepar escaleras y animarse.
+  // Modo ?mariana: Camilo va un pasito detrás de ella, haciendo lo mismo.
+  seguirAMariana(j) {
+    const ella = this.jugadores.find((o) => o.nombre === 'mariana');
+    const s = ella.sprite;
+    j.sprite.body.reset(s.x + (s.flipX ? -16 : 16), s.y);
+    j.sprite.setFlipX(s.flipX);
+    if (s.anims.isPlaying) j.sprite.anims.play(j.animacion, true);
+    else j.sprite.anims.stop().setFrame(0);
+  }
+
   moverJugador(j) {
     if (j.golpeado) return;
 
