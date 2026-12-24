@@ -4,7 +4,6 @@
 // Mariana: A / D, W saltar, F disparar, S recargar. Camilo: ← →, ↑, Shift, ↓.
 import Phaser from 'phaser';
 import { sonar } from './sonidos.js';
-import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
 
 const ANCHO = 400; // lo que se ve: un vagón
 const ALTO = 225;
@@ -34,24 +33,16 @@ const TIPOS = {
   zombi_balde: { w: 34, h: 42, escala: 1.65, vida: 5, vel: 24 },
   zombi_azul: { w: 48, h: 64, escala: 1.15, vida: 4, vel: 36 },
   zombi_castano: { w: 48, h: 64, escala: 1.15, vida: 4, vel: 34 },
-  zombi_pelirroja: { w: 48, h: 64, escala: 1.75, vida: 3, vel: 40 },
-  zombi_cajero: { w: 48, h: 64, escala: 1.15, vida: 4, vel: 36 },
-  zombi_abuelo: { w: 48, h: 64, escala: 1.75, vida: 5, vel: 22 },
-  zombi_calvo: { w: 48, h: 64, escala: 1.15, vida: 3, vel: 52 },
-  zombi_triangulo: { w: 48, h: 64, escala: 1.15, vida: 3, vel: 46 },
-  zombi_rosa: { w: 48, h: 64, escala: 1.15, vida: 4, vel: 38 },
-  zombi_arquera: { w: 48, h: 64, escala: 1.75, vida: 8, vel: 26 },
-  zombi_conductor: { w: 48, h: 64, escala: 1.85, vida: 16, vel: 30 },
+  // El conductor usa por ahora el dibujo del zombi castaño (hasta que llegue el suyo).
+  conductor: { hoja: 'zombi_castano', w: 48, h: 64, escala: 1.3, vida: 16, vel: 30 },
 };
-const FLECHA = 210; // rapidez de las flechas
-const TENSAR = 700; // ms que apunta antes de soltar: da tiempo de saltar
 
 // Dónde espera cada zombi: cada vagón trae más y más difíciles.
 const ZOMBIS = [
-  ['zombi', 250], ['zombi_pelirroja', 300], ['zombi_balde', 350], ['zombi_rosa', 385],
-  ['zombi_cajero', 520], ['zombi_calvo', 580], ['zombi_triangulo', 640], ['zombi_arquera', 720], ['zombi_abuelo', 760],
-  ['zombi_rosa', 850], ['zombi_castano', 880], ['zombi_pelirroja', 925], ['zombi_cajero', 965], ['zombi_calvo', 1005], ['zombi_triangulo', 1040],
-  ['zombi_conductor', 1090], // espera al volante hasta que no quede nadie más
+  ['zombi', 250], ['zombi_balde', 300], ['zombi_chica', 350], ['zombi', 385],
+  ['zombi_azul', 520], ['zombi_chica', 580], ['zombi_balde', 640], ['zombi_castano', 700], ['zombi', 760],
+  ['zombi_castano', 880], ['zombi_azul', 930], ['zombi_balde', 975], ['zombi_chica', 1020],
+  ['conductor', 1090], // espera al volante hasta que no quede nadie más
 ];
 
 export default class EscenaMio extends Phaser.Scene {
@@ -64,7 +55,7 @@ export default class EscenaMio extends Phaser.Scene {
       this.load.spritesheet(n, `assets/personajes/${n}_caminar.png`, { frameWidth: 32, frameHeight: 32 });
     }
     for (const [clave, t] of Object.entries(TIPOS)) {
-      this.load.spritesheet(clave, `assets/personajes/${clave}.png`, { frameWidth: t.w, frameHeight: t.h });
+      if (!t.hoja) this.load.spritesheet(clave, `assets/personajes/${clave}.png`, { frameWidth: t.w, frameHeight: t.h });
     }
     for (let i = 1; i <= 3; i++) this.load.image(`vagon${i}`, `assets/niveles/mio/vagon${i}.webp`);
   }
@@ -78,7 +69,6 @@ export default class EscenaMio extends Phaser.Scene {
 
     this.vidas = datos.vidas ?? 3;
     this.balas = [];
-    this.flechas = [];
     this.fase = 'pelea';
     this.quien = {};
     for (const [nombre, x] of [['mariana', 80], ['camilo', INICIO_X + 8]]) {
@@ -89,10 +79,10 @@ export default class EscenaMio extends Phaser.Scene {
     }
     this.zombis = ZOMBIS.map(([clave, x]) => {
       const t = TIPOS[clave];
-      this.animar('mio-' + clave, clave, 1, 4, 6);
-      const s = this.add.sprite(x, PISO, clave, 0).setOrigin(0.5, 1).setScale(t.escala).setDepth(20);
+      this.animar('mio-' + clave, t.hoja || clave, 1, 4, 6);
+      const s = this.add.sprite(x, PISO, t.hoja || clave, 0).setOrigin(0.5, 1).setScale(t.escala).setDepth(20);
       s.setFlipX(false);
-      return { s, clave, t, vida: t.vida, herido: 0, golpea: 0, tensa: 0, dispara: 0 };
+      return { s, clave, t, vida: t.vida, herido: 0, golpea: 0 };
     });
     this.barras = this.add.graphics().setDepth(45);
     this.marcador();
@@ -159,7 +149,7 @@ export default class EscenaMio extends Phaser.Scene {
       this.textos[j.nombre].setText(`${nombre} ${'●'.repeat(j.golpes)}${'○'.repeat(GOLPES - j.golpes)}\n${arma}`);
     }
     this.textoVidas.setText('♥'.repeat(this.vidas));
-    const faltan = this.zombis.filter((z) => z.vida > 0 && z.clave !== 'zombi_conductor').length;
+    const faltan = this.zombis.filter((z) => z.vida > 0 && z.clave !== 'conductor').length;
     this.textoObjetivo.setText(faltan ? `Lleguen al frente · quedan ${faltan} zombis` : '¡Saquen al conductor! →');
   }
 
@@ -230,7 +220,7 @@ export default class EscenaMio extends Phaser.Scene {
 
   // El conductor no se mueve (ni le entran balas) mientras quede otro zombi.
   dormido(z) {
-    return z.clave === 'zombi_conductor' && this.zombis.some((o) => o !== z && o.vida > 0);
+    return z.clave === 'conductor' && this.zombis.some((o) => o !== z && o.vida > 0);
   }
 
   moverZombis(ahora, dt) {
@@ -253,8 +243,6 @@ export default class EscenaMio extends Phaser.Scene {
           z.golpea = ahora + 900;
           this.herirJugador(presa, s.x);
         }
-      } else if (z.clave === 'zombi_arquera' && (z.tensa || (Math.abs(lejos) < 250 && ahora >= z.dispara))) {
-        this.arquera(z, ahora, lejos);
       } else {
         s.x += Math.sign(lejos) * z.t.vel * dt;
         s.play('mio-' + z.clave, true);
@@ -265,42 +253,6 @@ export default class EscenaMio extends Phaser.Scene {
         this.barras.fillStyle(0xd8323c).fillRect(s.x - 10, PISO - 75, (20 * z.vida) / z.t.vida, 2);
       }
     }
-  }
-
-  // Tensa el arco un momento y suelta la flecha. Se esquiva saltando.
-  arquera(z, ahora, lejos) {
-    z.s.stop().setFrame(5);
-    if (!z.tensa) {
-      z.tensa = ahora + TENSAR;
-      sonar('interruptor');
-      return;
-    }
-    if (ahora < z.tensa) return;
-    z.tensa = 0;
-    z.dispara = ahora + 1800;
-    const dir = Math.sign(lejos) || -1;
-    const g = this.add.graphics().setDepth(36).setPosition(z.s.x + dir * 20, PISO - 18);
-    g.fillStyle(0x6a4424).fillRect(-9, -1, 18, 2);
-    g.fillStyle(0xd8dce4).fillTriangle(dir * 13, 0, dir * 8, -3, dir * 8, 3);
-    g.fillStyle(0xd8323c).fillRect(dir > 0 ? -11 : 7, -3, 4, 6);
-    g.vx = dir * FLECHA;
-    this.flechas.push(g);
-    sonar('salto');
-  }
-
-  moverFlechas(dt) {
-    const vista = this.cameras.main.scrollX;
-    this.flechas = this.flechas.filter((f) => {
-      f.x += f.vx * dt;
-      // Le da a quien tenga los pies por debajo de la flecha.
-      const j = Object.values(this.quien).find((p) => Math.abs(p.s.x - f.x) < 10 && p.s.y > f.y);
-      if (j) this.herirJugador(j, f.x - Math.sign(f.vx) * 10);
-      if (j || f.x < vista - 20 || f.x > vista + ANCHO + 20) {
-        f.destroy();
-        return false;
-      }
-      return true;
-    });
   }
 
   moverBalas(dt) {
@@ -321,10 +273,9 @@ export default class EscenaMio extends Phaser.Scene {
 
   herirZombi(z, dir) {
     z.vida--;
-    const jefe = z.clave === 'zombi_conductor';
+    const jefe = z.clave === 'conductor';
     if (!jefe) {
       z.herido = this.time.now + 160;
-      z.tensa = 0; // un disparo le daña la puntería
       z.s.x += dir * 5;
     }
     if (z.vida > 0) {
@@ -356,9 +307,7 @@ export default class EscenaMio extends Phaser.Scene {
   // Cayó el conductor: lo sacan por la puerta y Camilo se sienta a manejar.
   terminar() {
     this.fase = 'fin';
-    for (const f of this.flechas) f.destroy();
     for (const b of this.balas) b.destroy();
-    this.flechas = [];
     this.balas = [];
     this.barras.clear();
     this.textoObjetivo.setVisible(false);
@@ -367,7 +316,7 @@ export default class EscenaMio extends Phaser.Scene {
       j.s.y = PISO;
       j.arma.setVisible(false);
     }
-    const c = this.zombis.find((z) => z.clave === 'zombi_conductor').s;
+    const c = this.zombis.find((z) => z.clave === 'conductor').s;
     this.tweens.add({ targets: this.cameras.main, scrollX: LARGO - ANCHO, duration: 800 });
     this.tweens.add({
       targets: c,
@@ -410,7 +359,6 @@ export default class EscenaMio extends Phaser.Scene {
     this.moverJugadores(ahora, dt);
     this.moverZombis(ahora, dt);
     this.moverBalas(dt);
-    this.moverFlechas(dt);
     if (this.fase !== 'pelea') return;
 
     // La cámara va con los dos, suavecito.
