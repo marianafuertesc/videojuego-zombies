@@ -30,6 +30,7 @@ const CHARLA = [
   { quien: 'soto', nombre: 'Soto', texto: 'y desde hace un año y medio estoy encubierto en Colombia por mi seguridad.' },
   { quien: 'soto', nombre: 'Soto', texto: 'En realidad soy multimillonario.' },
   { quien: 'ambos', nombre: 'Camilo y Mariana', texto: '¡¿QUÉ?!' },
+  { quien: 'camilo', nombre: 'Camilo', texto: "Pa' mí que Soto es del Mossad." },
   { quien: 'soto', nombre: 'Soto', texto: 'Pero tengo un problema. Necesito llegar a un helicóptero al otro lado de la ciudad.' },
   { quien: 'soto', nombre: 'Soto', texto: 'Allá me recogerán y podremos ir todos a una casa segura en las montañas.' },
   { quien: 'soto', nombre: 'Soto', texto: 'Pero mi moto se dañó. Necesito ayuda.' },

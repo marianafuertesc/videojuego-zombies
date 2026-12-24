@@ -268,7 +268,9 @@ export default function crearNivel2(Base) {
       this.radiactivo(zombi(450, 690, 'zombi_balde'));
       zombi(350, 910, 'zombi_abuelo');
       this.radiactivo(zombi(1400, 910, 'zombi'));
-      for (const [x, piso] of [[700, 470], [1650, 470], [1750, 690], [350, 690], [850, 910], [950, 910], [1500, 910]]) {
+      for (const [x, piso] of [[700, 470], [1650, 470], [1750, 690], [350, 690], [850, 910], [950, 910], [1500, 910],
+        // Más ratas, repartidas por los tres pisos de abajo.
+        [1000, 470], [1250, 470], [1900, 470], [550, 690], [850, 690], [1450, 690], [1950, 690], [600, 910], [1150, 910], [1250, 910], [1650, 910]]) {
         this.crearRata(x, piso);
       }
       // Oleadas: al pasar por x salen más (crearZombie usa medidas multiplicadas por 4).

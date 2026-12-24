@@ -3,7 +3,7 @@
 // pasan por detrás.
 // Mariana: A / D, W saltar, F disparar, S recargar. Camilo: ← →, ↑, Shift, ↓.
 import { talla } from './tallas.js';
-import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
+import { ESCALA_GLOBO, globoSobre } from './globo-pixel.js';
 import Phaser from 'phaser';
 import { MARIANA } from './modo.js';
 import { sonar } from './sonidos.js';
@@ -228,10 +228,9 @@ export default class EscenaMio extends Phaser.Scene {
   // Un globo de texto; se pasa a la siguiente frase con Enter.
   decir(quien, texto, despues) {
     const s = this.quien[quien].s;
-    const globo = globoPixel(this, texto);
     const izq = this.cameras.main.scrollX;
-    const x = Phaser.Math.Clamp(s.x, izq + 10, izq + ANCHO - (globo.width - 11) * ESCALA_GLOBO - 4);
-    globo.setPosition(x, PISO - 86).setScale(0).setDepth(620);
+    const globo = globoSobre(this, texto, Math.max(izq + 10, s.x), ESCALA_GLOBO, izq + ANCHO);
+    globo.setY(PISO - 86).setScale(0).setDepth(620);
     this.tweens.add({ targets: globo, scale: ESCALA_GLOBO, duration: 200, ease: 'Back.easeOut' });
     const nombre = quien === 'mariana' ? 'Mariana' : 'Camilo';
     const pista = this.letrero(ANCHO / 2, ALTO - 12, `${nombre}: pulsa Enter ↵`, 7, '#ffd54a');

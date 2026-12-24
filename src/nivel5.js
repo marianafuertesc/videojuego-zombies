@@ -5,7 +5,7 @@
 import Phaser from 'phaser';
 import { MARIANA } from './modo.js';
 import { sonar } from './sonidos.js';
-import { globoPixel } from './globo-pixel.js';
+import { globoSobre } from './globo-pixel.js';
 
 // Este nivel se ve un poco más alejado (480 × 270) para que quepa todo el pasillo de una.
 const ANCHO = 480;
@@ -189,10 +189,8 @@ export default class EscenaNivel5 extends Phaser.Scene {
     const s = quien === 'abuela' ? this.abuela : this.quien[quien].s;
     sonar(quien === 'abuela' ? 'gigante' : 'voz');
     const y = quien === 'abuela' ? PISO - 128 : PISO - 112;
-    this.globo = globoPixel(this, texto);
-    // El pico está a la izquierda del globo: que el resto no se salga de la pantalla.
-    const x = Phaser.Math.Clamp(s.x, 10, ANCHO - (this.globo.width - 11) * GLOBO - 3);
-    this.globo.setPosition(x, y).setScale(0).setDepth(620);
+    this.globo = globoSobre(this, texto, Math.max(10, s.x), GLOBO, ANCHO);
+    this.globo.setY(y).setScale(0).setDepth(620);
     this.tweens.add({ targets: this.globo, scale: GLOBO, duration: 200, ease: 'Back.easeOut' });
     this.finGlobo = this.time.now + ms;
   }

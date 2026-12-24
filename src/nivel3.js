@@ -618,18 +618,18 @@ export default class EscenaNivel3 extends Phaser.Scene {
   oleada() {
     const carril = () => Phaser.Math.RND.pick([-0.66, 0, 0.66]);
     const azar = Math.random();
-    if (azar < 0.2) {
+    if (azar < 0.15) {
       // Carro abandonado, chocado, en llamas o una barrera.
       this.crearCosa('obstaculo', Phaser.Math.RND.pick(['carro-chocado', 'carro-fuego-0', 'barrera']), carril(), LEJOS);
-    } else if (azar < 0.55) {
+    } else if (azar < 0.4) {
       // Carros andando: por la derecha van como nosotros; por la izquierda vienen de frente.
       const vienen = Math.random() < 0.5;
       const auto = this.crearCosa('obstaculo', Phaser.Math.RND.pick(vienen ? ['auto-amarillo', 'auto-morado'] : ['auto-azul', 'auto-verde']), vienen ? -0.66 : 0.66, LEJOS);
       auto.propia = vienen ? 14 : -11; // velocidad de ese carro (se suma a la nuestra)
     } else {
-      const cuantos = Phaser.Math.Between(1, 3);
+      const cuantos = Phaser.Math.Between(3, 6);
       for (let i = 0; i < cuantos; i++) {
-        this.crearCosa('zombi', Phaser.Math.RND.pick(['zombi', 'zombi_chica', 'zombi_balde', ...ZOMBIS_DE_MARIANA]), carril() + Phaser.Math.FloatBetween(-0.15, 0.15), LEJOS - i * 5);
+        this.crearCosa('zombi', Phaser.Math.RND.pick(['zombi', 'zombi_chica', 'zombi_balde', ...ZOMBIS_DE_MARIANA]), carril() + Phaser.Math.FloatBetween(-0.15, 0.15), LEJOS - i * 3);
       }
     }
   }

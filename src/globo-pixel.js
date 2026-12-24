@@ -62,8 +62,8 @@ function renglones(frase, largo) {
 }
 
 // Dibuja el globo con su texto y devuelve la imagen. Su punto de referencia es la punta del pico.
-export function globoPixel(escena, frase) {
-  const clave = 'globo:' + frase;
+export function globoPixel(escena, frase, picoDerecha = false) {
+  const clave = (picoDerecha ? 'globo>:' : 'globo:') + frase;
   const lineas = renglones(frase, 26);
   const ancho = Math.max(30, Math.max(...lineas.map((l) => l.length)) * 6 - 1 + 14);
   const cuerpo = lineas.length * 11 + 8;
@@ -97,16 +97,17 @@ export function globoPixel(escena, frase) {
     r(negro, 0, 3, 1, cuerpo - 6);
     r(negro, ancho - 1, 3, 1, cuerpo - 6);
     for (const [x, y] of [[2, 1], [1, 2], [ancho - 3, 1], [ancho - 2, 2], [2, cuerpo - 2], [1, cuerpo - 3], [ancho - 3, cuerpo - 2], [ancho - 2, cuerpo - 3]]) r(negro, x, y);
-    // El pico, hacia abajo a la izquierda.
-    r(lilaClaro, punta + 2, cuerpo - 2, 4);
-    r(lila, punta + 2, cuerpo - 1, 4);
-    r(negro, punta + 1, cuerpo);
-    r(lila, punta + 2, cuerpo, 3);
-    r(negro, punta + 5, cuerpo);
-    r(negro, punta, cuerpo + 1);
-    r(lila, punta + 1, cuerpo + 1, 2);
-    r(negro, punta + 3, cuerpo + 1, 2);
-    r(negro, punta + 1, cuerpo + 2, 2);
+    // El pico, hacia abajo (a la izquierda o, en espejo, a la derecha).
+    const p = (color, x, y, w = 1) => r(color, picoDerecha ? ancho - x - w : x, y, w);
+    p(lilaClaro, punta + 2, cuerpo - 2, 4);
+    p(lila, punta + 2, cuerpo - 1, 4);
+    p(negro, punta + 1, cuerpo);
+    p(lila, punta + 2, cuerpo, 3);
+    p(negro, punta + 5, cuerpo);
+    p(negro, punta, cuerpo + 1);
+    p(lila, punta + 1, cuerpo + 1, 2);
+    p(negro, punta + 3, cuerpo + 1, 2);
+    p(negro, punta + 1, cuerpo + 2, 2);
     // Las letras, centradas.
     lineas.forEach((linea, n) => {
       let x = Math.floor((ancho - (linea.length * 6 - 1)) / 2);
@@ -127,5 +128,14 @@ export function globoPixel(escena, frase) {
     t.refresh();
   }
   // Se dibuja a 2/3 de tamaño: cada píxel de la letra son 2 píxeles de pantalla.
-  return escena.add.image(0, 0, clave).setOrigin((punta + 1) / ancho, 1).setScale(ESCALA_GLOBO).setDepth(11);
+  return escena.add.image(0, 0, clave).setOrigin(picoDerecha ? 1 - (punta + 1) / ancho : (punta + 1) / ancho, 1).setScale(ESCALA_GLOBO).setDepth(11);
+}
+
+// Pone el globo con el pico justo en x. Si así se saldría por la derecha, el pico pasa al
+// otro lado: antes el globo se corría y parecía que hablaba la otra persona.
+export function globoSobre(escena, frase, x, escala, derecha) {
+  const globo = globoPixel(escena, frase);
+  if (x + (globo.width - 12) * escala <= derecha - 3) return globo.setX(x);
+  globo.destroy();
+  return globoPixel(escena, frase, true).setX(x);
 }

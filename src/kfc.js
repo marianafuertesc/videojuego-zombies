@@ -1,7 +1,7 @@
 // Adentro del KFC: van a las pantallas de autoservicio, piden "lo de siempre" y se sientan.
 import Phaser from 'phaser';
 import { sonar } from './sonidos.js';
-import { globoPixel } from './globo-pixel.js';
+import { globoSobre } from './globo-pixel.js';
 import { crearCelular, ponerMensaje, ponerMapa } from './selfie-soto.js';
 
 const ANCHO = 400;
@@ -290,9 +290,8 @@ export default class EscenaKFC extends Phaser.Scene {
   decir(nombre, texto) {
     if (this.globo) this.globo.destroy();
     sonar('voz');
-    this.globo = globoPixel(this, texto);
-    const x = Phaser.Math.Clamp(this.quien[nombre].x, 10, ANCHO - this.globo.width * GLOBO - 4);
-    this.globo.setPosition(x, this.alturaGlobo).setScale(0).setDepth(50);
+    this.globo = globoSobre(this, texto, this.quien[nombre].x, GLOBO, ANCHO);
+    this.globo.setY(this.alturaGlobo).setScale(0).setDepth(50);
     this.tweens.add({ targets: this.globo, scale: GLOBO, duration: 220, ease: 'Back.easeOut' });
   }
 

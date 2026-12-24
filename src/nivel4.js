@@ -4,7 +4,7 @@
 import Phaser from 'phaser';
 import { MARIANA } from './modo.js';
 import { sonar, musicaAscensor } from './sonidos.js';
-import { globoPixel } from './globo-pixel.js';
+import { globoSobre } from './globo-pixel.js';
 
 const ANCHO = 400;
 const GLOBO = 0.95; // tamaño de los globos de texto (más grandes que en los otros niveles)
@@ -15,6 +15,7 @@ const PISO = 200; // donde pisan
 const PUERTA_X = 318; // centro del ascensor en el pasillo
 const ESCALA = 3.2; // tamaño de ustedes en el pasillo
 const PISO_FINAL = 7;
+const PISOS = 12; // los que tiene la torre (nosotros nos bajamos en el 7)
 const DEMO = new URLSearchParams(window.location.search).has('demo');
 
 const FRASES = [
@@ -130,12 +131,14 @@ export default class EscenaNivel4 extends Phaser.Scene {
     g.fillStyle(0x5d626d).fillRect(0, 200, ANCHO, 25);
     g.fillStyle(0xfff6c8).fillRect(120, 24, 160, 5);
     // El tablero de botones.
-    g.fillStyle(0x3a3e48).fillRect(362, 66, 28, 108);
+    g.fillStyle(0x3a3e48).fillRect(352, 80, 44, 94);
     this.botonesPiso = [];
-    for (let n = 1; n <= PISO_FINAL; n++) {
-      const y = 170 - n * 14;
-      this.botonesPiso[n] = this.add.circle(376, y, 5.5, 0x6b6f78);
-      this.letras(376, y, `${n}`, 7, '#ffffff');
+    for (let n = 1; n <= PISOS; n++) {
+      // Dos columnas, de abajo hacia arriba.
+      const x = n % 2 ? 364 : 384;
+      const y = 164 - Math.floor((n - 1) / 2) * 15;
+      this.botonesPiso[n] = this.add.circle(x, y, 6.5, 0x6b6f78);
+      this.letras(x, y, `${n}`, 7, '#ffffff');
     }
     this.botonesPiso[PISO_FINAL].setFillStyle(0xd9972b);
     // La pantalla que va mostrando el piso.
@@ -166,8 +169,7 @@ export default class EscenaNivel4 extends Phaser.Scene {
       this.time.delayedCall(700 + i * 2900, () => {
         if (this.globo) this.globo.destroy();
         sonar('voz');
-        const x = Phaser.Math.Clamp(this.quien[nombre].x, 20, ANCHO - 170);
-        this.globo = globoPixel(this, texto).setPosition(x, 66).setScale(0).setDepth(620);
+        this.globo = globoSobre(this, texto, this.quien[nombre].x, GLOBO, ANCHO).setY(66).setScale(0).setDepth(620);
         this.tweens.add({ targets: this.globo, scale: GLOBO, duration: 220, ease: 'Back.easeOut' });
       });
     });
