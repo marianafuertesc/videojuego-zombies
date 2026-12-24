@@ -282,7 +282,7 @@ class EscenaPrueba extends Phaser.Scene {
     this.crearZombie(PLANTA_BAJA, 3600, 4300);                // frente a la reja
     this.crearZombie(SEGUNDO, 500, 1200, 'zombi_cajero');      // segundo piso, sala verde
     this.crearZombie(SEGUNDO, 1300, 1900, 'zombi_rosa');
-    this.crearZombie(SEGUNDO, 3300, 4100);                    // después de las escaleras
+    this.crearZombie(SEGUNDO, 3300, 4100, 'zombi_oficinista'); // después de las escaleras
     this.crearZombie(SEGUNDO, 4300, 5100, 'zombi_balde');
     this.crearZombie(TERCERO_IZQ, 1250, 1900, 'zombi_chica'); // el balcón de la maleta
     this.crearZombie(TERCERO_DER, 3500, 4100, 'zombi_abuelo');                // pasillo de B-301
@@ -290,8 +290,8 @@ class EscenaPrueba extends Phaser.Scene {
     // Oleadas: cuando un jugador pasa por la línea x de ese piso, aparecen más zombis
     // (una sola vez) y salen directo a atacar.
     this.oleadas = [
-      { piso: PLANTA_BAJA, x: 1900, zombis: [[2900, 'zombi'], [3100, 'zombi_pelirroja']] },
-      { piso: PLANTA_BAJA, x: 3400, zombis: [[4500, 'zombi_cajero'], [4700, 'zombi_repartidor']] },
+      { piso: PLANTA_BAJA, x: 1900, zombis: [[2900, 'zombi_obrero'], [3100, 'zombi_pelirroja']] },
+      { piso: PLANTA_BAJA, x: 3400, zombis: [[4500, 'zombi_oficinista'], [4700, 'zombi_repartidor']] },
       { piso: SEGUNDO, x: 800, zombis: [[1900, 'zombi_calvo'], [2100, 'zombi_balde']] },
       { piso: SEGUNDO, x: 3500, zombis: [[4700, 'zombi_abuelo'], [4900, 'zombi_triangulo']] },
     ];
@@ -871,7 +871,7 @@ class EscenaPrueba extends Phaser.Scene {
       for (let i = 0; i < 3; i++) this.time.delayedCall(i * 500, () => this.cameras.main.flash(300, 255, 0, 0));
       this.cameras.main.shake(600, 0.004);
       this.mostrarMensaje('¡Sonó una alarma!\n¡Están saliendo zombis en el segundo piso!', '#ff6666');
-      [[1500, 'zombi'], [2700, 'zombi_cajero'], [3600, 'zombi_triangulo']].forEach(([x, v], i) =>
+      [[1500, 'zombi_obrero'], [2700, 'zombi_cajero'], [3600, 'zombi_oficinista']].forEach(([x, v], i) =>
         this.time.delayedCall(1200 + i * 1500, () => this.aparecerZombi(SEGUNDO, x, v))
       );
       [[900, 'zombi_rosa'], [4600, 'zombi_calvo']].forEach(([x, v], i) =>

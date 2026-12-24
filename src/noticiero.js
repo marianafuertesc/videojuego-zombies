@@ -1,5 +1,9 @@
 import { sonar, musicaNoticiero } from './sonidos.js';
 import Phaser from 'phaser';
+import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
+import { talla } from './tallas.js';
+
+const EN_LAS_NOTICIAS = ['zombi', 'zombi_chica', 'zombi_balde', ...ZOMBIS_DE_MARIANA];
 
 // La mini historia de antes del Nivel 1: un noticiero en pixel art.
 // Los fondos se dibujan aquí mismo, cuadrito a cuadrito, en un lienzo de 400 x 225.
@@ -329,6 +333,9 @@ export default class EscenaNoticiero extends Phaser.Scene {
     for (const v of ['zombi_chica', 'zombi_balde']) {
       this.load.spritesheet(v, `assets/personajes/${v}.png`, { frameWidth: 34, frameHeight: 42 });
     }
+    for (const v of ZOMBIS_DE_MARIANA) {
+      this.load.spritesheet(v, `assets/personajes/${v}.png`, { frameWidth: 44, frameHeight: 44 });
+    }
   }
 
   create() {
@@ -339,7 +346,7 @@ export default class EscenaNoticiero extends Phaser.Scene {
       dibujar(pincel(lienzo.getContext()));
       lienzo.refresh();
     }
-    for (const v of ['zombi', 'zombi_chica', 'zombi_balde']) {
+    for (const v of EN_LAS_NOTICIAS) {
       if (!this.anims.exists('noticia-' + v)) {
         this.anims.create({
           key: 'noticia-' + v,
@@ -413,14 +420,15 @@ export default class EscenaNoticiero extends Phaser.Scene {
     for (const z of this.caminantes) z.destroy();
     this.caminantes = [];
     if (n.zombis) {
-      const tipos = ['zombi', 'zombi_chica', 'zombi_balde'];
       // Cada noticia tiene sus propios sitios, tamaños (lejos o cerca) y orden de personajes.
       n.zombis.forEach(([x, y, escala, dir], i) => {
-        const tipo = tipos[(i + this.pos) % 3];
+        // Van rotando para que en las noticias salgan todos.
+        const tipo = EN_LAS_NOTICIAS[(i + this.pos * 5) % EN_LAS_NOTICIAS.length];
+        const m = talla(tipo);
         const z = this.add
           .sprite(x, y, tipo)
-          .setOrigin(0.5, 1)
-          .setScale(escala)
+          .setOrigin(0.5, m.pies / m.cuadro)
+          .setScale((escala * 36) / m.alto)
           .setDepth(2 + escala)
           .setFlipX(dir > 0); // el dibujo mira a la izquierda
         z.velocidad = dir * Phaser.Math.Between(4, 9) * escala;

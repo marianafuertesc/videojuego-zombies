@@ -3,7 +3,6 @@
 import Phaser from 'phaser';
 import { sonar, musicaNoticiero } from './sonidos.js';
 import { crearCharla } from './charla.js';
-import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
 import { FONDOS, pincel } from './noticiero.js';
 import { fondoMansion, fondoRefugio, jaula, mascota, fondoTele, sofa, nuca, corazon } from './final-arte.js';
 
@@ -28,13 +27,10 @@ const NOTICIAS = [
   ['estudio', 'EL MUNDO DESPIERTA', 'Tomará tiempo... pero todo volverá a la normalidad.'],
 ];
 
-// La última escena va en burbujas; la frase larga se reparte en tres.
 const EN_EL_SOFA = [
   ['mariana', '¿Dónde estará Stuart?'],
   ['camilo', 'Con sus amigos pingüinos.'],
-  ['mariana', 'Te amo mucho, amor. Un apocalipsis zombie mundial'],
-  ['mariana', 'y estar confinados 2 años en la mansión de Soto en las montañas'],
-  ['mariana', 'fue lo mejor que me ha pasado, porque estaba contigo.'],
+  ['mariana', 'Te amo mucho, amor. Un apocalipsis zombie mundial y estar confinados 2 años en la mansión de Soto en las montañas fue lo mejor que me ha pasado, porque estaba contigo.'],
   ['mariana', 'Te amo mucho, amore.'],
   ['camilo', 'Yo también.'],
   ['mariana', 'Yo más.'],
@@ -103,24 +99,6 @@ export default class EscenaFinal extends Phaser.Scene {
       charla.decir(lineas[i][0], lineas[i][1], () => decir(i + 1));
     };
     decir(0);
-  }
-
-  // Burbujas sobre la cabeza de quien habla.
-  enGlobos(lineas, despues, i = 0) {
-    if (i >= lineas.length) {
-      despues();
-      return;
-    }
-    const [quien, frase] = lineas[i];
-    sonar('voz');
-    const globo = globoPixel(this, frase).setPosition(quien === 'mariana' ? 150 : 244, 84).setScale(0).setDepth(30);
-    this.tweens.add({ targets: globo, scale: ESCALA_GLOBO, duration: 200, ease: 'Back.easeOut' });
-    const pista = this.letrero(212, `${quien === 'mariana' ? 'Mariana' : 'Camilo'}: pulsa Enter ↵`, 7);
-    this.esperar(() => {
-      globo.destroy();
-      pista.destroy();
-      this.enGlobos(lineas, despues, i + 1);
-    }, 600000);
   }
 
   // Toby, Chester y Pancracio.
@@ -249,7 +227,7 @@ export default class EscenaFinal extends Phaser.Scene {
     const camara = this.cameras.main;
     camara.setZoom(3 * (400 / 170)).setScroll(115, 20); // solo la pantalla del televisor
     this.tweens.add({ targets: camara, zoom: 3, scrollX: 0, scrollY: 0, delay: 800, duration: 2600, ease: 'Sine.easeInOut' });
-    this.time.delayedCall(3800, () => this.enGlobos(EN_EL_SOFA, () => this.irA(() => this.beso(), 400)));
+    this.time.delayedCall(3800, () => this.conversar(EN_EL_SOFA, () => this.irA(() => this.beso(), 400)));
   }
 
   // 5) El beso, y un corazón que tapa toda la pantalla.

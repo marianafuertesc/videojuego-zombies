@@ -33,20 +33,22 @@ const MANDOS = {
 
 // Cada tipo de zombi: tamaño de sus cuadros, tiros que aguanta y rapidez.
 const TIPOS = {
-  zombi: { w: 34, h: 38, vida: 5, vel: 30 },
-  zombi_chica: { w: 34, h: 42, vida: 5, vel: 42 },
-  zombi_balde: { w: 34, h: 42, vida: 7, vel: 24 },
-  zombi_azul: { w: 48, h: 64, vida: 6, vel: 36 },
-  zombi_castano: { w: 48, h: 64, vida: 6, vel: 34 },
-  zombi_pelirroja: { w: 44, h: 44, vida: 5, vel: 40 },
-  zombi_cajero: { w: 44, h: 44, vida: 6, vel: 36 },
-  zombi_repartidor: { w: 44, h: 44, vida: 5, vel: 48 },
-  zombi_abuelo: { w: 44, h: 44, vida: 7, vel: 22 },
-  zombi_calvo: { w: 44, h: 44, vida: 5, vel: 52 },
-  zombi_triangulo: { w: 44, h: 44, vida: 5, vel: 46 },
-  zombi_rosa: { w: 44, h: 44, vida: 6, vel: 38 },
-  zombi_arquera: { w: 44, h: 44, vida: 11, vel: 26 },
-  zombi_conductor: { w: 44, h: 44, vida: 20, vel: 30 },
+  zombi: { w: 34, h: 38, vida: 7, vel: 30 },
+  zombi_chica: { w: 34, h: 42, vida: 7, vel: 42 },
+  zombi_balde: { w: 34, h: 42, vida: 10, vel: 24 },
+  zombi_azul: { w: 48, h: 64, vida: 8, vel: 36 },
+  zombi_castano: { w: 48, h: 64, vida: 8, vel: 34 },
+  zombi_pelirroja: { w: 44, h: 44, vida: 7, vel: 40 },
+  zombi_cajero: { w: 44, h: 44, vida: 8, vel: 36 },
+  zombi_repartidor: { w: 44, h: 44, vida: 7, vel: 48 },
+  zombi_abuelo: { w: 44, h: 44, vida: 10, vel: 22 },
+  zombi_calvo: { w: 44, h: 44, vida: 7, vel: 52 },
+  zombi_triangulo: { w: 44, h: 44, vida: 7, vel: 46 },
+  zombi_rosa: { w: 44, h: 44, vida: 8, vel: 38 },
+  zombi_arquera: { w: 44, h: 44, vida: 15, vel: 26 },
+  zombi_conductor: { w: 44, h: 44, vida: 28, vel: 30 },
+  zombi_oficinista: { w: 44, h: 44, vida: 7, vel: 40 },
+  zombi_obrero: { w: 44, h: 44, vida: 10, vel: 28 },
 };
 const ALTO_ZOMBI = 87; // todos se ven de la misma altura
 const ALTO_CONDUCTOR = 98; // el jefe, un poco más grande
@@ -55,9 +57,9 @@ const TENSAR = 700; // ms que apunta antes de soltar: da tiempo de saltar
 
 // Dónde espera cada zombi: cada vagón trae más y más difíciles.
 const ZOMBIS = [
-  ['zombi', 250], ['zombi_pelirroja', 300], ['zombi_balde', 350], ['zombi_rosa', 385],
+  ['zombi_oficinista', 250], ['zombi_pelirroja', 300], ['zombi_balde', 350], ['zombi_rosa', 385],
   ['zombi_cajero', 520], ['zombi_repartidor', 550], ['zombi_calvo', 580], ['zombi_triangulo', 640], ['zombi_arquera', 720], ['zombi_abuelo', 760],
-  ['zombi_rosa', 850], ['zombi_castano', 880], ['zombi_pelirroja', 925], ['zombi_cajero', 965], ['zombi_calvo', 1005], ['zombi_triangulo', 1040],
+  ['zombi_rosa', 850], ['zombi_obrero', 880], ['zombi_pelirroja', 925], ['zombi_cajero', 965], ['zombi_calvo', 1005], ['zombi_triangulo', 1040],
   ['zombi_conductor', 1090], // espera al volante hasta que no quede nadie más
 ];
 

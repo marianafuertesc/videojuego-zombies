@@ -615,20 +615,26 @@ export default class EscenaNivel3 extends Phaser.Scene {
   }
 
   oleada() {
-    const carril = () => Phaser.Math.RND.pick([-0.66, 0, 0.66]);
+    const carriles = Phaser.Utils.Array.Shuffle([-0.66, 0, 0.66]);
     const azar = Math.random();
-    if (azar < 0.15) {
+    let ocupado = null;
+    if (azar < 0.25) {
       // Carro abandonado, chocado, en llamas o una barrera.
-      this.crearCosa('obstaculo', Phaser.Math.RND.pick(['carro-chocado', 'carro-fuego-0', 'barrera']), carril(), LEJOS);
-    } else if (azar < 0.4) {
+      ocupado = carriles[0];
+      this.crearCosa('obstaculo', Phaser.Math.RND.pick(['carro-chocado', 'carro-fuego-0', 'barrera']), ocupado, LEJOS);
+    } else if (azar < 0.7) {
       // Carros andando: por la derecha van como nosotros; por la izquierda vienen de frente.
       const vienen = Math.random() < 0.5;
-      const auto = this.crearCosa('obstaculo', Phaser.Math.RND.pick(vienen ? ['auto-amarillo', 'auto-morado'] : ['auto-azul', 'auto-verde']), vienen ? -0.66 : 0.66, LEJOS);
+      ocupado = vienen ? -0.66 : 0.66;
+      const auto = this.crearCosa('obstaculo', Phaser.Math.RND.pick(vienen ? ['auto-amarillo', 'auto-morado'] : ['auto-azul', 'auto-verde']), ocupado, LEJOS);
       auto.propia = vienen ? 14 : -11; // velocidad de ese carro (se suma a la nuestra)
-    } else {
-      const cuantos = Phaser.Math.Between(3, 6);
+    }
+    // Zombis caminando, en los carriles que quedan libres.
+    if (ocupado === null || Math.random() < 0.7) {
+      const libres = carriles.filter((c) => c !== ocupado);
+      const cuantos = Phaser.Math.Between(2, 5);
       for (let i = 0; i < cuantos; i++) {
-        this.crearCosa('zombi', Phaser.Math.RND.pick(['zombi', 'zombi_chica', 'zombi_balde', ...ZOMBIS_DE_MARIANA]), carril() + Phaser.Math.FloatBetween(-0.15, 0.15), LEJOS - i * 3);
+        this.crearCosa('zombi', Phaser.Math.RND.pick(['zombi', 'zombi_chica', 'zombi_balde', ...ZOMBIS_DE_MARIANA]), libres[i % libres.length] + Phaser.Math.FloatBetween(-0.15, 0.15), LEJOS - i * 3);
       }
     }
   }
@@ -1086,7 +1092,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
     this.revisarCola();
     if (this.time.now > this.proximaOleada && this.recorrido < META - LEJOS) {
       this.oleada();
-      this.proximaOleada = this.time.now + Phaser.Math.Between(600, 1150);
+      this.proximaOleada = this.time.now + Phaser.Math.Between(600, 950);
     }
 
     for (const c of [...this.cosas]) {
