@@ -203,7 +203,7 @@ export default class EscenaKFC extends Phaser.Scene {
     enLaMano.destroy();
   }
 
-  // Terminan de comer, se paran, ven el MIO por la ventana y salen por él.
+  // Terminan de comer, se paran, hablan del MIO y salen por él.
   async irsePorElMio() {
     const { mariana, camilo } = this.quien;
     for (const nombre of ['mariana', 'camilo']) {
@@ -221,50 +221,13 @@ export default class EscenaKFC extends Phaser.Scene {
     mariana.setFlipX(true); // se miran
     camilo.setFlipX(false);
     await this.charlar(CHARLA_MIO.slice(0, 1));
-    const ventana = this.ventanaConElMio();
-    mariana.setFlipX(false); // voltean a mirar por la ventana
+    mariana.setFlipX(false); // voltea a mirar afuera
     await this.charlar(CHARLA_MIO.slice(1, 3));
     mariana.setFlipX(true);
     await this.charlar(CHARLA_MIO.slice(3));
-    this.tweens.add({ targets: ventana, alpha: 0, duration: 400, onComplete: () => ventana.destroy() });
     this.caminar('mariana', ANCHO + 40, 1800);
     this.caminar('camilo', ANCHO + 60, 1400);
     await this.esperar(1900);
-  }
-
-  // Una ventana que deja ver la calle: el bus azul del MIO rodeado de zombis.
-  ventanaConElMio() {
-    const g = this.add.graphics();
-    g.fillStyle(0x17121c).fillRect(12, 16, 176, 100);
-    g.fillStyle(0xe8a060).fillRect(16, 20, 168, 62); // cielo
-    g.fillStyle(0x5a3a48);
-    for (const [x, y, w] of [[18, 46, 24], [48, 58, 18], [140, 40, 22], [166, 56, 16]]) g.fillRect(x, y, w, 82 - y);
-    g.fillStyle(0x45424e).fillRect(16, 82, 168, 30); // calle
-    g.fillStyle(0xf2d04a);
-    for (let x = 22; x < 180; x += 24) g.fillRect(x, 106, 12, 2);
-    // El bus.
-    g.fillStyle(0x17121c).fillRoundedRect(36, 45, 130, 52, 7);
-    g.fillStyle(0x1f5fb8).fillRoundedRect(38, 47, 126, 48, 6);
-    g.fillStyle(0xf4f6fa).fillRect(38, 76, 126, 4);
-    for (let x = 44; x < 140; x += 19) g.fillStyle(0xbfe0f5).fillRect(x, 53, 15, 18);
-    g.fillStyle(0xbfe0f5).fillRect(144, 53, 16, 28); // vidrio del conductor
-    g.fillStyle(0x17121c).fillCircle(60, 96, 9).fillCircle(142, 96, 9);
-    g.fillStyle(0x9a9aa6).fillCircle(60, 96, 4).fillCircle(142, 96, 4);
-    const piezas = [g, this.letras(100, 87, 'MIO', 9, '#ffffff')];
-    // Zombis asomados por las ventanas del bus y alrededor.
-    for (const [clave, x] of [['zombi', 51], ['zombi_chica', 89], ['zombi_balde', 127]]) {
-      piezas.push(this.add.sprite(x, 72, clave, 1).setOrigin(0.5, 0).setCrop(0, 0, 34, 20).setScale(0.8).setY(54).setOrigin(0.5, 0));
-    }
-    for (const [clave, x, mira] of [['zombi_balde', 28, true], ['zombi', 174, false]]) {
-      const z = this.add.sprite(x, 112, clave, 2).setOrigin(0.5, 1).setScale(0.9).setFlipX(mira);
-      this.tweens.add({ targets: z, x: x + (mira ? 7 : -7), duration: 900, yoyo: true, repeat: -1 });
-      piezas.push(z);
-    }
-    g.lineStyle(3, 0x6b3a22).strokeRect(14, 18, 172, 96); // el marco
-    const ventana = this.add.container(0, 0, piezas).setDepth(12).setAlpha(0);
-    this.tweens.add({ targets: ventana, alpha: 1, duration: 500 });
-    sonar('quejido');
-    return ventana;
   }
 
   // La mímica de comer: la presa sube de la mesa a la boca y vuelve a bajar.
