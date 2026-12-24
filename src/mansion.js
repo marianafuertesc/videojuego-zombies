@@ -8,7 +8,7 @@ import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
 const ANCHO = 400;
 const PERSONAJES = ['soto', 'mariana', 'camilo']; // en el orden en que caminan
 const DEMO = new URLSearchParams(window.location.search).has('demo');
-const SITIOS = { soto: 316, mariana: 90, camilo: 164 }; // dónde queda cada uno en la sala
+const SITIOS = { soto: 320, mariana: 70, camilo: 160 }; // dónde queda cada uno en la sala
 
 // La conversación en la sala: quién habla y qué dice.
 const CHARLA = [
@@ -158,7 +158,7 @@ export default class EscenaMansion extends Phaser.Scene {
     this.add.image(200, 48.5, 'cuadro-sala').setDisplaySize(92, 65).setDepth(-999);
     PERSONAJES.forEach((n, i) => {
       const x = SITIOS[n];
-      this.recorrer(n, [[-45, 220, 3.1, 0], [x, 220, 3.1, (x + 45) / 130]], 700 + i * 500, () => {
+      this.recorrer(n, [[-60, 222, 4.4, 0], [x, 222, 4.4, (x + 60) / 140]], 700 + i * 500, () => {
         if (n === 'soto') {
           this.mirar('soto', false); // se voltea hacia ustedes
           this.time.delayedCall(700, () => this.charlar(0));
@@ -175,7 +175,7 @@ export default class EscenaMansion extends Phaser.Scene {
     }
     const { quien, nombre, texto } = CHARLA[i];
     sonar('voz');
-    const globo = globoPixel(this, texto).setPosition(Math.min(SITIOS[quien], 286), 116).setScale(0).setDepth(900);
+    const globo = globoPixel(this, texto).setPosition(Math.min(SITIOS[quien], 286), 78).setScale(0).setDepth(900);
     this.tweens.add({ targets: globo, scale: ESCALA_GLOBO, duration: 200, ease: 'Back.easeOut' });
     const pista = this.letrero(8, `${nombre}: pulsa Enter ↵`, 7);
     this.esperando = {
