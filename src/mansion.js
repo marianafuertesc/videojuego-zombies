@@ -15,6 +15,13 @@ const CHARLA = [
   { quien: 'camilo', nombre: 'Camilo', texto: 'Soto, estábamos preocupados por ti, por la foto que nos enviaste.' },
   { quien: 'mariana', nombre: 'Mariana', texto: 'Sí, venimos de una.' },
   { quien: 'soto', nombre: 'Soto', texto: 'Oigannnn, estaba intentando rescatar a Debiet.' },
+  { quien: 'ambos', nombre: 'Camilo y Mariana', texto: 'Soto, no.' },
+  { quien: 'soto', nombre: 'Soto', texto: 'No se preocupen, no alcancé a llegar: ya era un zombie.' },
+  { quien: 'camilo', nombre: 'Camilo', texto: 'Bien, bien.' },
+  { quien: 'mariana', nombre: 'Mariana', texto: 'Soto, ¿cómo llegaste hasta acá? Hay muchos zombies.' },
+  { quien: 'soto', nombre: 'Soto', texto: 'No es problema, mis guardaespaldas me cuidaron.' },
+  { quien: 'camilo', nombre: 'Camilo', texto: '¿Cómo así que guardaespaldas?' },
+  { quien: 'soto', nombre: 'Soto', texto: 'Tengo un secreto que contarles.' },
 ];
 
 export default class EscenaMansion extends Phaser.Scene {
@@ -169,13 +176,12 @@ export default class EscenaMansion extends Phaser.Scene {
 
   charlar(i) {
     if (i >= CHARLA.length) {
-      sonar('victoria');
-      this.letrero(8, 'Continuará...', 10);
+      this.apagon();
       return;
     }
     const { quien, nombre, texto } = CHARLA[i];
     sonar('voz');
-    const globo = globoPixel(this, texto).setPosition(Math.min(SITIOS[quien], 286), 78).setScale(0).setDepth(900);
+    const globo = globoPixel(this, texto).setPosition(quien === 'ambos' ? 110 : Math.min(SITIOS[quien], 286), 78).setScale(0).setDepth(900);
     this.tweens.add({ targets: globo, scale: ESCALA_GLOBO, duration: 200, ease: 'Back.easeOut' });
     const pista = this.letrero(8, `${nombre}: pulsa Enter ↵`, 7);
     this.esperando = {
@@ -187,6 +193,23 @@ export default class EscenaMansion extends Phaser.Scene {
       },
     };
     if (DEMO) this.time.delayedCall(2500, () => this.seguir());
+  }
+
+  // Justo cuando va a contar el secreto, se va la luz: parpadea y todo queda a oscuras.
+  apagon() {
+    const sombra = this.add.rectangle(0, 0, ANCHO, 225, 0x02010a).setOrigin(0).setDepth(950).setAlpha(0);
+    [[500, 0.85], [650, 0], [850, 0.9], [950, 0.2], [1150, 0.95], [1230, 0.4], [1500, 0.96]].forEach(([ms, alfa]) => {
+      this.time.delayedCall(ms, () => {
+        sombra.setAlpha(alfa);
+        if (alfa > 0.5) sonar('interruptor');
+      });
+    });
+    this.time.delayedCall(1500, () => {
+      sonar('explosion');
+      this.cameras.main.shake(500, 0.008);
+    });
+    this.time.delayedCall(2500, () => this.letrero(100, '¡Se fue la luz!', 14));
+    this.time.delayedCall(4200, () => this.letrero(130, 'Continuará...', 10));
   }
 
   seguir() {

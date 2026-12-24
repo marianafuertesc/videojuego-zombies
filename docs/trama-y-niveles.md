@@ -322,5 +322,7 @@ Camilo se sienta al volante y se ve desde el cielo cómo el bus recorre la ciuda
 Se bajan del MIO por la puerta de adelante y caminan hasta Soto, que espera con su moto (`?nivel=llegada`). Sigue: el diálogo con Soto.
 
 ## La mansión de Soto (hecho)
-Entran detrás de Soto, cruzan el vestíbulo (piscina con fuente, dos escaleras, candelabro), suben a la sala (con la pintura sobre la chimenea) (`?nivel=mansion`). Sigue: Soto cuenta quién es y lo del helicóptero.
+Entran detrás de Soto, cruzan el vestíbulo (piscina con fuente, dos escaleras, candelabro), suben a la sala (con la pintura sobre la chimenea) (`?nivel=mansion`). Soto cuenta quién es y lo del helicóptero.
+
+En la sala conversan y, cuando Soto va a contar su secreto, se va la luz (hecho). Sigue: el secreto.
 
