@@ -6,7 +6,7 @@ import { perfilDeSoto, sotoLleno } from './selfie-soto.js';
 
 const ANCHO = 1500; // tamaño de la ciudad
 const ALTO = 950;
-const DURACION = 52000; // ms que dura el recorrido
+const DURACION = 38000; // ms que dura el recorrido
 const VAGON = 34; // largo de cada vagón visto desde arriba
 const PASO = 39; // distancia entre un vagón y el siguiente
 
