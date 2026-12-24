@@ -261,9 +261,10 @@ export default function crearNivel2(Base) {
       const zombi = (x, piso, v) => this.crearZombie(piso * 4, (x - 90) * 4, (x + 90) * 4, v);
       zombi(900, 470, 'zombi_azul');
       zombi(1400, 470, 'zombi_pelirroja');
-      zombi(1950, 470, 'zombi_balde');
+      zombi(1950, 470, 'zombi_triangulo');
       this.radiactivo(zombi(2050, 690, 'zombi'));
       zombi(1200, 690, 'zombi_cajero');
+      zombi(1750, 910, 'zombi_rosa');
       this.radiactivo(zombi(450, 690, 'zombi_balde'));
       zombi(350, 910, 'zombi_abuelo');
       this.radiactivo(zombi(1400, 910, 'zombi'));
@@ -273,8 +274,8 @@ export default function crearNivel2(Base) {
       // Oleadas: al pasar por x salen más (crearZombie usa medidas multiplicadas por 4).
       this.oleadas = [
         { piso: 470, x: 1100, zombis: [[1500, 'zombi_castano'], [1560, 'zombi_calvo']] },
-        { piso: 690, x: 1350, zombis: [[1050, 'zombi_balde'], [990, 'zombi_pelirroja']] },
-        { piso: 910, x: 1300, zombis: [[1550, 'zombi_azul'], [1600, 'zombi_cajero']] },
+        { piso: 690, x: 1350, zombis: [[1050, 'zombi_triangulo'], [990, 'zombi_pelirroja']] },
+        { piso: 910, x: 1300, zombis: [[1550, 'zombi_rosa'], [1600, 'zombi_cajero']] },
       ].map((o) => ({ piso: o.piso * 4, x: o.x * 4, zombis: o.zombis.map(([x, v]) => [x * 4, v]) }));
       this.crearRataGigante(2020, 910);
     }

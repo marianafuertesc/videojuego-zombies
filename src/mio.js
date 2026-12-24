@@ -38,6 +38,8 @@ const TIPOS = {
   zombi_cajero: { w: 48, h: 64, escala: 1.15, vida: 4, vel: 36 },
   zombi_abuelo: { w: 48, h: 64, escala: 1.15, vida: 5, vel: 22 },
   zombi_calvo: { w: 48, h: 64, escala: 1.15, vida: 3, vel: 52 },
+  zombi_triangulo: { w: 48, h: 64, escala: 1.15, vida: 3, vel: 46 },
+  zombi_rosa: { w: 48, h: 64, escala: 1.15, vida: 4, vel: 38 },
   zombi_arquera: { w: 48, h: 64, escala: 1.15, vida: 8, vel: 26 },
   zombi_conductor: { w: 48, h: 64, escala: 1.2, vida: 16, vel: 30 },
 };
@@ -46,9 +48,9 @@ const TENSAR = 700; // ms que apunta antes de soltar: da tiempo de saltar
 
 // Dónde espera cada zombi: cada vagón trae más y más difíciles.
 const ZOMBIS = [
-  ['zombi', 250], ['zombi_pelirroja', 300], ['zombi_balde', 350], ['zombi_chica', 385],
-  ['zombi_cajero', 520], ['zombi_calvo', 580], ['zombi_azul', 640], ['zombi_arquera', 720], ['zombi_abuelo', 760],
-  ['zombi_castano', 880], ['zombi_pelirroja', 925], ['zombi_cajero', 965], ['zombi_calvo', 1005],
+  ['zombi', 250], ['zombi_pelirroja', 300], ['zombi_balde', 350], ['zombi_rosa', 385],
+  ['zombi_cajero', 520], ['zombi_calvo', 580], ['zombi_triangulo', 640], ['zombi_arquera', 720], ['zombi_abuelo', 760],
+  ['zombi_rosa', 850], ['zombi_castano', 880], ['zombi_pelirroja', 925], ['zombi_cajero', 965], ['zombi_calvo', 1005], ['zombi_triangulo', 1040],
   ['zombi_conductor', 1090], // espera al volante hasta que no quede nadie más
 ];
 
