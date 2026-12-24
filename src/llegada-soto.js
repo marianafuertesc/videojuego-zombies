@@ -9,15 +9,15 @@ const ANCHO = 400;
 const ALTO = 225;
 const PISO = 212; // el andén donde caminan
 const PUERTA_X = 318; // la puerta abierta en el dibujo del bus
-const ESCALA = 2.8; // Mariana y Camilo
+const ESCALA = 3.55; // Mariana y Camilo, de la misma altura que Soto
 const DEMO = new URLSearchParams(window.location.search).has('demo');
 
 // Lo que se dicen al encontrarse: quién, qué y a qué altura sale el globo.
 const CHARLA = [
   { quien: 'Soto', texto: '¡Holaaaaaaaaaaa!', x: 108, y: PISO - 106 },
-  { quien: 'Camilo y Mariana', texto: '¡Hola, Soto!', x: 188, y: PISO - 86 },
+  { quien: 'Camilo y Mariana', texto: '¡Hola, Soto!', x: 212, y: PISO - 106 },
   { quien: 'Soto', texto: '¡O sí o sí!', x: 108, y: PISO - 106 },
-  { quien: 'Soto', texto: 'Vengan, rápido, entren.', x: 108, y: PISO - 106 },
+  { quien: 'Soto', texto: '¡Vengan rápido, que es peligroso!', x: 108, y: PISO - 106 },
 ];
 
 export default class EscenaLlegada extends Phaser.Scene {
@@ -53,8 +53,8 @@ export default class EscenaLlegada extends Phaser.Scene {
       if (!e.repeat && this.esperando && this.time.now > this.esperando.desde) this.seguir();
     });
     this.time.delayedCall(900, () => sonar('puerta'));
-    this.bajar('mariana', 1500, 170);
-    this.bajar('camilo', 2900, 214, () => this.charlar(0));
+    this.bajar('mariana', 1500, 182);
+    this.bajar('camilo', 2900, 240, () => this.charlar(0));
   }
 
   // Aparece en la puerta, baja los dos escalones y camina hasta donde le toca.
@@ -120,7 +120,7 @@ export default class EscenaLlegada extends Phaser.Scene {
       .setOrigin(0.5).setBackgroundColor('#000000bb').setPadding(5, 2, 5, 2).setDepth(30);
   }
 
-  // Se van corriendo detrás de Soto.
+  // Se van detrás de Soto hacia la casa.
   entrar() {
     this.anims.exists('llegada-soto') || this.anims.create({ key: 'llegada-soto', frames: this.anims.generateFrameNumbers('soto-lleno', { start: 1, end: 4 }), frameRate: 9, repeat: -1 });
     this.soto.setFlipX(true).play('llegada-soto');
@@ -129,6 +129,9 @@ export default class EscenaLlegada extends Phaser.Scene {
     for (const s of [this.soto, this.mariana, this.camilo]) {
       this.tweens.add({ targets: s, x: s.x - 260, duration: 2600, onUpdate: () => sonar('paso', 200) });
     }
-    this.time.delayedCall(2800, () => this.letrero(20, 'Continuará...', 12));
+    this.time.delayedCall(2200, () => {
+      this.cameras.main.fadeOut(600, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Mansion'));
+    });
   }
 }
