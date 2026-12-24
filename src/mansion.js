@@ -3,9 +3,19 @@ import Phaser from 'phaser';
 import { sonar } from './sonidos.js';
 import { sotoLleno } from './selfie-soto.js';
 import { fondoFachada, fondoVestibulo, fondoSala } from './mansion-arte.js';
+import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
 
 const ANCHO = 400;
 const PERSONAJES = ['soto', 'mariana', 'camilo']; // en el orden en que caminan
+const DEMO = new URLSearchParams(window.location.search).has('demo');
+const SITIOS = { soto: 316, mariana: 90, camilo: 164 }; // dónde queda cada uno en la sala
+
+// La conversación en la sala: quién habla y qué dice.
+const CHARLA = [
+  { quien: 'camilo', nombre: 'Camilo', texto: 'Soto, estábamos preocupados por ti, por la foto que nos enviaste.' },
+  { quien: 'mariana', nombre: 'Mariana', texto: 'Sí, venimos de una.' },
+  { quien: 'soto', nombre: 'Soto', texto: 'Oigannnn, estaba intentando rescatar a Debiet.' },
+];
 
 export default class EscenaMansion extends Phaser.Scene {
   constructor() {
@@ -23,6 +33,11 @@ export default class EscenaMansion extends Phaser.Scene {
   create() {
     this.fuente = null;
     this.cameras.main.setOrigin(0, 0).setZoom(3);
+    this.esperando = null;
+    // Con Enter se pasa a la siguiente frase.
+    this.input.keyboard.on('keydown-ENTER', (e) => {
+      if (!e.repeat && this.esperando && this.time.now > this.esperando.desde) this.seguir();
+    });
     const hoja = sotoLleno(this);
     for (const n of PERSONAJES) {
       if (!this.anims.exists('mansion-' + n)) {
@@ -141,18 +156,42 @@ export default class EscenaMansion extends Phaser.Scene {
     this.escenario(fondoSala(this));
     this.textures.get('cuadro-sala').setFilter(Phaser.Textures.FilterMode.LINEAR);
     this.add.image(200, 48.5, 'cuadro-sala').setDisplaySize(92, 65).setDepth(-999);
-    const sitios = { soto: 286, mariana: 128, camilo: 172 };
     PERSONAJES.forEach((n, i) => {
-      const x = sitios[n];
-      this.recorrer(n, [[-25, 214, 2.2, 0], [x, 214, 2.2, (x + 25) / 110]], 700 + i * 500, () => {
+      const x = SITIOS[n];
+      this.recorrer(n, [[-45, 220, 3.1, 0], [x, 220, 3.1, (x + 45) / 130]], 700 + i * 500, () => {
         if (n === 'soto') {
           this.mirar('soto', false); // se voltea hacia ustedes
-          this.time.delayedCall(900, () => {
-            sonar('victoria');
-            this.letrero(214, 'Continuará...', 12);
-          });
+          this.time.delayedCall(700, () => this.charlar(0));
         }
       });
     });
+  }
+
+  charlar(i) {
+    if (i >= CHARLA.length) {
+      sonar('victoria');
+      this.letrero(8, 'Continuará...', 10);
+      return;
+    }
+    const { quien, nombre, texto } = CHARLA[i];
+    sonar('voz');
+    const globo = globoPixel(this, texto).setPosition(Math.min(SITIOS[quien], 286), 116).setScale(0).setDepth(900);
+    this.tweens.add({ targets: globo, scale: ESCALA_GLOBO, duration: 200, ease: 'Back.easeOut' });
+    const pista = this.letrero(8, `${nombre}: pulsa Enter ↵`, 7);
+    this.esperando = {
+      desde: this.time.now + 300,
+      seguir: () => {
+        globo.destroy();
+        pista.destroy();
+        this.charlar(i + 1);
+      },
+    };
+    if (DEMO) this.time.delayedCall(2500, () => this.seguir());
+  }
+
+  seguir() {
+    const e = this.esperando;
+    this.esperando = null;
+    if (e) e.seguir();
   }
 }

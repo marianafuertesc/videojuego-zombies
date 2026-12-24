@@ -199,24 +199,28 @@ export function fondoSala(escena) {
     // piso de madera y alfombra
     r('#6b3f26', 0, 160, 400, 65);
     for (let y = 166; y < 225; y += 9) r('#57321e', 0, y, 400, 1);
-    ovalo(ORO, 200, 198, 150, 24);
-    ovalo('#9c2a44', 200, 198, 144, 21);
-    ovalo('#b8425a', 200, 198, 100, 13);
-    // sofá de ustedes y sillón de Soto
+    ovalo(ORO, 200, 198, 196, 30);
+    ovalo('#9c2a44', 200, 198, 190, 27);
+    ovalo('#b8425a', 200, 198, 140, 18);
+    // sofá de ustedes y sillón de Soto, grandes
     const mueble = (x, ancho) => {
-      r(ORO, x - 2, 146, ancho + 4, 40);
-      r('#f1e4c6', x, 148, ancho, 36);
-      for (let i = x + 12; i < x + ancho - 6; i += 18) r('#d9c59a', i, 158, 2, 2);
-      r('#e4d2a8', x, 178, ancho, 14);
-      for (const bx of [x - 10, x + ancho - 2]) {
-        ovalo(ORO, bx + 6, 170, 8, 6);
-        r(ORO, bx - 1, 170, 14, 24);
-        r('#f1e4c6', bx + 1, 172, 10, 20);
+      r(ORO, x - 3, 126, ancho + 6, 72);
+      r('#f1e4c6', x, 129, ancho, 66);
+      for (let fila = 142; fila <= 162; fila += 20) {
+        for (let i = x + 16; i < x + ancho - 8; i += 24) r('#d9c59a', i, fila, 3, 3);
       }
-      r(ORO_OSCURO, x - 6, 192, 4, 8);
-      r(ORO_OSCURO, x + ancho + 2, 192, 4, 8);
+      r(ORO, x, 178, ancho, 3);
+      r('#e4d2a8', x, 181, ancho, 26);
+      for (const bx of [x - 18, x + ancho - 4]) {
+        ovalo(ORO, bx + 11, 158, 14, 10);
+        r(ORO, bx - 3, 158, 28, 50);
+        ovalo('#f1e4c6', bx + 11, 158, 11, 7);
+        r('#f1e4c6', bx, 160, 22, 45);
+      }
+      r(ORO_OSCURO, x - 14, 208, 7, 10);
+      r(ORO_OSCURO, x + ancho + 7, 208, 7, 10);
     };
-    mueble(92, 110);
-    mueble(262, 48);
+    mueble(40, 170);
+    mueble(288, 72);
   });
 }
