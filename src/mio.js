@@ -23,6 +23,7 @@ const CARGADOR = 7;
 const CADENCIA = 450; // ms entre disparos
 const RECARGA = 1600;
 const GOLPES = 5; // lo que aguanta cada uno antes de perder una vida
+const DANO_FLECHA = 2; // una flecha quita el doble que un mordisco
 
 const MANDOS = {
   mariana: { izq: 'A', der: 'D', salto: 'W', fuego: 'F', recarga: 'S' },
@@ -31,20 +32,20 @@ const MANDOS = {
 
 // Cada tipo de zombi: tamaño de sus cuadros, tiros que aguanta y rapidez.
 const TIPOS = {
-  zombi: { w: 34, h: 38, vida: 3, vel: 30 },
-  zombi_chica: { w: 34, h: 42, vida: 3, vel: 42 },
-  zombi_balde: { w: 34, h: 42, vida: 5, vel: 24 },
-  zombi_azul: { w: 48, h: 64, vida: 4, vel: 36 },
-  zombi_castano: { w: 48, h: 64, vida: 4, vel: 34 },
-  zombi_pelirroja: { w: 44, h: 44, vida: 3, vel: 40 },
-  zombi_cajero: { w: 44, h: 44, vida: 4, vel: 36 },
-  zombi_repartidor: { w: 44, h: 44, vida: 3, vel: 48 },
-  zombi_abuelo: { w: 44, h: 44, vida: 5, vel: 22 },
-  zombi_calvo: { w: 44, h: 44, vida: 3, vel: 52 },
-  zombi_triangulo: { w: 44, h: 44, vida: 3, vel: 46 },
-  zombi_rosa: { w: 44, h: 44, vida: 4, vel: 38 },
-  zombi_arquera: { w: 44, h: 44, vida: 8, vel: 26 },
-  zombi_conductor: { w: 44, h: 44, vida: 16, vel: 30 },
+  zombi: { w: 34, h: 38, vida: 5, vel: 30 },
+  zombi_chica: { w: 34, h: 42, vida: 5, vel: 42 },
+  zombi_balde: { w: 34, h: 42, vida: 7, vel: 24 },
+  zombi_azul: { w: 48, h: 64, vida: 6, vel: 36 },
+  zombi_castano: { w: 48, h: 64, vida: 6, vel: 34 },
+  zombi_pelirroja: { w: 44, h: 44, vida: 5, vel: 40 },
+  zombi_cajero: { w: 44, h: 44, vida: 6, vel: 36 },
+  zombi_repartidor: { w: 44, h: 44, vida: 5, vel: 48 },
+  zombi_abuelo: { w: 44, h: 44, vida: 7, vel: 22 },
+  zombi_calvo: { w: 44, h: 44, vida: 5, vel: 52 },
+  zombi_triangulo: { w: 44, h: 44, vida: 5, vel: 46 },
+  zombi_rosa: { w: 44, h: 44, vida: 6, vel: 38 },
+  zombi_arquera: { w: 44, h: 44, vida: 11, vel: 26 },
+  zombi_conductor: { w: 44, h: 44, vida: 20, vel: 30 },
 };
 const ALTO_ZOMBI = 60; // todos se ven de la misma altura
 const ALTO_CONDUCTOR = 68; // el jefe, un poco más grande
@@ -160,10 +161,15 @@ export default class EscenaMio extends Phaser.Scene {
   }
 
   marcador() {
-    this.textos = {
-      mariana: this.letrero(6, 6, '', 7, '#ffffff').setOrigin(0, 0),
-      camilo: this.letrero(ANCHO - 6, 6, '', 7, '#ffffff').setOrigin(1, 0),
-    };
+    // Un recuadro por jugador: nombre, barra de vida y balas.
+    this.cuadros = this.add.graphics().setDepth(600).setScrollFactor(0);
+    const fijo = (x, y, texto, color) => this.letras(x, y, texto, 7, color).setOrigin(0, 0).setDepth(601).setScrollFactor(0);
+    this.textos = {};
+    for (const [nombre, x, rotulo] of [['mariana', 6, 'Mariana'], ['camilo', ANCHO - 96, 'Camilo']]) {
+      fijo(x + 4, 6, rotulo, '#ffffff');
+      this.textos[nombre] = fijo(x + 4, 23, '', '#ffd54a');
+    }
+    this.vidaEncima = this.add.graphics().setDepth(46); // la barrita sobre la cabeza
     this.textoVidas = this.letrero(ANCHO / 2, 10, '', 8, '#ff6a70');
     this.textoObjetivo = this.letrero(ANCHO / 2, 22, '', 7, '#ffd54a');
   }
@@ -250,10 +256,20 @@ export default class EscenaMio extends Phaser.Scene {
   }
 
   pintarMarcador() {
+    this.cuadros.clear();
+    this.vidaEncima.clear();
+    // Barra: verde, amarilla a la mitad y roja cuando casi no queda.
+    const barra = (g, x, y, ancho, alto, parte) => {
+      g.fillStyle(0x17121c).fillRect(x - 1, y - 1, ancho + 2, alto + 2);
+      g.fillStyle(0x4a2a30).fillRect(x, y, ancho, alto);
+      g.fillStyle(parte > 0.6 ? 0x55d46a : parte > 0.2 ? 0xf2c230 : 0xe0332b).fillRect(x, y, ancho * parte, alto);
+    };
     for (const j of Object.values(this.quien)) {
-      const arma = j.recargando ? 'RECARGANDO...' : '▮'.repeat(j.balas) + '▯'.repeat(CARGADOR - j.balas);
-      const nombre = j.nombre === 'mariana' ? 'Mariana' : 'Camilo';
-      this.textos[j.nombre].setText(`${nombre} ${'●'.repeat(j.golpes)}${'○'.repeat(GOLPES - j.golpes)}\n${arma}`);
+      const x = j.nombre === 'mariana' ? 6 : ANCHO - 96;
+      this.cuadros.fillStyle(0x000000, 0.65).fillRect(x, 4, 90, 29);
+      barra(this.cuadros, x + 5, 16, 80, 5, j.golpes / GOLPES);
+      this.textos[j.nombre].setText(j.recargando ? 'RECARGANDO...' : '▮'.repeat(j.balas) + '▯'.repeat(CARGADOR - j.balas));
+      if (this.fase === 'pelea') barra(this.vidaEncima, j.s.x - 13, j.s.y - 70 - (j.nombre === 'camilo' ? 6 : 0), 26, 3, j.golpes / GOLPES);
     }
     this.textoVidas.setText('♥'.repeat(this.vidas));
     const faltan = this.zombis.filter((z) => z.vida > 0 && z.clave !== 'zombi_conductor').length;
@@ -396,7 +412,7 @@ export default class EscenaMio extends Phaser.Scene {
       f.x += f.vx * dt;
       // Le da a quien tenga los pies por debajo de la flecha.
       const j = Object.values(this.quien).find((p) => Math.abs(p.s.x - f.x) < 10 && p.s.y > f.y);
-      if (j) this.herirJugador(j, f.x - Math.sign(f.vx) * 10);
+      if (j) this.herirJugador(j, f.x - Math.sign(f.vx) * 10, DANO_FLECHA);
       if (j || f.x < vista - 20 || f.x > vista + ANCHO + 20) {
         f.destroy();
         return false;
@@ -439,10 +455,10 @@ export default class EscenaMio extends Phaser.Scene {
     this.tweens.add({ targets: z.s, angle: 90 * dir, alpha: 0, duration: 500, onComplete: () => z.s.destroy() });
   }
 
-  herirJugador(j, desdeX) {
+  herirJugador(j, desdeX, dano = 1) {
     if (this.time.now < j.inmune || this.fase !== 'pelea') return;
     j.inmune = this.time.now + 1200;
-    j.golpes--;
+    j.golpes = Math.max(0, j.golpes - dano);
     j.s.x = Phaser.Math.Clamp(j.s.x + (j.s.x < desdeX ? -14 : 14), INICIO_X, FIN_X);
     sonar('dano');
     this.cameras.main.shake(100, 0.004);
@@ -463,6 +479,7 @@ export default class EscenaMio extends Phaser.Scene {
     this.flechas = [];
     this.balas = [];
     this.barras.clear();
+    this.vidaEncima.clear();
     this.textoObjetivo.setVisible(false);
     for (const j of Object.values(this.quien)) {
       j.s.stop().setFrame(0).setAlpha(1);

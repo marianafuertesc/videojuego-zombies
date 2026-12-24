@@ -318,3 +318,6 @@ Hojas de 7 cuadros. La pelirroja, el cajero, el repartidor, el abuelo, el calvo,
 ## Viaje del MIO (hecho)
 Camilo se sienta al volante y se ve desde el cielo cómo el bus recorre la ciudad hasta la casa de Soto (animación, `?nivel=viaje`). Sigue: el diálogo con Soto.
 
+## Llegada donde Soto (hecho)
+Se bajan del MIO por la puerta de adelante y caminan hasta Soto, que espera con su moto (`?nivel=llegada`). Sigue: el diálogo con Soto.
+

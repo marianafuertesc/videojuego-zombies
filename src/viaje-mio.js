@@ -6,7 +6,7 @@ import { perfilDeSoto } from './selfie-soto.js';
 
 const ANCHO = 1500; // tamaño de la ciudad
 const ALTO = 950;
-const DURACION = 17000; // ms que dura el recorrido
+const DURACION = 30000; // ms que dura el recorrido
 const VAGON = 34; // largo de cada vagón visto desde arriba
 const PASO = 39; // distancia entre un vagón y el siguiente
 
@@ -15,6 +15,38 @@ const RUTA = [
   [90, 820], [460, 820], [460, 560], [220, 560], [220, 250], [660, 250], [660, 470],
   [930, 470], [930, 760], [1280, 760], [1280, 300], [1380, 300],
 ];
+
+// La moto de Soto, vista de lado.
+export function crearMoto(escena) {
+  if (escena.textures.exists('moto-soto')) return 'moto-soto';
+  const c = escena.textures.createCanvas('moto-soto', 28, 17);
+  const g = c.getContext();
+  const r = (color, x, y, w, h) => {
+    g.fillStyle = color;
+    g.fillRect(x, y, w, h);
+  };
+  const rueda = (x) => {
+    r('#17121c', x + 2, 9, 4, 8);
+    r('#17121c', x, 11, 8, 4);
+    r('#17121c', x + 1, 10, 6, 6);
+    r('#b9bcc6', x + 3, 12, 2, 2);
+  };
+  rueda(0);
+  rueda(20);
+  r('#8a8f9c', 4, 11, 12, 2); // el exhosto
+  r('#17121c', 7, 7, 14, 6);
+  r('#c8323c', 8, 8, 12, 3); // carrocería roja
+  r('#c8323c', 13, 5, 7, 3); // el tanque
+  r('#e8646c', 14, 5, 4, 1);
+  r('#17121c', 5, 5, 9, 3); // la silla
+  r('#c8323c', 2, 6, 4, 2);
+  r('#3a3a46', 10, 11, 7, 3); // el motor
+  r('#8a8f9c', 21, 3, 2, 9); // la horquilla
+  r('#17121c', 19, 2, 5, 2); // el manubrio
+  r('#ffe680', 23, 4, 2, 3); // la farola
+  c.refresh();
+  return 'moto-soto';
+}
 
 export default class EscenaViajeMio extends Phaser.Scene {
   constructor() {
@@ -292,40 +324,8 @@ export default class EscenaViajeMio extends Phaser.Scene {
     const foto = this.add.image(0, -24, perfilDeSoto(this)).setDisplaySize(24, 24);
     const alfiler = this.add.container(x, y - 52, [pin, foto]);
     this.tweens.add({ targets: alfiler, y: alfiler.y - 7, duration: 420, yoyo: true, repeat: -1 });
-    const moto = this.add.image(x - 11, y + 15, this.moto()).setOrigin(0.5, 1);
+    const moto = this.add.image(x - 11, y + 15, crearMoto(this)).setOrigin(0.5, 1);
     this.mundo.add([g, moto, this.soto, alfiler]);
-  }
-
-  // La moto de Soto, vista de lado.
-  moto() {
-    if (this.textures.exists('moto-soto')) return 'moto-soto';
-    const c = this.textures.createCanvas('moto-soto', 28, 17);
-    const g = c.getContext();
-    const r = (color, x, y, w, h) => {
-      g.fillStyle = color;
-      g.fillRect(x, y, w, h);
-    };
-    const rueda = (x) => {
-      r('#17121c', x + 2, 9, 4, 8);
-      r('#17121c', x, 11, 8, 4);
-      r('#17121c', x + 1, 10, 6, 6);
-      r('#b9bcc6', x + 3, 12, 2, 2);
-    };
-    rueda(0);
-    rueda(20);
-    r('#8a8f9c', 4, 11, 12, 2); // el exhosto
-    r('#17121c', 7, 7, 14, 6);
-    r('#c8323c', 8, 8, 12, 3); // carrocería roja
-    r('#c8323c', 13, 5, 7, 3); // el tanque
-    r('#e8646c', 14, 5, 4, 1);
-    r('#17121c', 5, 5, 9, 3); // la silla
-    r('#c8323c', 2, 6, 4, 2);
-    r('#3a3a46', 10, 11, 7, 3); // el motor
-    r('#8a8f9c', 21, 3, 2, 9); // la horquilla
-    r('#17121c', 19, 2, 5, 2); // el manubrio
-    r('#ffe680', 23, 4, 2, 3); // la farola
-    c.refresh();
-    return 'moto-soto';
   }
 
   llegar() {
@@ -334,7 +334,12 @@ export default class EscenaViajeMio extends Phaser.Scene {
     this.soto.setFrame(6); // pulgar arriba
     this.titulo.setVisible(false);
     this.tweens.add({ targets: this.cameras.main, zoom: 3.8, duration: 1500, ease: 'Sine.easeInOut' });
-    this.time.delayedCall(1200, () => this.escribir(200, 26, '¡Llegaron donde Soto!\nContinuará...', 12, '#ffd54a'));
+    this.time.delayedCall(1200, () => this.escribir(200, 26, '¡Llegaron donde Soto!', 12, '#ffd54a'));
+    // Y se baja a ver cómo se bajan del bus.
+    this.time.delayedCall(3800, () => {
+      this.cameras.main.fadeOut(700, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Llegada'));
+    });
   }
 
   update(tiempo, delta) {

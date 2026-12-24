@@ -11,6 +11,7 @@ import EscenaTirolesa from './tirolesa.js';
 import EscenaKFC from './kfc.js';
 import EscenaMio from './mio.js';
 import EscenaViajeMio from './viaje-mio.js';
+import EscenaLlegada from './llegada-soto.js';
 import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
 
 // Lo que se ve en pantalla: 480x270 = 30x17 bloques de 16 px.
@@ -1888,15 +1889,16 @@ const Nivel2 = crearNivel2(EscenaPrueba);
 // ?nivel=2 o ?nivel=3 empiezan directamente en ese nivel (para probarlo).
 const ESCENAS =
   {
-    2: [Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio],
-    3: [EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio],
-    4: [EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio],
-    5: [EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio],
-    tirolesa: [EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio],
-    kfc: [EscenaKFC, EscenaMio, EscenaViajeMio],
-    mio: [EscenaMio, EscenaViajeMio],
-    viaje: [EscenaViajeMio],
-  }[PARAMS.get('nivel')] || [...(CON_NOTICIERO ? [EscenaNoticiero] : []), EscenaPrueba, Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio];
+    2: [Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada],
+    3: [EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada],
+    4: [EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada],
+    5: [EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada],
+    tirolesa: [EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada],
+    kfc: [EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada],
+    mio: [EscenaMio, EscenaViajeMio, EscenaLlegada],
+    viaje: [EscenaViajeMio, EscenaLlegada],
+    llegada: [EscenaLlegada],
+  }[PARAMS.get('nivel')] || [...(CON_NOTICIERO ? [EscenaNoticiero] : []), EscenaPrueba, Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio, EscenaLlegada];
 
 const config = {
   type: Phaser.AUTO,
