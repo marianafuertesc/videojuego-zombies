@@ -13,6 +13,16 @@ const GLOBO = 0.95;
 const MESA_X = 112; // centro de la mesa
 const GASEOSAS_X = 228; // donde está la máquina de gaseosas
 
+// Después del mensaje de Soto: cómo llegar hasta él.
+const CHARLA_MIO = [
+  ['camilo', 'Amor, Soto está muy lejos para caminar. Hay muchos zombis.'],
+  ['mariana', 'Mira por la ventana, hay un MIO.'],
+  ['camilo', 'Amore, está lleno de zombis. Es muy peligroso.'],
+  ['mariana', 'Amore, solo tenemos que eliminarlos y tenemos nuestro propio Mercedes azul.'],
+  ['mariana', 'No tenemos de otra.'],
+  ['camilo', 'Vamos, amore. ¡Pero yo conduzco!'],
+];
+
 // Lo que hablan mientras comen. Cada frase se pasa con Enter.
 const CHARLA_1 = [
   ['mariana', '¡Tenía un hambre, Camilo!'],
@@ -151,6 +161,7 @@ export default class EscenaKFC extends Phaser.Scene {
     await this.esperar(700);
     await this.mensajeDeSoto();
     await this.esperar(400);
+    await this.irsePorElMio();
     this.letras(ANCHO - 48, ALTO - 9, 'Continuará...', 9, '#ffffff').setDepth(60).setBackgroundColor('#000000aa').setPadding(4, 1, 4, 1);
   }
 
@@ -190,6 +201,70 @@ export default class EscenaKFC extends Phaser.Scene {
     await this.esperar(320);
     sombra.destroy();
     enLaMano.destroy();
+  }
+
+  // Terminan de comer, se paran, ven el MIO por la ventana y salen por él.
+  async irsePorElMio() {
+    const { mariana, camilo } = this.quien;
+    for (const nombre of ['mariana', 'camilo']) {
+      if (this.pollo[nombre].active) this.pollo[nombre].destroy();
+      this.tweens.killTweensOf(this.quien[nombre]);
+      this.piernas[nombre].destroy();
+      this.quien[nombre].setCrop().setY(PISO);
+    }
+    sonar('paso');
+    this.alturaGlobo = PISO - 104;
+    await this.esperar(500);
+    this.caminar('camilo', 310, 1600);
+    this.caminar('mariana', 230, 1600);
+    await this.esperar(1800);
+    mariana.setFlipX(true); // se miran
+    camilo.setFlipX(false);
+    await this.charlar(CHARLA_MIO.slice(0, 1));
+    const ventana = this.ventanaConElMio();
+    mariana.setFlipX(false); // voltean a mirar por la ventana
+    await this.charlar(CHARLA_MIO.slice(1, 3));
+    mariana.setFlipX(true);
+    await this.charlar(CHARLA_MIO.slice(3));
+    this.tweens.add({ targets: ventana, alpha: 0, duration: 400, onComplete: () => ventana.destroy() });
+    this.caminar('mariana', ANCHO + 40, 1800);
+    this.caminar('camilo', ANCHO + 60, 1400);
+    await this.esperar(1900);
+  }
+
+  // Una ventana que deja ver la calle: el bus azul del MIO rodeado de zombis.
+  ventanaConElMio() {
+    const g = this.add.graphics();
+    g.fillStyle(0x17121c).fillRect(12, 16, 176, 100);
+    g.fillStyle(0xe8a060).fillRect(16, 20, 168, 62); // cielo
+    g.fillStyle(0x5a3a48);
+    for (const [x, y, w] of [[18, 46, 24], [48, 58, 18], [140, 40, 22], [166, 56, 16]]) g.fillRect(x, y, w, 82 - y);
+    g.fillStyle(0x45424e).fillRect(16, 82, 168, 30); // calle
+    g.fillStyle(0xf2d04a);
+    for (let x = 22; x < 180; x += 24) g.fillRect(x, 106, 12, 2);
+    // El bus.
+    g.fillStyle(0x17121c).fillRoundedRect(36, 45, 130, 52, 7);
+    g.fillStyle(0x1f5fb8).fillRoundedRect(38, 47, 126, 48, 6);
+    g.fillStyle(0xf4f6fa).fillRect(38, 76, 126, 4);
+    for (let x = 44; x < 140; x += 19) g.fillStyle(0xbfe0f5).fillRect(x, 53, 15, 18);
+    g.fillStyle(0xbfe0f5).fillRect(144, 53, 16, 28); // vidrio del conductor
+    g.fillStyle(0x17121c).fillCircle(60, 96, 9).fillCircle(142, 96, 9);
+    g.fillStyle(0x9a9aa6).fillCircle(60, 96, 4).fillCircle(142, 96, 4);
+    const piezas = [g, this.letras(100, 87, 'MIO', 9, '#ffffff')];
+    // Zombis asomados por las ventanas del bus y alrededor.
+    for (const [clave, x] of [['zombi', 51], ['zombi_chica', 89], ['zombi_balde', 127]]) {
+      piezas.push(this.add.sprite(x, 72, clave, 1).setOrigin(0.5, 0).setCrop(0, 0, 34, 20).setScale(0.8).setY(54).setOrigin(0.5, 0));
+    }
+    for (const [clave, x, mira] of [['zombi_balde', 28, true], ['zombi', 174, false]]) {
+      const z = this.add.sprite(x, 112, clave, 2).setOrigin(0.5, 1).setScale(0.9).setFlipX(mira);
+      this.tweens.add({ targets: z, x: x + (mira ? 7 : -7), duration: 900, yoyo: true, repeat: -1 });
+      piezas.push(z);
+    }
+    g.lineStyle(3, 0x6b3a22).strokeRect(14, 18, 172, 96); // el marco
+    const ventana = this.add.container(0, 0, piezas).setDepth(12).setAlpha(0);
+    this.tweens.add({ targets: ventana, alpha: 1, duration: 500 });
+    sonar('quejido');
+    return ventana;
   }
 
   // La mímica de comer: la presa sube de la mesa a la boca y vuelve a bajar.
