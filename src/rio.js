@@ -1,5 +1,5 @@
-// El río: en canoa hasta el final de la corriente. Camilo rema, Mariana le dispara a las
-// pirañas voladoras y Soto va sentado, sonriendo.
+// El río: en canoa hasta el final de la corriente. Soto rema en el centro, sonriendo, y
+// Camilo (atrás) y Mariana (adelante) les disparan a las pirañas voladoras con el mouse.
 import Phaser from 'phaser';
 import { sonar } from './sonidos.js';
 import { sotoLleno } from './selfie-soto.js';
@@ -12,7 +12,7 @@ const BORDO = 176; // borde de arriba de la canoa
 const ESCALA = 2.8; // Mariana y Camilo
 const SITIO = { camilo: 122, soto: 196, mariana: 274 };
 const GOLPES = 5; // mordiscos que aguanta cada uno antes de perder una vida
-const CADENCIA = 280; // ms entre disparos
+const CADENCIA = 150; // ms entre disparos: disparan una vez cada uno
 const META = 100; // largo del río
 const DEMO = new URLSearchParams(window.location.search).has('demo');
 
@@ -23,7 +23,7 @@ const CHARLA = [
   ['camilo', '...pirañas carnívoras voladoras.'],
   ['soto', 'Ah, sí, no me acordaba. Esas son mortales.'],
   ['soto', 'No pasa nada. Solo tenemos que sobrevivirlas y llegar al final de la corriente.'],
-  ['camilo', 'Yo remo. Amor, tú dispárale a los peces.'],
+  ['soto', 'Yo remo. Ustedes dispárenles a los peces.'],
   ['mariana', 'Listo. Pero, Soto, si eres multimillonario, ¿no podías tener una lancha al menos?'],
   ['soto', 'Jajaja, no te pases.'],
   ['ambos', '¡Vamos!'],
@@ -47,7 +47,6 @@ export default class EscenaRio extends Phaser.Scene {
     this.fase = 'charla';
     this.vidas = datos.vidas ?? 3;
     this.avance = 0;
-    this.impulso = 0; // lo que empujan los remos
     this.peces = [];
     this.balas = [];
     this.sigPez = 0;
@@ -67,24 +66,27 @@ export default class EscenaRio extends Phaser.Scene {
       this.gente[n] = this.add.sprite(SITIO[n], BORDO + 4, n, 0).setOrigin(0.5, 26 / 32).setScale(ESCALA).setFlipX(true);
       this.gente[n].setCrop(0, 0, 32, 28);
     }
-    this.remo = this.add.image(SITIO.camilo + 14, BORDO - 10, 'rio-remo').setOrigin(0.5, 0.1).setAngle(-20);
-    this.arma = this.add.image(SITIO.mariana + 18, BORDO - 28, 'rio-arma').setScale(1.4);
+    this.remo = this.add.image(SITIO.soto + 8, BORDO - 10, 'rio-remo').setOrigin(0.5, 0.1).setAngle(-20);
+    this.armas = {};
+    for (const n of ['camilo', 'mariana']) this.armas[n] = this.add.image(SITIO[n], BORDO - 28, 'rio-arma').setScale(1.4);
     const casco = this.add.image(ANCHO / 2 - 3, BORDO - 6, 'rio-canoa').setOrigin(0.5, 0);
-    this.canoa.add([soto, this.gente.camilo, this.gente.mariana, this.arma, casco, this.remo]);
+    this.canoa.add([soto, this.gente.camilo, this.gente.mariana, this.armas.camilo, this.armas.mariana, casco, this.remo]);
 
     this.quien = {};
     for (const n of ['mariana', 'camilo']) this.quien[n] = { nombre: n, golpes: GOLPES, inmune: 0 };
     this.marcador();
 
-    const KC = Phaser.Input.Keyboard.KeyCodes;
-    this.teclas = this.input.keyboard.addKeys({ f: KC.F, w: KC.W, s: KC.S, a: KC.A, d: KC.D, remar: KC.RIGHT });
-    // Cada toque de → es una palada.
-    this.input.keyboard.on('keydown-RIGHT', (e) => {
-      if (!e.repeat) this.palada();
-    });
-    this.input.on('pointerdown', (p) => this.disparar(p.worldX, p.worldY));
-    this.mira = 1; // Mariana mira a la derecha (1) o a la izquierda (-1)
-    this.angulo = 0;
+    // La mira (como en la escena del carro): sigue el mouse, y con clic se dispara.
+    this.input.mouse.disableContextMenu();
+    this.mira = this.add.graphics().setDepth(620).setVisible(false);
+    this.mira.lineStyle(3, 0x17121c, 0.8).strokeCircle(0, 0, 7);
+    this.mira.lineStyle(1.5, 0xff5544).strokeCircle(0, 0, 7);
+    this.mira.lineBetween(-11, 0, -4, 0).lineBetween(4, 0, 11, 0).lineBetween(0, -11, 0, -4).lineBetween(0, 4, 0, 11);
+    this.mira.fillStyle(0xffffff).fillRect(-1, -1, 2, 2);
+    this.clic = false;
+    this.turno = 'mariana'; // a quién le toca el próximo disparo
+    this.input.on('pointerdown', () => (this.clic = true));
+    this.events.once('shutdown', () => this.input.setDefaultCursor('default'));
 
     if (datos.vidas === undefined) {
       this.enLaOrilla();
@@ -274,42 +276,38 @@ export default class EscenaRio extends Phaser.Scene {
 
   empezar() {
     this.fase = 'pelea';
-    this.sigPez = this.time.now + 1800;
-    const ayuda = this.letrero(212, 'Camilo: toca → para remar\nMariana: clic para disparar  (o W/S apunta, A/D voltea, F dispara)', 7, '#ffffff');
+    this.sigPez = this.time.now + 1500;
+    this.clic = false;
+    this.mira.setVisible(true);
+    this.input.setDefaultCursor('none');
+    const ayuda = this.letrero(212, 'Apunten con el mouse y disparen con clic (déjenlo presionado)\nLas pirañas grandes necesitan 2 disparos', 7, '#ffffff');
     this.time.delayedCall(6000, () => ayuda.destroy());
   }
 
-  palada() {
-    if (this.fase !== 'pelea') return;
-    this.impulso = Math.min(1, this.impulso + 0.28);
-    sonar('lanzar');
-    this.tweens.add({ targets: this.remo, angle: 35, duration: 160, yoyo: true });
-  }
-
-  // Sin punto de mira (teclado) dispara hacia donde esté apuntando.
-  disparar(hastaX, hastaY) {
-    if (this.fase !== 'pelea' || this.time.now < this.sigTiro) return;
+  // Disparan por turnos, cada uno desde su puesto, hacia la mira.
+  disparar() {
+    if (this.time.now < this.sigTiro) return;
     this.sigTiro = this.time.now + CADENCIA;
-    if (hastaX !== undefined) {
-      this.mira = hastaX >= this.arma.x ? 1 : -1;
-      this.angulo = Math.atan2(hastaY - this.arma.y, Math.abs(hastaX - this.arma.x));
-    }
-    const vx = Math.cos(this.angulo) * this.mira;
-    const vy = Math.sin(this.angulo);
-    const s = this.add.rectangle(this.arma.x + vx * 12, this.arma.y + vy * 12 - 2, 6, 3, 0xffe27a).setDepth(20);
-    s.rotation = Math.atan2(vy, vx);
-    this.balas.push({ s, vx: vx * 460, vy: vy * 460 });
+    this.turno = this.turno === 'mariana' ? 'camilo' : 'mariana';
+    const arma = this.armas[this.turno];
+    const a = Math.atan2(this.mira.y - arma.y, this.mira.x - arma.x);
+    const s = this.add.rectangle(arma.x + Math.cos(a) * 12, arma.y + this.canoa.y + Math.sin(a) * 12, 7, 3, 0xffe27a).setDepth(20);
+    s.rotation = a;
+    this.balas.push({ s, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520 });
     sonar('disparo');
   }
 
   // Sale una piraña desde un lado o salta desde el agua, derecho a Mariana o a Camilo.
+  // Una de cada tres es grande y aguanta dos disparos.
   nuevoPez() {
     const desde = Phaser.Math.Between(0, 2);
-    const x = desde === 0 ? -12 : desde === 1 ? ANCHO + 12 : Phaser.Math.Between(20, 380);
-    const y = desde === 2 ? ALTO + 8 : Phaser.Math.Between(60, 150);
+    const x = desde === 0 ? -16 : desde === 1 ? ANCHO + 16 : Phaser.Math.Between(20, 380);
+    const y = desde === 2 ? ALTO + 10 : Phaser.Math.Between(50, 150);
     const presa = Phaser.Math.RND.pick(['mariana', 'camilo']);
-    const s = this.add.image(x, y, 'rio-pez1').setDepth(15).setScale(1.2);
-    this.peces.push({ s, presa, vel: 46 + this.avance * 0.35, fase: Math.random() * 6 });
+    const grande = Math.random() < 0.33;
+    const s = this.add.image(x, y, 'rio-pez1').setDepth(15).setScale(grande ? 2 : 1.2);
+    const vel = (grande ? 42 : 60) + this.avance * 0.35;
+    this.peces.push({ s, presa, vel, vida: grande ? 2 : 1, radio: grande ? 22 : 13, fase: Math.random() * 6 });
     if (desde === 2) sonar('lanzar');
   }
 
@@ -327,6 +325,7 @@ export default class EscenaRio extends Phaser.Scene {
     if (j.golpes > 0) return;
     this.vidas--;
     this.fase = 'perdio';
+    this.mira.setVisible(false);
     sonar('caida');
     this.letrero(100, this.vidas > 0 ? '¡Los mordieron!\nOtra vez' : 'Se acabaron las vidas\nDe nuevo desde el muelle', 10, '#ffffff');
     this.time.delayedCall(2200, () => this.scene.restart({ vidas: this.vidas > 0 ? this.vidas : 3 }));
@@ -334,6 +333,8 @@ export default class EscenaRio extends Phaser.Scene {
 
   llegar() {
     this.fase = 'fin';
+    this.mira.setVisible(false);
+    this.input.setDefaultCursor('default');
     for (const p of this.peces) p.s.destroy();
     this.peces = [];
     this.tweens.add({ targets: this.meta, x: 372, duration: 2000, ease: 'Sine.easeOut' });
@@ -344,42 +345,46 @@ export default class EscenaRio extends Phaser.Scene {
     });
   }
 
-  // La computadora juega: rema sin parar y dispara a la piraña más cercana.
+  // La computadora juega: apunta a la piraña más cercana a la canoa.
   jugarSola() {
-    if (this.time.now > (this.sigPalada ?? 0)) {
-      this.sigPalada = this.time.now + 400;
-      this.palada();
-    }
     const cerca = this.peces
-      .map((p) => ({ p, d: Phaser.Math.Distance.Between(p.s.x, p.s.y, this.arma.x, this.arma.y) }))
+      .map((p) => ({ p, d: Phaser.Math.Distance.Between(p.s.x, p.s.y, SITIO.soto, BORDO - 28) }))
       .sort((a, b) => a.d - b.d)[0];
-    if (cerca && cerca.d < 170) this.disparar(cerca.p.s.x, cerca.p.s.y);
+    if (!cerca) return;
+    this.mira.setPosition(cerca.p.s.x, cerca.p.s.y);
+    this.disparar();
   }
 
   update(ahora, delta) {
     const dt = Math.min(delta, 50) / 1000;
     const andando = this.fase === 'pelea';
-    this.impulso = Math.max(0, this.impulso - dt * 0.45);
-    // La corriente sola avanza despacio; remando se llega casi en la mitad del tiempo.
-    const rapidez = andando ? 25 + this.impulso * 55 : this.fase === 'fin' ? 0 : 6;
+    const rapidez = andando ? 55 : this.fase === 'fin' ? 0 : 6;
     this.orilla.tilePositionX += rapidez * dt;
     this.corriente.tilePositionX += (rapidez * 1.6 + 8) * dt;
     this.canoa.y = Math.sin(ahora / 380) * 2;
-    this.arma.setPosition(SITIO.mariana + this.mira * 18, BORDO - 28).setFlipX(this.mira < 0).setRotation(this.angulo * this.mira);
-    this.gente.mariana.setFlipX(this.mira > 0);
+    this.remo.angle = andando ? 8 + Math.sin(ahora / 230) * 30 : -20; // Soto rema
+
+    // Cada uno gira hacia donde está la mira.
+    for (const [n, arma] of Object.entries(this.armas)) {
+      const lado = andando ? (this.mira.x >= SITIO[n] ? 1 : -1) : n === 'mariana' ? 1 : -1;
+      arma.setPosition(SITIO[n] + lado * 18, BORDO - 28).setFlipX(lado < 0);
+      arma.rotation = andando ? Math.atan2(this.mira.y - arma.y, Math.abs(this.mira.x - arma.x)) * lado : 0;
+      this.gente[n].setFlipX(lado > 0);
+    }
     if (!andando) return;
 
-    const t = this.teclas;
-    if (t.a.isDown) this.mira = -1;
-    if (t.d.isDown) this.mira = 1;
-    if (t.w.isDown) this.angulo = Math.max(-1.45, this.angulo - 2.4 * dt);
-    if (t.s.isDown) this.angulo = Math.min(1, this.angulo + 2.4 * dt);
-    if (t.f.isDown) this.disparar();
+    const raton = this.input.activePointer;
     if (DEMO) this.jugarSola();
+    else {
+      const punto = raton.positionToCamera(this.cameras.main);
+      this.mira.setPosition(punto.x, punto.y);
+      if (this.clic || raton.isDown) this.disparar();
+    }
+    this.clic = false;
 
-    this.avance = Math.min(META, this.avance + dt * (0.8 + this.impulso * 1.1));
+    this.avance = Math.min(META, this.avance + dt * 1.67); // más o menos un minuto
     if (ahora > this.sigPez) {
-      this.sigPez = ahora + 1700 - this.avance * 9; // cada vez salen más seguido
+      this.sigPez = ahora + 750 - this.avance * 3.8; // cada vez salen más seguido
       this.nuevoPez();
     }
 
@@ -391,7 +396,7 @@ export default class EscenaRio extends Phaser.Scene {
       p.s.x += (dx / d) * p.vel * dt;
       p.s.y += (dy / d) * p.vel * dt + Math.sin(ahora / 140 + p.fase) * 0.8;
       p.s.setFlipX(dx < 0).setTexture(Math.floor(ahora / 110) % 2 ? 'rio-pez1' : 'rio-pez2');
-      if (d < 14) {
+      if (d < p.radio) {
         p.muerto = true;
         this.morder(p.presa);
       }
@@ -399,13 +404,20 @@ export default class EscenaRio extends Phaser.Scene {
     for (const b of this.balas) {
       b.s.x += b.vx * dt;
       b.s.y += b.vy * dt;
-      const pez = this.peces.find((p) => !p.muerto && Phaser.Math.Distance.Between(p.s.x, p.s.y, b.s.x, b.s.y) < 14);
+      const pez = this.peces.find((p) => !p.muerto && Phaser.Math.Distance.Between(p.s.x, p.s.y, b.s.x, b.s.y) < p.radio);
       if (pez) {
-        pez.muerto = true;
         b.fuera = true;
-        sonar('ratonMuere');
-        const chispa = this.add.circle(pez.s.x, pez.s.y, 5, 0xd9573f).setDepth(16);
-        this.tweens.add({ targets: chispa, scale: 2.4, alpha: 0, duration: 250, onComplete: () => chispa.destroy() });
+        pez.vida--;
+        if (pez.vida > 0) {
+          sonar('golpe');
+          pez.s.setTint(0xff7777);
+          this.time.delayedCall(120, () => pez.s.active && pez.s.clearTint());
+        } else {
+          pez.muerto = true;
+          sonar('ratonMuere');
+          const chispa = this.add.circle(pez.s.x, pez.s.y, 5, 0xd9573f).setDepth(16);
+          this.tweens.add({ targets: chispa, scale: 2.4, alpha: 0, duration: 250, onComplete: () => chispa.destroy() });
+        }
       }
       if (b.s.x < -10 || b.s.x > ANCHO + 10 || b.s.y < -10 || b.s.y > ALTO + 10) b.fuera = true;
     }

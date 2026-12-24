@@ -327,5 +327,5 @@ Entran detrás de Soto, cruzan el vestíbulo (piscina con fuente, dos escaleras,
 En la sala conversan y, cuando Soto va a contar su secreto, se va la luz. Vuelve con el generador y Soto revela que es el príncipe de Moscovia, multimillonario y encubierto; necesita llegar a un helicóptero al otro lado de la ciudad porque su moto se dañó y sus guardaespaldas ahora son zombies (hecho). Sigue: el camino al helicóptero.
 
 ## El río (hecho)
-Bajan las escaleras y salen al muelle. Por el agua no hay zombies (no saben nadar), pero hay pirañas carnívoras voladoras. Camilo rema, Mariana dispara y Soto va sentado sonriendo, hasta el final de la corriente (`?nivel=rio`). Sigue: el helicóptero.
+Bajan las escaleras y salen al muelle. Por el agua no hay zombies (no saben nadar), pero hay pirañas carnívoras voladoras. Soto rema en el centro y Camilo y Mariana disparan con el mouse (las pirañas grandes aguantan 2 disparos), hasta el final de la corriente (`?nivel=rio`). Sigue: el helicóptero.
 
