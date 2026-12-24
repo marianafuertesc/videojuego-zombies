@@ -173,7 +173,7 @@ export default class EscenaKFC extends Phaser.Scene {
     cel.setPosition(enLaMano.x, enLaMano.y).setScale(0.08);
     this.tweens.add({ targets: cel, x, y, scale: 1, duration: 450, ease: 'Back.easeOut' });
     await this.esperar(900);
-    ponerMensaje(this, cel, 'Holaaaaaaaa, necesito ayuda.');
+    ponerMensaje(this, cel, 'Holaaaaaaaa chicos, necesito ayuda.');
     sonar('sms');
     await this.esperar(600);
     await this.esperarEnter('camilo', 330); // el aviso va a un lado, para no tapar el celular

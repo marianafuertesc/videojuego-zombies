@@ -297,5 +297,5 @@ Van a las pantallas de autoservicio. Camilo: "¿Lo de siempre?" Mariana: "Obvio,
 Comiendo en la mesa hablan del apocalipsis y del carro dañado; Camilo trae más gaseosa y pregunta por Soto. Termina en "Continuará...".
 
 ## Nivel 6: rescatar a Soto (idea aprobada, sin programar)
-Al final del KFC a Camilo le llega un celular con una selfie de Soto, con zombis atrás: "Holaaaaaaaa, necesito ayuda." (hecho)
+Al final del KFC a Camilo le llega un celular con una selfie de Soto, con zombis atrás: "Holaaaaaaaa chicos, necesito ayuda." (hecho)
 
