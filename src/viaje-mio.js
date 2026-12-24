@@ -6,7 +6,7 @@ import { perfilDeSoto, sotoLleno } from './selfie-soto.js';
 
 const ANCHO = 1500; // tamaño de la ciudad
 const ALTO = 950;
-const DURACION = 38000; // ms que dura el recorrido
+const DURACION = 15000; // ms que dura el recorrido
 const VAGON = 34; // largo de cada vagón visto desde arriba
 const PASO = 39; // distancia entre un vagón y el siguiente
 
@@ -78,7 +78,7 @@ export default class EscenaViajeMio extends Phaser.Scene {
     this.ponerBus(this.avance.s);
     camara.centerOn(this.frente.x, this.frente.y);
 
-    this.tweens.add({ targets: camara, zoom: 2.6, delay: 900, duration: 4000, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: camara, zoom: 2.6, delay: 900, duration: 2600, ease: 'Sine.easeInOut' });
     this.time.delayedCall(900, () => {
       sonar('puerta');
       this.tweens.add({ targets: this.avance, s: this.camino.largo, duration: DURACION, ease: 'Sine.easeInOut', onComplete: () => this.llegar() });
