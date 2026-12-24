@@ -1,0 +1,321 @@
+// Nivel 6: el MIO. Entran por la puerta de atrás de un bus de tres vagones y avanzan hasta
+// el frente eliminando zombis. La cámara los sigue y, en los acordeones grises, todos
+// pasan por detrás.
+// Mariana: A / D, W saltar, F disparar, S recargar. Camilo: ← →, ↑, Shift, ↓.
+import Phaser from 'phaser';
+import { sonar } from './sonidos.js';
+
+const ANCHO = 400; // lo que se ve: un vagón
+const ALTO = 225;
+const ZOOM = 3;
+const LARGO = ANCHO * 3; // los tres vagones
+const PISO = 161; // donde pisan
+const INICIO_X = 40;
+const FIN_X = 1110; // la silla del conductor
+const DEMO = new URLSearchParams(window.location.search).has('demo');
+
+const ESCALA = 2.3; // tamaño de ustedes (unos 2/3 del alto del bus, como una persona)
+const CARGADOR = 7;
+const CADENCIA = 450; // ms entre disparos
+const RECARGA = 1600;
+const GOLPES = 5; // lo que aguanta cada uno antes de perder una vida
+
+const MANDOS = {
+  mariana: { izq: 'A', der: 'D', salto: 'W', fuego: 'F', recarga: 'S' },
+  camilo: { izq: 'LEFT', der: 'RIGHT', salto: 'UP', fuego: 'SHIFT', recarga: 'DOWN' },
+};
+
+// Cada tipo de zombi: tamaño de sus cuadros, escala en el bus, tiros que aguanta y rapidez.
+const TIPOS = {
+  zombi: { w: 34, h: 38, escala: 1.75, vida: 3, vel: 30 },
+  zombi_chica: { w: 34, h: 42, escala: 1.6, vida: 3, vel: 42 },
+  zombi_balde: { w: 34, h: 42, escala: 1.65, vida: 5, vel: 24 },
+  zombi_azul: { w: 48, h: 64, escala: 1.15, vida: 4, vel: 36 },
+  zombi_castano: { w: 48, h: 64, escala: 1.15, vida: 4, vel: 34 },
+};
+
+// Dónde espera cada zombi: cada vagón trae más y más difíciles.
+const ZOMBIS = [
+  ['zombi', 250], ['zombi_balde', 300], ['zombi_chica', 350], ['zombi', 385],
+  ['zombi_azul', 520], ['zombi_chica', 580], ['zombi_balde', 640], ['zombi_castano', 700], ['zombi', 760],
+  ['zombi_castano', 880], ['zombi_azul', 930], ['zombi_balde', 975], ['zombi_chica', 1020], ['zombi_azul', 1060], ['zombi_castano', 1100],
+];
+
+export default class EscenaMio extends Phaser.Scene {
+  constructor() {
+    super('Mio');
+  }
+
+  preload() {
+    for (const n of ['mariana', 'camilo']) {
+      this.load.spritesheet(n, `assets/personajes/${n}_caminar.png`, { frameWidth: 32, frameHeight: 32 });
+    }
+    for (const [clave, t] of Object.entries(TIPOS)) {
+      this.load.spritesheet(clave, `assets/personajes/${clave}.png`, { frameWidth: t.w, frameHeight: t.h });
+    }
+    for (let i = 1; i <= 3; i++) this.load.image(`vagon${i}`, `assets/niveles/mio/vagon${i}.webp`);
+  }
+
+  create(datos = {}) {
+    this.cameras.main.setOrigin(0, 0).setZoom(ZOOM).setScroll(0, 0).fadeIn(600, 0, 0, 0);
+    const K = Phaser.Input.Keyboard.KeyCodes;
+    this.teclas = this.input.keyboard.addKeys({ A: K.A, D: K.D, W: K.W, S: K.S, F: K.F, LEFT: K.LEFT, RIGHT: K.RIGHT, UP: K.UP, DOWN: K.DOWN, SHIFT: K.SHIFT });
+    this.crearTexturas();
+    this.bus();
+
+    this.vidas = datos.vidas ?? 3;
+    this.balas = [];
+    this.fase = 'pelea';
+    this.quien = {};
+    for (const [nombre, x] of [['mariana', 80], ['camilo', INICIO_X + 8]]) {
+      this.animar('mio-' + nombre, nombre, 0, 3, 9);
+      const s = this.add.sprite(x, PISO, nombre, 0).setOrigin(0.5, 30 / 32).setScale(ESCALA).setDepth(nombre === 'mariana' ? 31 : 30).setFlipX(true);
+      const arma = this.add.image(x + 13, PISO - 19, 'eagle').setDepth(32);
+      this.quien[nombre] = { nombre, s, arma, dir: 1, vy: 0, golpes: GOLPES, inmune: 0, balas: CARGADOR, listo: 0, recargando: 0 };
+    }
+    this.zombis = ZOMBIS.map(([clave, x]) => {
+      const t = TIPOS[clave];
+      this.animar('mio-' + clave, clave, 1, 4, 6);
+      const s = this.add.sprite(x, PISO, clave, 0).setOrigin(0.5, 1).setScale(t.escala).setDepth(20);
+      return { s, clave, t, vida: t.vida, herido: 0, golpea: 0 };
+    });
+    this.barras = this.add.graphics().setDepth(45);
+    this.marcador();
+  }
+
+  animar(clave, hoja, desde, hasta, rapidez) {
+    if (this.anims.exists(clave)) return;
+    this.anims.create({ key: clave, frames: this.anims.generateFrameNumbers(hoja, { start: desde, end: hasta }), frameRate: rapidez, repeat: -1 });
+  }
+
+  crearTexturas() {
+    if (this.textures.exists('eagle')) return;
+    const c = this.textures.createCanvas('eagle', 16, 10);
+    const g = c.getContext();
+    const r = (color, x, y, w, h) => {
+      g.fillStyle = color;
+      g.fillRect(x, y, w, h);
+    };
+    r('#17121c', 0, 0, 16, 5);
+    r('#c9ccd4', 1, 1, 14, 3);
+    r('#17121c', 1, 4, 6, 6);
+    r('#4a3428', 2, 5, 4, 4);
+    c.refresh();
+  }
+
+  // Los tres vagones, uno al lado del otro, y encima los acordeones para que tapen.
+  bus() {
+    for (let i = 0; i < 3; i++) {
+      const clave = `vagon${i + 1}`;
+      this.textures.get(clave).setFilter(Phaser.Textures.FilterMode.LINEAR);
+      this.add.image(i * ANCHO, 0, clave).setOrigin(0).setDisplaySize(ANCHO, ALTO).setDepth(0);
+    }
+    // Franjas de cada dibujo (en sus propios píxeles) que van por delante de los personajes.
+    const delante = [['vagon1', 0, 1578, 94], ['vagon2', 1, 0, 98], ['vagon2', 1, 1578, 94], ['vagon3', 2, 0, 98]];
+    for (const [clave, i, x, ancho] of delante) {
+      this.add.image(i * ANCHO, 0, clave).setOrigin(0).setDisplaySize(ANCHO, ALTO).setCrop(x, 190, ancho, 645).setDepth(50);
+    }
+  }
+
+  letras(x, y, texto, tam, color) {
+    return this.add.text(x, y, texto, { fontFamily: 'monospace', fontSize: `${tam}px`, color, resolution: ZOOM, align: 'center' }).setOrigin(0.5);
+  }
+
+  // Un letrero fijo en la pantalla (no se mueve con la cámara).
+  letrero(x, y, texto, tam, color) {
+    return this.letras(x, y, texto, tam, color).setDepth(600).setScrollFactor(0).setBackgroundColor('#000000aa').setPadding(3, 1, 3, 1);
+  }
+
+  marcador() {
+    this.textos = {
+      mariana: this.letrero(6, 6, '', 7, '#ffffff').setOrigin(0, 0),
+      camilo: this.letrero(ANCHO - 6, 6, '', 7, '#ffffff').setOrigin(1, 0),
+    };
+    this.textoVidas = this.letrero(ANCHO / 2, 10, '', 8, '#ff6a70');
+    this.textoObjetivo = this.letrero(ANCHO / 2, 22, '', 7, '#ffd54a');
+    const ayuda = this.letrero(ANCHO / 2, ALTO - 12, 'Mariana: A/D · W saltar · F disparar · S recargar\nCamilo: ← → · ↑ saltar · Shift disparar · ↓ recargar', 7, '#ffffff');
+    this.time.delayedCall(7000, () => ayuda.destroy());
+  }
+
+  pintarMarcador() {
+    for (const j of Object.values(this.quien)) {
+      const arma = j.recargando ? 'RECARGANDO...' : '▮'.repeat(j.balas) + '▯'.repeat(CARGADOR - j.balas);
+      const nombre = j.nombre === 'mariana' ? 'Mariana' : 'Camilo';
+      this.textos[j.nombre].setText(`${nombre} ${'●'.repeat(j.golpes)}${'○'.repeat(GOLPES - j.golpes)}\n${arma}`);
+    }
+    this.textoVidas.setText('♥'.repeat(this.vidas));
+    const faltan = this.zombis.filter((z) => z.vida > 0).length;
+    this.textoObjetivo.setText(faltan ? `Lleguen al frente · quedan ${faltan} zombis` : '¡Bus despejado! Vayan hasta el conductor →');
+  }
+
+  // Qué está haciendo cada uno: con el teclado, o solo (modo demostración).
+  ordenes(j) {
+    if (!DEMO) {
+      const t = this.teclas;
+      const m = MANDOS[j.nombre];
+      return { dir: (t[m.der].isDown ? 1 : 0) - (t[m.izq].isDown ? 1 : 0), salto: t[m.salto].isDown, fuego: t[m.fuego].isDown, recarga: t[m.recarga].isDown };
+    }
+    const vista = this.cameras.main.scrollX + ANCHO;
+    const cerca = this.zombis
+      .filter((z) => z.vida > 0 && z.s.x < vista)
+      .sort((a, b) => Math.abs(a.s.x - j.s.x) - Math.abs(b.s.x - j.s.x))[0];
+    if (!cerca) return { dir: 1, fuego: false };
+    const lejos = cerca.s.x - j.s.x;
+    const hacia = Math.sign(lejos) || 1;
+    const dir = Math.abs(lejos) < 55 ? -hacia : Math.abs(lejos) > 150 ? hacia : 0;
+    return { dir, fuego: true, mira: hacia };
+  }
+
+  moverJugadores(ahora, dt) {
+    const vista = this.cameras.main.scrollX;
+    for (const j of Object.values(this.quien)) {
+      const o = this.ordenes(j);
+      const s = j.s;
+      if (o.dir) {
+        j.dir = o.dir;
+        // No se pueden salir de la pantalla: así ninguno deja atrás al otro.
+        s.x = Phaser.Math.Clamp(s.x + o.dir * 80 * dt, Math.max(INICIO_X, vista + 14), Math.min(FIN_X, vista + ANCHO - 14));
+      }
+      if (o.mira) j.dir = o.mira;
+      if (o.salto && s.y >= PISO) {
+        j.vy = -210;
+        sonar('salto');
+      }
+      j.vy += 560 * dt;
+      s.y = Math.min(PISO, s.y + j.vy * dt);
+      if (s.y >= PISO) j.vy = 0;
+
+      s.setFlipX(j.dir > 0); // el dibujo mira a la izquierda
+      if (o.dir && s.y >= PISO) {
+        s.play('mio-' + j.nombre, true);
+        sonar('paso', 270);
+      } else s.stop().setFrame(o.dir ? 1 : 0);
+      s.setAlpha(ahora < j.inmune && Math.floor(ahora / 80) % 2 ? 0.35 : 1);
+      j.arma.setPosition(s.x + j.dir * 13, s.y - 19 + (j.recargando ? 5 : 0)).setFlipX(j.dir < 0).setAngle(j.recargando ? j.dir * 50 : 0);
+
+      if (j.recargando) {
+        if (ahora >= j.recargando) {
+          j.recargando = 0;
+          j.balas = CARGADOR;
+          sonar('recoger');
+        }
+      } else if ((o.recarga && j.balas < CARGADOR) || j.balas === 0) {
+        j.recargando = ahora + RECARGA;
+        sonar('interruptor');
+      } else if (o.fuego && ahora >= j.listo) {
+        j.listo = ahora + CADENCIA;
+        j.balas--;
+        sonar('disparo');
+        const b = this.add.rectangle(s.x + j.dir * 22, s.y - 20, 6, 2, 0xffd54a).setStrokeStyle(1, 0x7a4a10).setDepth(35);
+        b.vx = j.dir * 360;
+        this.balas.push(b);
+      }
+    }
+  }
+
+  moverZombis(ahora, dt) {
+    const vista = this.cameras.main.scrollX + ANCHO;
+    const jugadores = Object.values(this.quien);
+    this.barras.clear();
+    for (const z of this.zombis) {
+      if (z.vida <= 0) continue;
+      const s = z.s;
+      const presa = jugadores.reduce((a, b) => (Math.abs(a.s.x - s.x) <= Math.abs(b.s.x - s.x) ? a : b));
+      const lejos = presa.s.x - s.x;
+      if (ahora < z.herido) {
+        s.stop().setFrame(6);
+      } else if (s.x > vista + 10) {
+        s.stop().setFrame(0); // todavía no los ha visto
+      } else if (Math.abs(lejos) < 20) {
+        s.stop().setFrame(5);
+        // Saltando se le pasa por encima sin que alcance a pegar.
+        if (presa.s.y > PISO - 24 && ahora >= z.golpea) {
+          z.golpea = ahora + 900;
+          this.herirJugador(presa, s.x);
+        }
+      } else {
+        s.x += Math.sign(lejos) * z.t.vel * dt;
+        s.play('mio-' + z.clave, true);
+      }
+      s.setFlipX(lejos > 0);
+      if (z.vida < z.t.vida) {
+        this.barras.fillStyle(0x17121c).fillRect(s.x - 11, PISO - 76, 22, 4);
+        this.barras.fillStyle(0xd8323c).fillRect(s.x - 10, PISO - 75, (20 * z.vida) / z.t.vida, 2);
+      }
+    }
+  }
+
+  moverBalas(dt) {
+    const vista = this.cameras.main.scrollX;
+    this.balas = this.balas.filter((b) => {
+      const antes = b.x;
+      b.x += b.vx * dt;
+      const [desde, hasta] = [Math.min(antes, b.x) - 9, Math.max(antes, b.x) + 9];
+      const z = this.zombis.find((z) => z.vida > 0 && z.s.x >= desde && z.s.x <= hasta && b.y > PISO - z.s.displayHeight);
+      if (z) this.herirZombi(z, Math.sign(b.vx));
+      if (z || b.x < vista - 10 || b.x > vista + ANCHO + 10) {
+        b.destroy();
+        return false;
+      }
+      return true;
+    });
+  }
+
+  herirZombi(z, dir) {
+    z.vida--;
+    z.herido = this.time.now + 160;
+    z.s.x += dir * 5;
+    if (z.vida > 0) {
+      sonar('quejido', 120);
+      return;
+    }
+    sonar('zombiMuere');
+    z.s.stop().setFrame(6);
+    this.tweens.add({ targets: z.s, angle: 90 * dir, alpha: 0, duration: 500, onComplete: () => z.s.destroy() });
+  }
+
+  herirJugador(j, desdeX) {
+    if (this.time.now < j.inmune || this.fase !== 'pelea') return;
+    j.inmune = this.time.now + 1200;
+    j.golpes--;
+    j.s.x = Phaser.Math.Clamp(j.s.x + (j.s.x < desdeX ? -14 : 14), INICIO_X, FIN_X);
+    sonar('dano');
+    this.cameras.main.shake(100, 0.004);
+    if (j.golpes > 0) return;
+    this.vidas--;
+    sonar('caida');
+    this.fase = 'perdio';
+    this.pintarMarcador();
+    this.letrero(ANCHO / 2, 100, this.vidas > 0 ? '¡Los mordieron!\nOtra vez' : 'Se acabaron las vidas\nDe nuevo desde el comienzo del bus', 10, '#ffffff');
+    this.time.delayedCall(2200, () => this.scene.restart({ vidas: this.vidas > 0 ? this.vidas : 3 }));
+  }
+
+  // Ya no quedan zombis y llegaron al frente. (El conductor es el siguiente paso.)
+  terminar() {
+    this.fase = 'fin';
+    sonar('victoria');
+    for (const j of Object.values(this.quien)) {
+      j.s.stop().setFrame(0).setAlpha(1);
+      j.s.y = PISO;
+    }
+    this.letrero(ANCHO / 2, 100, '¡Bus despejado!\nContinuará: el conductor...', 11, '#ffd54a');
+  }
+
+  update(tiempo, delta) {
+    if (this.fase !== 'pelea') return;
+    const dt = Math.min(delta, 50) / 1000;
+    const ahora = this.time.now;
+    this.moverJugadores(ahora, dt);
+    this.moverZombis(ahora, dt);
+    this.moverBalas(dt);
+    if (this.fase !== 'pelea') return;
+
+    // La cámara va con los dos, suavecito.
+    const { mariana, camilo } = this.quien;
+    const meta = Phaser.Math.Clamp((mariana.s.x + camilo.s.x) / 2 - ANCHO * 0.4, 0, LARGO - ANCHO);
+    const c = this.cameras.main;
+    c.scrollX += (meta - c.scrollX) * Math.min(1, dt * 5);
+    this.pintarMarcador();
+    if (Math.max(mariana.s.x, camilo.s.x) > FIN_X - 60 && this.zombis.every((z) => z.vida <= 0)) this.terminar();
+  }
+}

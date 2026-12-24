@@ -162,7 +162,9 @@ export default class EscenaKFC extends Phaser.Scene {
     await this.mensajeDeSoto();
     await this.esperar(400);
     await this.irsePorElMio();
-    this.letras(ANCHO - 48, ALTO - 9, 'Continuará...', 9, '#ffffff').setDepth(60).setBackgroundColor('#000000aa').setPadding(4, 1, 4, 1);
+    // Se van por el MIO: empieza el siguiente nivel.
+    this.cameras.main.fadeOut(700, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Mio'));
   }
 
   // A Camilo le vibra el celular, lo saca y aparece entero en la pantalla.

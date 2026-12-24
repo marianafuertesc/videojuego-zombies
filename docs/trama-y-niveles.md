@@ -308,3 +308,7 @@ Ya no se hacen los niveles 6 a 9 de la tabla. El final es:
 4. Mansión en las montañas: llega la familia y esperan un año en cuarentena a que salga la cura.
 5. Epílogo: el presentador del noticiero dice que pasaron dos años de lo ocurrido en ICESI, que hay cura y quién lo causó (¿los de Química?). Se aleja la cámara del televisor: Mariana y Camilo en el sofá, se besan y sale un corazón.
 Decidido: llegan donde Soto en un bus del MIO ("nuestro propio Mercedes azul"); Camilo conduce. La charla en KFC ya está hecha.
+
+## Nivel 6: el MIO (parte 1 hecha)
+Bus de 3 vagones (dibujos de Mariana). Entran por atrás, avanzan peleando y pasan por detrás de los acordeones. Falta: el conductor zombi, sacarlo, Camilo al volante y la animación desde el cielo hasta Soto. Falta también un detalle que lo haga más interesante y los zombis nuevos que va a dibujar.
+
