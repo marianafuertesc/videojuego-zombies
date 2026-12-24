@@ -3,6 +3,7 @@
 import Phaser from 'phaser';
 import { sonar, musicaNoticiero } from './sonidos.js';
 import { crearCharla } from './charla.js';
+import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
 import { FONDOS, pincel } from './noticiero.js';
 import { fondoMansion, fondoRefugio, jaula, mascota, fondoTele, sofa, nuca, corazon } from './final-arte.js';
 
@@ -27,10 +28,13 @@ const NOTICIAS = [
   ['estudio', 'EL MUNDO DESPIERTA', 'Tomará tiempo... pero todo volverá a la normalidad.'],
 ];
 
+// La última escena va en burbujas; la frase larga se reparte en tres.
 const EN_EL_SOFA = [
   ['mariana', '¿Dónde estará Stuart?'],
   ['camilo', 'Con sus amigos pingüinos.'],
-  ['mariana', 'Te amo mucho, amor. Un apocalipsis zombie mundial y estar confinados 2 años en la mansión de Soto en las montañas fue lo mejor que me ha pasado, porque estaba contigo.'],
+  ['mariana', 'Te amo mucho, amor. Un apocalipsis zombie mundial'],
+  ['mariana', 'y estar confinados 2 años en la mansión de Soto en las montañas'],
+  ['mariana', 'fue lo mejor que me ha pasado, porque estaba contigo.'],
   ['mariana', 'Te amo mucho, amore.'],
   ['camilo', 'Yo también.'],
   ['mariana', 'Yo más.'],
@@ -101,6 +105,24 @@ export default class EscenaFinal extends Phaser.Scene {
     decir(0);
   }
 
+  // Burbujas sobre la cabeza de quien habla.
+  enGlobos(lineas, despues, i = 0) {
+    if (i >= lineas.length) {
+      despues();
+      return;
+    }
+    const [quien, frase] = lineas[i];
+    sonar('voz');
+    const globo = globoPixel(this, frase).setPosition(quien === 'mariana' ? 150 : 244, 84).setScale(0).setDepth(30);
+    this.tweens.add({ targets: globo, scale: ESCALA_GLOBO, duration: 200, ease: 'Back.easeOut' });
+    const pista = this.letrero(212, `${quien === 'mariana' ? 'Mariana' : 'Camilo'}: pulsa Enter ↵`, 7);
+    this.esperar(() => {
+      globo.destroy();
+      pista.destroy();
+      this.enGlobos(lineas, despues, i + 1);
+    }, 600000);
+  }
+
   // Toby, Chester y Pancracio.
   mascotas(sitios, escala) {
     for (const [nombre, x, y] of sitios) {
@@ -114,7 +136,7 @@ export default class EscenaFinal extends Phaser.Scene {
   // 1) Llegan a la mansión y las mascotas los reciben.
   llegada() {
     this.escenario(fondoMansion(this));
-    this.mascotas([['toby', 60, 214], ['chester', 100, 214], ['pancracio', 138, 214]], 1.2);
+    this.mascotas([['toby', 50, 215], ['chester', 100, 215], ['pancracio', 142, 214]], 1.1);
     [['mariana', 210], ['camilo', 250]].forEach(([n, x], i) => {
       const s = this.add.sprite(420 + i * 30, 214, n, 0).setOrigin(0.5, 30 / 32).setScale(2.2).setDepth(11);
       s.play('final-' + n);
@@ -131,7 +153,8 @@ export default class EscenaFinal extends Phaser.Scene {
     this.add.image(350, 176, jaula(this)).setOrigin(0.5, 1).setDepth(6);
     this.add.sprite(70, 178, 'mariana', 0).setOrigin(0.5, 30 / 32).setScale(3.8).setFlipX(true).setDepth(10);
     this.add.sprite(168, 178, 'camilo', 0).setOrigin(0.5, 30 / 32).setScale(3.8).setDepth(10);
-    this.mascotas([['pancracio', 22, 178], ['toby', 228, 178], ['chester', 280, 178]], 1.7);
+    this.mascotas([['toby', 232, 178], ['chester', 286, 178]], 1.45);
+    this.mascotas([['pancracio', 22, 178]], 1.7);
     this.time.delayedCall(900, () => this.conversar(EN_LA_CASA, () => this.irA(() => this.noticiero(), 700)));
   }
 
@@ -226,7 +249,7 @@ export default class EscenaFinal extends Phaser.Scene {
     const camara = this.cameras.main;
     camara.setZoom(3 * (400 / 170)).setScroll(115, 20); // solo la pantalla del televisor
     this.tweens.add({ targets: camara, zoom: 3, scrollX: 0, scrollY: 0, delay: 800, duration: 2600, ease: 'Sine.easeInOut' });
-    this.time.delayedCall(3800, () => this.conversar(EN_EL_SOFA, () => this.irA(() => this.beso(), 400)));
+    this.time.delayedCall(3800, () => this.enGlobos(EN_EL_SOFA, () => this.irA(() => this.beso(), 400)));
   }
 
   // 5) El beso, y un corazón que tapa toda la pantalla.

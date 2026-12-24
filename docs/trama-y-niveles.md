@@ -333,5 +333,5 @@ Bajan las escaleras y salen al muelle. Por el agua no hay zombies (no saben nada
 Dejan la barca en la playa, caminan por el muelle hasta un edificio de 20 pisos, suben en ascensor (sin zombies) mientras conversan, y en la terraza toman el helicóptero, que vuela hacia las montañas ya de día (`?nivel=torre`). Sigue: el refugio y la familia.
 
 ## El final (hecho)
-Llegan a la mansión de las montañas (con Toby, Chester y Pancracio), conversan, dos años después el noticiero anuncia la cura, y terminan en el sofá: beso, corazón y FINAL (`?nivel=final`). Falta: las fotos de Toby y Chester.
+Llegan a la mansión de las montañas (con Toby, Chester y Pancracio), conversan, dos años después el noticiero anuncia la cura, y terminan en el sofá: beso, corazón y FINAL (`?nivel=final`). La charla del sofá va en burbujas.
 

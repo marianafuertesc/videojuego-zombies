@@ -110,9 +110,9 @@ export function jaula(escena) {
   });
 }
 
-// Perritos (mientras llegan las fotos de Toby y Chester) y Pancracio, el gato naranja.
+// Toby (crema, una oreja parada y pañoleta), Chester (cocker dorado con su sandía) y
+// Pancracio, el gato naranja.
 export function mascota(escena, nombre) {
-  const colores = { toby: ['#c98f55', '#a56f3c'], chester: ['#f1ece2', '#3a3230'] };
   if (nombre === 'pancracio') {
     return lienzo(escena, 'final-pancracio', 26, 22, (r) => {
       r('#e8872c', 6, 10, 14, 8);
@@ -128,17 +128,64 @@ export function mascota(escena, nombre) {
       for (const x of [7, 11, 15, 18]) r('#c9701f', x, 18, 2, 4);
     });
   }
-  const [claro, oscuro] = colores[nombre];
-  return lienzo(escena, 'final-' + nombre, 30, 24, (r) => {
-    r(claro, 5, 10, 17, 9);
-    r(claro, 2, 6, 3, 8);
-    r(claro, 17, 3, 11, 10);
-    r(oscuro, 16, 3, 4, 9);
-    r(oscuro, 8, 10, 6, 4);
-    r('#17121c', 23, 6, 2, 2);
-    r('#17121c', 27, 9, 3, 3);
-    r('#e86a6a', 24, 13, 2, 3);
-    for (const x of [6, 10, 17, 20]) r(oscuro, x, 19, 2, 5);
+  const linea = '#3a2a1e';
+  return lienzo(escena, 'final-' + nombre, 40, 46, (r, ovalo) => {
+    // Óvalo con borde oscuro.
+    const bola = (color, x, y, rx, ry) => {
+      ovalo(linea, x, y, rx + 1, ry + 1);
+      ovalo(color, x, y, rx, ry);
+    };
+    const toby = nombre === 'toby';
+    const pelo = toby ? '#f2ead8' : '#e2b87a';
+    const sombra = toby ? '#d9cbae' : '#c49255';
+    // cola, cuerpo sentado y patas
+    bola(sombra, 33, 36, 4, 3);
+    bola(pelo, 20, 33, 12, 10);
+    for (const x of [15, 25]) {
+      r(linea, x - 4, 33, 8, 13);
+      r(pelo, x - 3, 33, 6, 12);
+      r(sombra, x - 1, 43, 1, 2);
+    }
+    if (toby) {
+      // oreja derecha parada (rosada por dentro)
+      r(linea, 27, 1, 9, 13);
+      r('#dcbb8e', 28, 2, 7, 12);
+      r('#eaaca4', 30, 4, 4, 8);
+    }
+    bola(pelo, 20, 16, 11, 12);
+    if (toby) {
+      bola('#d8b383', 9, 11, 4, 6); // oreja caída
+    } else {
+      // orejas largas y crespas
+      for (const x of [7, 33]) {
+        bola(sombra, x, 21, 5, 13);
+        for (let y = 14; y < 32; y += 4) r('#a87840', x - 3 + (y % 8 ? 2 : 0), y, 3, 2);
+      }
+    }
+    // hocico, ojos y nariz
+    ovalo(toby ? '#fffaf0' : '#f6e8cc', 20, 22, 7, 6);
+    for (const x of [13, 24]) {
+      r(linea, x, 12, 4, 4);
+      r(toby ? '#3a2618' : '#6a3a18', x + 1, 13, 2, 2);
+      r('#ffffff', x + 1, 13, 1, 1);
+    }
+    r(linea, 17, 17, 7, 5);
+    r(toby ? '#c4857c' : '#2a1c18', 18, 18, 5, 3);
+    r(linea, 16, 24, 9, 2);
+    if (toby) {
+      r('#e86a6a', 19, 26, 3, 2);
+      // pañoleta con huellitas
+      for (let i = 0; i < 8; i++) r('#5c302c', 11 + i, 28 + i, 18 - i * 2, 1);
+      for (const [c, x, y] of [['#e86a5a', 14, 29], ['#8ac46a', 19, 31], ['#f2d23c', 24, 29], ['#7ab8e0', 17, 33], ['#f2ead8', 21, 28], ['#e86a5a', 20, 34]]) r(c, x, y, 2, 1);
+    } else {
+      // la tajada de sandía en la boca
+      r(linea, 10, 23, 21, 5);
+      r('#e8584a', 11, 23, 8, 2);
+      r('#f4f0c8', 11, 25, 19, 1);
+      r('#7cbc4a', 11, 26, 19, 2);
+      r('#ffffff', 17, 28, 2, 2);
+      r('#ffffff', 23, 28, 2, 2);
+    }
   });
 }
 
