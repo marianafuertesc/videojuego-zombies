@@ -13,7 +13,7 @@ const FUENTE = 'Consolas, "Courier New", monospace';
 // ---------------------------------------------------------------------------
 // Herramientas para dibujar "en píxeles" (sin bordes suaves).
 // ---------------------------------------------------------------------------
-function pincel(ctx) {
+export function pincel(ctx) {
   const r = (x, y, w, h, color) => {
     ctx.fillStyle = color;
     ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
@@ -59,7 +59,7 @@ function pincel(ctx) {
 // ---------------------------------------------------------------------------
 // Los dibujos de cada noticia.
 // ---------------------------------------------------------------------------
-const FONDOS = {
+export const FONDOS = {
   estudio({ r, poli, circulo, linea }) {
     r(0, 0, ANCHO, ALTO, '#14204a');
     for (let x = 0; x < ANCHO; x += 25) r(x, 0, 12, ALTO, '#182656');

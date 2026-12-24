@@ -222,7 +222,7 @@ export default class EscenaTorre extends Phaser.Scene {
     this.time.addEvent({ delay: 900, repeat: 7, callback: () => sonar('vibra') });
     this.time.delayedCall(8800, () => {
       sonar('victoria');
-      this.letrero(30, 'Continuará...', 12);
+      this.irA(() => this.scene.start('Final'), 600);
     });
   }
 }
