@@ -23,7 +23,7 @@ const ESCALA = 3; // tamaño de ustedes
 const CARGADOR = 7;
 const CADENCIA = 450; // ms entre disparos
 const RECARGA = 1600;
-const GOLPES = 5; // lo que aguanta cada uno antes de perder una vida
+const GOLPES = 5; // golpes que aguanta cada uno; si uno cae, se repite el nivel
 const DANO_FLECHA = 2; // una flecha quita el doble que un mordisco
 
 const MANDOS = {
@@ -89,7 +89,6 @@ export default class EscenaMio extends Phaser.Scene {
     this.crearTexturas();
     this.bus();
 
-    this.vidas = datos.vidas ?? 3;
     this.balas = [];
     this.flechas = [];
     this.esperando = null;
@@ -114,7 +113,7 @@ export default class EscenaMio extends Phaser.Scene {
     this.marcador();
     this.pintarMarcador();
     // Si ya los mordieron y están repitiendo, no vuelven a pagar.
-    if (datos.vidas === undefined) this.subir();
+    if (!datos.reinicio) this.subir();
     else this.empezarPelea();
   }
 
@@ -161,13 +160,12 @@ export default class EscenaMio extends Phaser.Scene {
     return this.letras(x, y, texto, tam, color).setDepth(600).setScrollFactor(0).setBackgroundColor('#000000aa').setPadding(3, 1, 3, 1);
   }
 
-  // Igual que en el primer nivel: vidas y objetivo a la izquierda, y las barras de los dos
+  // Igual que en el primer nivel: el objetivo a la izquierda, y las barras de los dos
   // en la esquina de arriba a la derecha.
   marcador() {
     const fijo = (x, y, tam, color) => this.add.text(x, y, '', { fontFamily: 'monospace', fontSize: `${tam}px`, color, resolution: ZOOM, stroke: '#000000', strokeThickness: 2 })
       .setScrollFactor(0).setDepth(601);
-    this.textoVidas = fijo(8, 6, 10, '#ffffff');
-    this.textoObjetivo = fijo(8, 20, 7, '#ffe08a');
+    this.textoObjetivo = fijo(8, 6, 7, '#ffe08a');
     this.hudBarras = this.add.graphics().setScrollFactor(0).setDepth(600);
     this.textos = { mariana: fijo(ANCHO - 222, 6, 10, '#ffffff'), camilo: fijo(ANCHO - 222, 20, 10, '#ffffff') };
   }
@@ -264,7 +262,6 @@ export default class EscenaMio extends Phaser.Scene {
       const nombre = j.nombre === 'mariana' ? 'Mariana' : 'Camilo';
       this.textos[j.nombre].setText(`${nombre} ${j.recargando ? 'recarga...' : '▮'.repeat(j.balas) + '▯'.repeat(CARGADOR - j.balas)}`);
     });
-    this.textoVidas.setText('Vidas: ' + '♥'.repeat(Math.max(this.vidas, 0)));
     const faltan = this.zombis.filter((z) => z.vida > 0 && z.clave !== 'zombi_conductor').length;
     this.textoObjetivo.setText(faltan ? `Lleguen al frente · quedan ${faltan} zombis` : '¡Saquen al conductor! →');
   }
@@ -458,12 +455,11 @@ export default class EscenaMio extends Phaser.Scene {
     sonar('dano');
     this.cameras.main.shake(100, 0.004);
     if (j.golpes > 0) return;
-    this.vidas--;
     sonar('caida');
     this.fase = 'perdio';
     this.pintarMarcador();
-    this.letrero(ANCHO / 2, 100, this.vidas > 0 ? '¡Los mordieron!\nOtra vez' : 'Se acabaron las vidas\nDe nuevo desde el comienzo del bus', 10, '#ffffff');
-    this.time.delayedCall(2200, () => this.scene.restart({ vidas: this.vidas > 0 ? this.vidas : 3 }));
+    this.letrero(ANCHO / 2, 100, '¡Los mordieron!\nOtra vez', 10, '#ffffff');
+    this.time.delayedCall(2200, () => this.scene.restart({ reinicio: true }));
   }
 
   // Cayó el conductor: lo sacan por la puerta y Camilo se sienta a manejar.

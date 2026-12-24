@@ -318,7 +318,6 @@ export default class EscenaNivel3 extends Phaser.Scene {
       }
     }
     this.cameras.main.setOrigin(0, 0).setZoom(ZOOM).fadeIn(600, 0, 0, 0);
-    this.vidas = datos.vidas ?? 3;
     this.salud = 100;
     this.recorrido = datos.recorrido ?? 0;
     this.atropellados = datos.atropellados ?? 0;
@@ -826,15 +825,13 @@ export default class EscenaNivel3 extends Phaser.Scene {
     this.salud = Math.max(0, this.salud - cuanto);
     if (this.salud > 0 || this.acabado) return;
     this.acabado = true;
-    this.vidas--;
     sonar('explosion');
     sonar('caida');
     const fuego = this.add.circle(this.carro.x, 185, 12, 0xff8a2a).setDepth(450);
     this.tweens.add({ targets: fuego, radius: 90, alpha: 0, duration: 900, onComplete: () => fuego.destroy() });
-    this.aviso(this.vidas > 0 ? `¡El carro se dañó!\nQuedan ${this.vidas} vida${this.vidas === 1 ? '' : 's'}` : 'El carro se dañó...\nLos infectaron', 2600);
+    this.aviso('¡El carro se dañó!\nVuelven a empezar el nivel', 2600);
     this.dibujar();
-    const quedan = this.vidas;
-    this.time.delayedCall(2700, () => this.scene.restart({ vidas: quedan > 0 ? quedan : 3, sinCharla: true }));
+    this.time.delayedCall(2700, () => this.scene.restart({ sinCharla: true }));
   }
 
   // Voltean a la derecha y entran al condominio de Camilo (edificio blanco).
@@ -1254,7 +1251,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
     // Va anocheciendo: al avanzar, cada vez hace más falta prender las luces.
     this.noche.setAlpha(tarde * (this.luces ? 0.22 : 0.55));
     if (this.manejando) {
-      this.hud.setText(`Vidas: ${'♥'.repeat(Math.max(0, this.vidas))}  Zombis: ${this.atropellados}  Balas: ${Math.floor(this.balas)}`);
+      this.hud.setText(`Zombis: ${this.atropellados}  Balas: ${Math.floor(this.balas)}`);
       this.avance.setText(`${tramoDe(this.recorrido).nombre} · ${Math.floor((100 * Math.min(this.recorrido, META)) / META)}%`);
       this.barra.width = this.salud;
       this.barra.fillColor = this.salud > 40 ? 0x66dd55 : 0xee5544;

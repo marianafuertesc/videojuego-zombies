@@ -34,16 +34,10 @@ Leyenda: ✅ decidido por Mariana · ❓ falta decidir · 💡 propuesta de Clau
 - ✅ Cada jugador tiene su **barra de vida** visible en pantalla.
 - ✅ Curación con **botiquines o una planta mágica** (algo divertido), no
   ilimitada. Un jugador puede curarse a sí mismo o curar al otro.
-- ✅ **Sin "caído" ni revivir:** si la vida de un jugador llega a **0**
-  (golpe de zombi, caída desde muy alto, etc.) **muere** y se pierde una
-  vida. Por eso deben curarse a tiempo, mientras aún tienen vida; el otro
-  jugador también puede curarlo antes de que llegue a 0.
-- ✅ **Daño por caída:** caer desde muy alto quita vida.
-- ✅ **3 vidas COMPARTIDAS** entre los dos.
+- ✅ **Sin "caído" ni revivir**, y **una sola barra** por jugador (sin vidas
+  extra): si la de cualquiera llega a 0, se repite **solo ese nivel**.
+- ✅ En el carro la barra es la del carro.
 - ✅ Dificultad alta, a propósito.
-- ✅ Perder **una vida**: se reinicia el **nivel**.
-- ✅ Perder **las 3 vidas**: se reinicia **todo el juego** (vuelven al
-  nivel 1).
 
 ## Cámara y niveles verticales
 - ✅ El mapa **avanza con los personajes** (la cámara los sigue).

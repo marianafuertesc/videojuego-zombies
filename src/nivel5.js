@@ -23,7 +23,7 @@ const CARGADOR = 7;
 const CADENCIA = 650; // ms entre disparo y disparo
 const RECARGA = 2200; // ms
 const VIDA_ABUELA = 100;
-const GOLPES = 4; // lo que aguanta cada uno antes de perder una vida
+const GOLPES = 10; // golpes que aguanta cada uno; si uno cae, se repite el nivel
 const ESCALA = 3.8; // tamaño de ustedes
 const ESCALA_ABUELA = 0.47;
 
@@ -75,7 +75,6 @@ export default class EscenaNivel5 extends Phaser.Scene {
     this.crearTexturas();
     this.pasillo();
 
-    this.vidas = 3;
     this.balas = []; // las de ustedes
     this.balasAbuela = [];
     this.globo = null;
@@ -224,7 +223,6 @@ export default class EscenaNivel5 extends Phaser.Scene {
       mariana: this.add.text(6, ALTO - 20, '', { fontFamily: 'monospace', fontSize: '7px', color: '#2a1a1a', resolution: ZOOM }).setDepth(601).setScrollFactor(0),
       camilo: this.add.text(ANCHO - 6, ALTO - 20, '', { fontFamily: 'monospace', fontSize: '7px', color: '#2a1a1a', resolution: ZOOM, align: 'right' }).setOrigin(1, 0).setDepth(601).setScrollFactor(0),
     };
-    this.textoVidas = this.letras(ANCHO / 2, ALTO - 10, '', 8, '#8a1d24').setDepth(601).setScrollFactor(0);
   }
 
   pintarMarcador() {
@@ -238,7 +236,6 @@ export default class EscenaNivel5 extends Phaser.Scene {
       const nombre = j.nombre === 'mariana' ? 'Mariana' : 'Camilo';
       this.textos[j.nombre].setText(`${nombre} ${'●'.repeat(j.golpes)}${'○'.repeat(GOLPES - j.golpes)}\n${arma}`);
     }
-    this.textoVidas.setText('♥'.repeat(this.vidas));
   }
 
   empezarPelea() {
@@ -335,18 +332,10 @@ export default class EscenaNivel5 extends Phaser.Scene {
     sonar('dano');
     this.cameras.main.shake(100, 0.005);
     if (j.golpes > 0) return;
-    this.vidas--;
     sonar('caida');
-    if (this.vidas <= 0) {
-      this.fase = 'perdieron';
-      this.letras(ANCHO / 2, ALTO / 2, 'La abuela ganó...\n¡Otra vez!', 14, '#ffffff').setDepth(700).setScrollFactor(0).setBackgroundColor('#000000cc').setPadding(12, 8, 12, 8);
-      this.time.delayedCall(2500, () => this.scene.restart({ sinCharla: true }));
-      return;
-    }
-    for (const p of Object.values(this.quien)) {
-      p.golpes = GOLPES;
-      p.inmune = this.time.now + 2000;
-    }
+    this.fase = 'perdieron';
+    this.letras(ANCHO / 2, ALTO / 2, 'La abuela ganó...\n¡Otra vez!', 14, '#ffffff').setDepth(700).setScrollFactor(0).setBackgroundColor('#000000cc').setPadding(12, 8, 12, 8);
+    this.time.delayedCall(2500, () => this.scene.restart({ sinCharla: true }));
   }
 
   // --- La abuela ---------------------------------------------------------------------------
@@ -631,7 +620,6 @@ export default class EscenaNivel5 extends Phaser.Scene {
     this.globo = null;
     this.barra.setVisible(false);
     this.textoJefe.setVisible(false);
-    this.textoVidas.setVisible(false);
     for (const t of Object.values(this.textos)) t.setVisible(false);
     sonar('jefeMuere');
     this.abuela.clearTint().setFrame(0).setOrigin(0.5, 0.9);

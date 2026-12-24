@@ -8,7 +8,7 @@ import { ANCHO_MUNDO, ALTO_MUNDO, CALLE, PISOS_Y, CHARCOS, pintarAlcantarilla } 
 // (derecha, izquierda, derecha) y se sale por la escalera que da al F.
 //
 // El Nivel 2 "hereda" del Nivel 1 (la clase Base, como en Java con `extends`): los jugadores,
-// los zombis, el combate y las vidas son los mismos.
+// los zombis, el combate y las barras de vida son los mismos.
 
 // Los tramos de piso donde se puede pisar: [desde x, hasta x, altura]. Los huecos entre
 // tramos son los pozos para bajar y los charcos.
@@ -47,7 +47,6 @@ export default function crearNivel2(Base) {
     }
 
     create() {
-      this.vidas = this.vidasInicial;
       this.zombiesEliminados = 0;
       this.muerto = false;
       this.terminando = false;

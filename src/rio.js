@@ -12,7 +12,7 @@ const AGUA = 150; // donde empieza el río
 const BORDO = 176; // borde de arriba de la canoa
 const ESCALA = 2.8; // Mariana y Camilo
 const SITIO = { camilo: 122, soto: 196, mariana: 274 };
-const GOLPES = 5; // mordiscos que aguanta cada uno antes de perder una vida
+const GOLPES = 5; // mordiscos que aguanta cada uno; si uno cae, se repite el nivel
 const CADENCIA = 150; // ms entre disparos: disparan una vez cada uno
 const META = 100; // largo del río
 const DEMO = new URLSearchParams(window.location.search).has('demo');
@@ -46,7 +46,6 @@ export default class EscenaRio extends Phaser.Scene {
     this.cameras.main.setOrigin(0, 0).setZoom(3).fadeIn(700, 0, 0, 0);
     this.crearTexturas();
     this.fase = 'charla';
-    this.vidas = datos.vidas ?? 3;
     this.avance = 0;
     this.peces = [];
     this.balas = [];
@@ -89,7 +88,7 @@ export default class EscenaRio extends Phaser.Scene {
     this.input.on('pointerdown', () => (this.clic = true));
     this.events.once('shutdown', () => this.input.setDefaultCursor('default'));
 
-    if (datos.vidas === undefined) {
+    if (!datos.reinicio) {
       this.enLaOrilla();
     } else this.empezar();
   }
@@ -191,10 +190,9 @@ export default class EscenaRio extends Phaser.Scene {
     return this.texto(ANCHO / 2, y, texto, tam, color).setOrigin(0.5).setBackgroundColor('#000000bb').setPadding(5, 2, 5, 2);
   }
 
-  // Igual que en el primer nivel: vidas a la izquierda y barras arriba a la derecha.
+  // Igual que en el primer nivel: el objetivo a la izquierda y las barras arriba a la derecha.
   marcador() {
-    this.textoVidas = this.texto(8, 6, '', 10, '#ffffff');
-    this.textoRio = this.texto(8, 20, '', 7, '#ffe08a');
+    this.textoRio = this.texto(8, 6, '', 7, '#ffe08a');
     this.barras = this.add.graphics().setDepth(600);
     this.texto(ANCHO - 152, 6, 'Mariana', 10, '#ffffff');
     this.texto(ANCHO - 152, 20, 'Camilo', 10, '#ffffff');
@@ -202,7 +200,6 @@ export default class EscenaRio extends Phaser.Scene {
   }
 
   pintarMarcador() {
-    this.textoVidas.setText('Vidas: ' + '♥'.repeat(Math.max(this.vidas, 0)));
     this.textoRio.setText(`Lleguen al final de la corriente · ${Math.floor(this.avance)}%`);
     const g = this.barras.clear();
     Object.values(this.quien).forEach((j, i) => {
@@ -329,12 +326,11 @@ export default class EscenaRio extends Phaser.Scene {
     s.setTint(0xff6666);
     this.time.delayedCall(200, () => s.clearTint());
     if (j.golpes > 0) return;
-    this.vidas--;
     this.fase = 'perdio';
     this.mira.setVisible(false);
     sonar('caida');
-    this.letrero(100, this.vidas > 0 ? '¡Los mordieron!\nOtra vez' : 'Se acabaron las vidas\nDe nuevo desde el muelle', 10, '#ffffff');
-    this.time.delayedCall(2200, () => this.scene.restart({ vidas: this.vidas > 0 ? this.vidas : 3 }));
+    this.letrero(100, '¡Los mordieron!\nOtra vez', 10, '#ffffff');
+    this.time.delayedCall(2200, () => this.scene.restart({ reinicio: true }));
   }
 
   llegar() {

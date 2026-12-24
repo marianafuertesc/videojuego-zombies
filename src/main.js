@@ -63,7 +63,7 @@ const ZOMBIS_NUEVOS = ['zombi_azul', 'zombi_castano'];
 
 // --- Combate ------------------------------------------------------------------------
 // Vida de cada jugador (su propia barra). Un zombi le quita 20 (5 golpes la vacían) y
-// Marlon 30. Cuando la barra de uno llega a 0, el equipo pierde UNA de las 3 vidas.
+// Marlon 30. Cuando la barra de uno llega a 0, el nivel vuelve a empezar.
 const SALUD_JUGADOR = 100;
 const DANO_ZOMBI = 20;
 const DANO_MARLON = 30;
@@ -231,15 +231,13 @@ class EscenaPrueba extends Phaser.Scene {
     }
   }
 
-  // Al reiniciar el nivel por perder una vida, las vidas que quedan pasan por aquí.
+  // Al repetir el nivel porque alguien cayó, no vuelve a salir la introducción.
   init(datos) {
-    this.vidasInicial = datos && datos.vidas ? datos.vidas : 3;
     this.esReinicio = !!(datos && datos.reinicio); // si perdió una vida, no repite el mensaje
   }
 
   create() {
     // --- Estado COMPARTIDO por los dos jugadores ------------------------------------
-    this.vidas = this.vidasInicial;
     this.zombiesEliminados = 0;
     this.muerto = false;
     this.llego = false;
@@ -413,10 +411,9 @@ class EscenaPrueba extends Phaser.Scene {
   crearMarcadores() {
     // --- Marcadores (HUD): pegados a la pantalla con setScrollFactor(0) -----------
     const estilo = { fontFamily: 'monospace', fontSize: '10px', color: '#ffffff' };
-    this.textoVidas = this.add.text(8, 6, '', estilo).setScrollFactor(0).setDepth(10);
-    this.textoZombies = this.add.text(8, 20, '', estilo).setScrollFactor(0).setDepth(10);
+    this.textoZombies = this.add.text(8, 6, '', estilo).setScrollFactor(0).setDepth(10);
     this.textoObjetivo = this.add
-      .text(8, 34, '', { fontFamily: 'monospace', fontSize: '7px', color: '#ffe08a', backgroundColor: '#00000099', padding: { x: 2, y: 1 }, wordWrap: { width: 190 } })
+      .text(8, 20, '', { fontFamily: 'monospace', fontSize: '7px', color: '#ffe08a', backgroundColor: '#00000099', padding: { x: 2, y: 1 }, wordWrap: { width: 190 } })
       .setScrollFactor(0)
       .setDepth(10);
     this.setObjetivo('Suban por la escalera de mano (segundo piso, a la izquierda): Soto los espera con la maleta');
@@ -792,7 +789,7 @@ class EscenaPrueba extends Phaser.Scene {
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(33);
-    this.time.delayedCall(2000, () => this.scene.start('Nivel2', { vidas: this.vidas }));
+    this.time.delayedCall(2000, () => this.scene.start('Nivel2'));
   }
 
   // Muestra un mensaje en la pantallita (reemplaza al anterior, como un SMS de Nokia).
@@ -1196,7 +1193,6 @@ class EscenaPrueba extends Phaser.Scene {
   }
 
   actualizarMarcadores() {
-    this.textoVidas.setText('Vidas: ' + '♥'.repeat(Math.max(this.vidas, 0)));
     this.textoZombies.setText('Zombies: ' + this.zombiesEliminados);
     // Nombre y arma de cada jugador.
     for (const j of this.jugadores) {
@@ -1412,12 +1408,10 @@ class EscenaPrueba extends Phaser.Scene {
     });
   }
 
-  // Se le acabó la barra a un jugador: el equipo pierde UNA vida y el nivel vuelve a empezar.
-  // Si ya no quedan vidas, se pierde el juego y todo vuelve a empezar con las 3 vidas.
+  // Se le acabó la barra a un jugador: vuelve a empezar este nivel (solo este).
   perderVida(culpable) {
     if (this.muerto) return;
     this.muerto = true;
-    this.vidas--;
     sonar('caida');
     this.actualizarMarcadores();
     for (const j of this.jugadores) {
@@ -1426,22 +1420,18 @@ class EscenaPrueba extends Phaser.Scene {
       j.sprite.setVelocity(0, -200);
       j.sprite.setTint(0xff0000);
     }
-    const quedan = this.vidas;
-    const mensaje =
-      quedan > 0
-        ? `${culpable.nombre === 'camilo' ? 'Camilo' : 'Mariana'} cayó...\nQuedan ${quedan} vida${quedan === 1 ? '' : 's'}`
-        : 'Los infectaron...';
+    const mensaje = `${culpable.nombre === 'camilo' ? 'Camilo' : 'Mariana'} cayó...\nVuelven a empezar el nivel`;
     this.add
       .text(ANCHO / 2, ALTO / 2 - 20, mensaje, {
         fontFamily: 'monospace',
-        fontSize: quedan > 0 ? '16px' : '24px',
+        fontSize: '16px',
         color: '#ff4444',
         align: 'center',
       })
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(10);
-    this.time.delayedCall(2000, () => this.scene.restart({ vidas: quedan > 0 ? quedan : 3, reinicio: quedan > 0 }));
+    this.time.delayedCall(2000, () => this.scene.restart({ reinicio: true }));
   }
 
   // --- Combate cuerpo a cuerpo ---------------------------------------------------------

@@ -373,7 +373,7 @@ function afuera(escena) {
     despues(8000, () => {
       const c = escena.cameras.main;
       c.fadeOut(500, 0, 0, 0);
-      c.once('camerafadeoutcomplete', () => escena.scene.start('Nivel3', { vidas: escena.vidas }));
+      c.once('camerafadeoutcomplete', () => escena.scene.start('Nivel3'));
     });
   }
 }
