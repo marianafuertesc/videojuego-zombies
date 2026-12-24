@@ -314,3 +314,7 @@ Bus de 3 vagones (dibujos de Mariana). Entran por atrás, avanzan peleando y pas
 
 ## Zombis de Mariana (versión buena, 24 dic)
 Hojas de 7 cuadros. La pelirroja, el cajero, el repartidor, el abuelo, el calvo, el de cabeza de triángulo y la de blusa rosada salen en los niveles 1, 2, el carro, la tirolesa y el MIO. Solo en el MIO: la arquera (flechas, se esquivan saltando) y el conductor (al frente, un poco más de vida que los demás; lo sacan y Camilo toma el volante).
+
+## Viaje del MIO (hecho)
+Camilo se sienta al volante y se ve desde el cielo cómo el bus recorre la ciudad hasta la casa de Soto (animación, `?nivel=viaje`). Sigue: el diálogo con Soto.
+

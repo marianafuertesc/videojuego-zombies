@@ -1,4 +1,5 @@
 import { sonar } from './sonidos.js';
+import { talla } from './tallas.js';
 import Phaser from 'phaser';
 import EscenaNoticiero from './noticiero.js';
 import crearNivel2 from './nivel2.js';
@@ -9,6 +10,7 @@ import { ponerPausa } from './pausa.js';
 import EscenaTirolesa from './tirolesa.js';
 import EscenaKFC from './kfc.js';
 import EscenaMio from './mio.js';
+import EscenaViajeMio from './viaje-mio.js';
 import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
 
 // Lo que se ve en pantalla: 480x270 = 30x17 bloques de 16 px.
@@ -47,7 +49,7 @@ const P = (v) => v * ESC;
 // Tamaño de los dibujos. Estos números hacen que cada cuadrito del dibujo mida un número
 // entero de píxeles en pantalla (x ZOOM), para que no se vean deformes.
 const TAMANO_PERSONAJE = 8 / 3; // jugadores: unos 77 px de alto en el mundo
-const ESCALA_ZOMBI = 7 / 3;
+const ALTO_ZOMBI = 80; // lo que mide de alto cualquier zombi normal
 const ESCALA_MARLON = 8 / 3;    // Marlon es el jefe: más grande que los jugadores
 const ESCALA_SOTO = 2;
 // Los zombis nuevos (pelo azul y castaño) vienen en cuadros de 48x64, más detallados.
@@ -1140,18 +1142,15 @@ class EscenaPrueba extends Phaser.Scene {
   // `variante` es el dibujo: 'zombi' (el del cono), 'zombi_chica' o 'zombi_balde'.
   // Los tres tienen los mismos 7 cuadros; solo cambia en qué fila del dibujo están los pies.
   crearZombie(piso, desde, hasta, variante = 'zombi') {
-    const filaPies = variante === 'zombi' ? 36 : 40;
-    // El dibujo mide unos 36 px de alto y se amplía x1.5: ~54 px en el mundo, apenas más
-    // alto que los jugadores (51 px) por el cono, el balde o el peinado.
-    const z = this.zombies.create(P((desde + hasta) / 2), P(piso) - 50, variante, 0);
-    z.setScale(ESCALA_ZOMBI);
-    // Caja de choque (en px del dibujo): el cuerpo sin los brazos.
-    z.body.setSize(9, 35).setOffset(11.5, filaPies - 34);
-    if (ZOMBIS_NUEVOS.includes(variante)) {
-      z.setScale(4 / 3);
-      z.body.setSize(16, 60).setOffset(16, 2);
-    }
-    if (ZOMBIS_DE_MARIANA.includes(variante)) z.body.setSize(9, 35).setOffset(17.5, 7); // pies en la fila 42
+    // Todos miden lo mismo en el mundo (ALTO_ZOMBI), sea cual sea su dibujo.
+    const m = talla(variante);
+    const escala = ALTO_ZOMBI / m.alto;
+    const y = P(piso) - (m.pies - m.cuadro / 2) * escala - 2;
+    const z = this.zombies.create(P((desde + hasta) / 2), y, variante, 0);
+    z.setScale(escala);
+    // Caja de choque (en px del dibujo): el cuerpo sin los brazos, con los pies en el piso.
+    const ancho = 21 / escala;
+    z.body.setSize(ancho, m.alto - 1).setOffset(m.centro - ancho / 2, m.pies - (m.alto - 1));
     z.cuadrosDerrota = [6]; // al vencerlo se queda en el cuadro de golpe (con sangre)
     z.cuadroAtaque = 5;     // brazos extendidos
     z.cuadroHerido = 6;     // el cuadro con sangre cuando lo golpean
@@ -1889,14 +1888,15 @@ const Nivel2 = crearNivel2(EscenaPrueba);
 // ?nivel=2 o ?nivel=3 empiezan directamente en ese nivel (para probarlo).
 const ESCENAS =
   {
-    2: [Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio],
-    3: [EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio],
-    4: [EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio],
-    5: [EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio],
-    tirolesa: [EscenaTirolesa, EscenaKFC, EscenaMio],
-    kfc: [EscenaKFC, EscenaMio],
-    mio: [EscenaMio],
-  }[PARAMS.get('nivel')] || [...(CON_NOTICIERO ? [EscenaNoticiero] : []), EscenaPrueba, Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio];
+    2: [Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio],
+    3: [EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio],
+    4: [EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio],
+    5: [EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio],
+    tirolesa: [EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio],
+    kfc: [EscenaKFC, EscenaMio, EscenaViajeMio],
+    mio: [EscenaMio, EscenaViajeMio],
+    viaje: [EscenaViajeMio],
+  }[PARAMS.get('nivel')] || [...(CON_NOTICIERO ? [EscenaNoticiero] : []), EscenaPrueba, Nivel2, EscenaNivel3, EscenaNivel4, EscenaNivel5, EscenaTirolesa, EscenaKFC, EscenaMio, EscenaViajeMio];
 
 const config = {
   type: Phaser.AUTO,

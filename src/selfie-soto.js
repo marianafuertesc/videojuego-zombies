@@ -99,7 +99,7 @@ export function ponerMensaje(escena, cel, mensaje) {
 }
 
 // La foto de perfil de Soto: su cara recortada en un círculo.
-function perfilDeSoto(escena) {
+export function perfilDeSoto(escena) {
   if (escena.textures.exists('soto-perfil')) return 'soto-perfil';
   const cara = escena.textures.get(caraDeSoto(escena)).getSourceImage();
   const lienzo = escena.textures.createCanvas('soto-perfil', 19, 19);

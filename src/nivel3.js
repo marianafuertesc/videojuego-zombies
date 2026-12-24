@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { talla } from './tallas.js';
 import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
 import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
 import { sonar } from './sonidos.js';
@@ -1228,7 +1229,9 @@ export default class EscenaNivel3 extends Phaser.Scene {
       const y = yDe(c.z);
       const w = anchoDe(y);
       const escala = w / { lado: 64, poste: 80, obstaculo: 120, zombi: 105, gigante: 44, puente: 66 }[c.tipo];
-      c.s.setVisible(c.z < LEJOS).setPosition(centro(y) + c.u * w, y).setScale(escala);
+      // Todos los zombis se ven de la misma altura, aunque sus dibujos midan distinto.
+      const ajuste = c.tipo === 'zombi' ? 35 / talla(c.s.texture.key).alto : 1;
+      c.s.setVisible(c.z < LEJOS).setPosition(centro(y) + c.u * w, y).setScale(escala * ajuste);
       // Lo más cercano tapa a lo más lejano: así el puente pasa por detrás de los edificios.
       c.s.setDepth(10 + (LEJOS - c.z));
       // El gigante es bien ancho: ocupa dos de los tres carriles.

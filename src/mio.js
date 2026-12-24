@@ -2,6 +2,7 @@
 // el frente eliminando zombis. La cámara los sigue y, en los acordeones grises, todos
 // pasan por detrás.
 // Mariana: A / D, W saltar, F disparar, S recargar. Camilo: ← →, ↑, Shift, ↓.
+import { talla } from './tallas.js';
 import Phaser from 'phaser';
 import { sonar } from './sonidos.js';
 import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
@@ -27,23 +28,25 @@ const MANDOS = {
   camilo: { izq: 'LEFT', der: 'RIGHT', salto: 'UP', fuego: 'SHIFT', recarga: 'DOWN' },
 };
 
-// Cada tipo de zombi: tamaño de sus cuadros, escala en el bus, tiros que aguanta y rapidez.
+// Cada tipo de zombi: tamaño de sus cuadros, tiros que aguanta y rapidez.
 const TIPOS = {
-  zombi: { w: 34, h: 38, escala: 1.75, vida: 3, vel: 30 },
-  zombi_chica: { w: 34, h: 42, escala: 1.6, vida: 3, vel: 42 },
-  zombi_balde: { w: 34, h: 42, escala: 1.65, vida: 5, vel: 24 },
-  zombi_azul: { w: 48, h: 64, escala: 1.15, vida: 4, vel: 36 },
-  zombi_castano: { w: 48, h: 64, escala: 1.15, vida: 4, vel: 34 },
-  zombi_pelirroja: { w: 44, h: 44, escala: 1.8, vida: 3, vel: 40 },
-  zombi_cajero: { w: 44, h: 44, escala: 1.8, vida: 4, vel: 36 },
-  zombi_repartidor: { w: 44, h: 44, escala: 1.8, vida: 3, vel: 48 },
-  zombi_abuelo: { w: 44, h: 44, escala: 1.8, vida: 5, vel: 22 },
-  zombi_calvo: { w: 44, h: 44, escala: 1.8, vida: 3, vel: 52 },
-  zombi_triangulo: { w: 44, h: 44, escala: 1.8, vida: 3, vel: 46 },
-  zombi_rosa: { w: 44, h: 44, escala: 1.8, vida: 4, vel: 38 },
-  zombi_arquera: { w: 44, h: 44, escala: 1.8, vida: 8, vel: 26 },
-  zombi_conductor: { w: 44, h: 44, escala: 1.8, vida: 6, vel: 30 },
+  zombi: { w: 34, h: 38, vida: 3, vel: 30 },
+  zombi_chica: { w: 34, h: 42, vida: 3, vel: 42 },
+  zombi_balde: { w: 34, h: 42, vida: 5, vel: 24 },
+  zombi_azul: { w: 48, h: 64, vida: 4, vel: 36 },
+  zombi_castano: { w: 48, h: 64, vida: 4, vel: 34 },
+  zombi_pelirroja: { w: 44, h: 44, vida: 3, vel: 40 },
+  zombi_cajero: { w: 44, h: 44, vida: 4, vel: 36 },
+  zombi_repartidor: { w: 44, h: 44, vida: 3, vel: 48 },
+  zombi_abuelo: { w: 44, h: 44, vida: 5, vel: 22 },
+  zombi_calvo: { w: 44, h: 44, vida: 3, vel: 52 },
+  zombi_triangulo: { w: 44, h: 44, vida: 3, vel: 46 },
+  zombi_rosa: { w: 44, h: 44, vida: 4, vel: 38 },
+  zombi_arquera: { w: 44, h: 44, vida: 8, vel: 26 },
+  zombi_conductor: { w: 44, h: 44, vida: 16, vel: 30 },
 };
+const ALTO_ZOMBI = 60; // todos se ven de la misma altura
+const ALTO_CONDUCTOR = 68; // el jefe, un poco más grande
 const FLECHA = 210; // rapidez de las flechas
 const TENSAR = 700; // ms que apunta antes de soltar: da tiempo de saltar
 
@@ -67,6 +70,8 @@ export default class EscenaMio extends Phaser.Scene {
     for (const [clave, t] of Object.entries(TIPOS)) {
       this.load.spritesheet(clave, `assets/personajes/${clave}.png`, { frameWidth: t.w, frameHeight: t.h });
     }
+    // La arquera tensando y soltando: cuadros 3 y 4 apunta, 5 suelta la flecha.
+    this.load.spritesheet('zombi_arquera_tiro', 'assets/personajes/zombi_arquera_tiro.png', { frameWidth: 44, frameHeight: 44 });
     for (let i = 1; i <= 3; i++) this.load.image(`vagon${i}`, `assets/niveles/mio/vagon${i}.webp`);
   }
 
@@ -91,9 +96,11 @@ export default class EscenaMio extends Phaser.Scene {
     this.zombis = ZOMBIS.map(([clave, x]) => {
       const t = TIPOS[clave];
       this.animar('mio-' + clave, clave, 1, 4, 6);
-      const s = this.add.sprite(x, PISO, clave, 0).setOrigin(0.5, t.w === 44 ? 42 / 44 : 1).setScale(t.escala).setDepth(20);
+      const m = talla(clave);
+      const escala = (clave === 'zombi_conductor' ? ALTO_CONDUCTOR : ALTO_ZOMBI) / m.alto;
+      const s = this.add.sprite(x, PISO, clave, 0).setOrigin(0.5, m.pies / m.cuadro).setScale(escala).setDepth(20);
       s.setFlipX(false);
-      return { s, clave, t, vida: t.vida, herido: 0, golpea: 0, tensa: 0, dispara: 0 };
+      return { s, clave, t, vida: t.vida, herido: 0, golpea: 0, tensa: 0, dispara: 0, suelta: 0 };
     });
     this.barras = this.add.graphics().setDepth(45);
     this.marcador();
@@ -243,6 +250,7 @@ export default class EscenaMio extends Phaser.Scene {
       const s = z.s;
       const presa = jugadores.reduce((a, b) => (Math.abs(a.s.x - s.x) <= Math.abs(b.s.x - s.x) ? a : b));
       const lejos = presa.s.x - s.x;
+      if (z.clave === 'zombi_arquera' && !z.tensa && ahora >= z.suelta && s.texture.key !== z.clave) s.setTexture(z.clave, 0);
       if (ahora < z.herido) {
         s.stop().setFrame(6);
       } else if (s.x > vista + 10 || this.dormido(z)) {
@@ -254,6 +262,8 @@ export default class EscenaMio extends Phaser.Scene {
           z.golpea = ahora + 900;
           this.herirJugador(presa, s.x);
         }
+      } else if (ahora < z.suelta) {
+        // se queda un momento con el arco recién soltado
       } else if (z.clave === 'zombi_arquera' && (z.tensa || (Math.abs(lejos) < 250 && ahora >= z.dispara))) {
         this.arquera(z, ahora, lejos);
       } else {
@@ -270,7 +280,7 @@ export default class EscenaMio extends Phaser.Scene {
 
   // Tensa el arco un momento y suelta la flecha. Se esquiva saltando.
   arquera(z, ahora, lejos) {
-    z.s.stop().setFrame(0); // con el arco al frente
+    z.s.stop().setTexture('zombi_arquera_tiro', z.tensa && z.tensa - ahora < TENSAR / 2 ? 4 : 3);
     if (!z.tensa) {
       z.tensa = ahora + TENSAR;
       sonar('interruptor');
@@ -279,8 +289,10 @@ export default class EscenaMio extends Phaser.Scene {
     if (ahora < z.tensa) return;
     z.tensa = 0;
     z.dispara = ahora + 1800;
+    z.suelta = ahora + 260;
+    z.s.setFrame(5);
     const dir = Math.sign(lejos) || -1;
-    const g = this.add.graphics().setDepth(36).setPosition(z.s.x + dir * 20, PISO - 18);
+    const g = this.add.graphics().setDepth(36).setPosition(z.s.x + dir * 22, PISO - 28); // sale del arco
     g.fillStyle(0x6a4424).fillRect(-9, -1, 18, 2);
     g.fillStyle(0xd8dce4).fillTriangle(dir * 13, 0, dir * 8, -3, dir * 8, 3);
     g.fillStyle(0xd8323c).fillRect(dir > 0 ? -11 : 7, -3, 4, 6);
@@ -333,7 +345,7 @@ export default class EscenaMio extends Phaser.Scene {
       return;
     }
     sonar('zombiMuere');
-    z.s.stop().setFrame(6);
+    z.s.stop().setTexture(TIPOS[z.clave].hoja || z.clave, 6);
     if (jefe) return; // a este lo sacan del bus en la escena final
     this.tweens.add({ targets: z.s, angle: 90 * dir, alpha: 0, duration: 500, onComplete: () => z.s.destroy() });
   }
@@ -381,11 +393,25 @@ export default class EscenaMio extends Phaser.Scene {
       },
     });
     this.time.delayedCall(1900, () => {
-      this.caminar('mariana', 1060);
-      this.caminar('camilo', 1096, () => {
-        sonar('victoria');
-        this.letrero(ANCHO / 2, 100, '¡Camilo toma el volante!\nContinuará...', 11, '#ffd54a');
-      });
+      this.caminar('mariana', 1064);
+      this.caminar('camilo', 1101, () => this.sentarse());
+    });
+  }
+
+  // Camilo se sienta al volante, arrancan y se pasa a verlos desde el cielo.
+  sentarse() {
+    const camilo = this.quien.camilo.s;
+    sonar('recoger');
+    camilo.setCrop(0, 0, 32, 24); // sentado: las piernas quedan detrás del tablero
+    this.tweens.add({ targets: camilo, y: PISO - 8, duration: 300 });
+    this.letrero(ANCHO / 2, 100, '¡Camilo toma el volante!', 11, '#ffd54a');
+    this.time.delayedCall(1800, () => {
+      sonar('puerta');
+      this.cameras.main.shake(1200, 0.003);
+    });
+    this.time.delayedCall(2600, () => {
+      this.cameras.main.fadeOut(700, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('ViajeMio'));
     });
   }
 

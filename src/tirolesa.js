@@ -3,6 +3,7 @@
 //
 // Es un "falso 3D", como la carretera del Nivel 3: cada cosa está a una distancia z, y
 // entre más cerca, más grande y más abajo se ve.
+import { talla } from './tallas.js';
 import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
 import Phaser from 'phaser';
 import { sonar } from './sonidos.js';
@@ -247,7 +248,7 @@ export default class EscenaTirolesa extends Phaser.Scene {
       const v = tipos[i % tipos.length];
       const z = this.add.sprite(0, 0, v).setOrigin(0.5, 1).setVisible(false).play('tirolesa-' + v);
       z.setFlipX(vel < 0);
-      this.cosas.push({ s: z, x, d, tam: 0.9, vel });
+      this.cosas.push({ s: z, x, d, tam: 32 / talla(v).alto, vel });
     });
   }
 
