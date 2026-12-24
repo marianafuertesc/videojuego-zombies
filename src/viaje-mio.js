@@ -283,7 +283,7 @@ export default class EscenaViajeMio extends Phaser.Scene {
     g.fillStyle(0xf0e2c4).fillRect(x - 30, y - 48, 60, 44);
     g.fillStyle(0xc2503a).fillRect(x - 30, y - 48, 60, 22);
     g.fillStyle(0x5a3a2a).fillRect(x - 6, y - 18, 12, 14);
-    this.soto = this.add.sprite(x + 16, y + 12, 'soto', 0).setOrigin(0.5, 1).setScale(0.55);
+    this.soto = this.add.sprite(x + 10, y + 14, 'soto', 0).setOrigin(0.5, 1).setScale(0.55);
 
     // El mismo alfiler con su foto que salió en el mapa del celular.
     const pin = this.add.graphics();
@@ -292,7 +292,40 @@ export default class EscenaViajeMio extends Phaser.Scene {
     const foto = this.add.image(0, -24, perfilDeSoto(this)).setDisplaySize(24, 24);
     const alfiler = this.add.container(x, y - 52, [pin, foto]);
     this.tweens.add({ targets: alfiler, y: alfiler.y - 7, duration: 420, yoyo: true, repeat: -1 });
-    this.mundo.add([g, this.soto, alfiler]);
+    const moto = this.add.image(x - 11, y + 15, this.moto()).setOrigin(0.5, 1);
+    this.mundo.add([g, moto, this.soto, alfiler]);
+  }
+
+  // La moto de Soto, vista de lado.
+  moto() {
+    if (this.textures.exists('moto-soto')) return 'moto-soto';
+    const c = this.textures.createCanvas('moto-soto', 28, 17);
+    const g = c.getContext();
+    const r = (color, x, y, w, h) => {
+      g.fillStyle = color;
+      g.fillRect(x, y, w, h);
+    };
+    const rueda = (x) => {
+      r('#17121c', x + 2, 9, 4, 8);
+      r('#17121c', x, 11, 8, 4);
+      r('#17121c', x + 1, 10, 6, 6);
+      r('#b9bcc6', x + 3, 12, 2, 2);
+    };
+    rueda(0);
+    rueda(20);
+    r('#8a8f9c', 4, 11, 12, 2); // el exhosto
+    r('#17121c', 7, 7, 14, 6);
+    r('#c8323c', 8, 8, 12, 3); // carrocería roja
+    r('#c8323c', 13, 5, 7, 3); // el tanque
+    r('#e8646c', 14, 5, 4, 1);
+    r('#17121c', 5, 5, 9, 3); // la silla
+    r('#c8323c', 2, 6, 4, 2);
+    r('#3a3a46', 10, 11, 7, 3); // el motor
+    r('#8a8f9c', 21, 3, 2, 9); // la horquilla
+    r('#17121c', 19, 2, 5, 2); // el manubrio
+    r('#ffe680', 23, 4, 2, 3); // la farola
+    c.refresh();
+    return 'moto-soto';
   }
 
   llegar() {

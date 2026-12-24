@@ -3,6 +3,7 @@
 // pasan por detrás.
 // Mariana: A / D, W saltar, F disparar, S recargar. Camilo: ← →, ↑, Shift, ↓.
 import { talla } from './tallas.js';
+import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
 import Phaser from 'phaser';
 import { sonar } from './sonidos.js';
 import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
@@ -79,12 +80,17 @@ export default class EscenaMio extends Phaser.Scene {
     this.cameras.main.setOrigin(0, 0).setZoom(ZOOM).setScroll(0, 0).fadeIn(600, 0, 0, 0);
     const K = Phaser.Input.Keyboard.KeyCodes;
     this.teclas = this.input.keyboard.addKeys({ A: K.A, D: K.D, W: K.W, S: K.S, F: K.F, LEFT: K.LEFT, RIGHT: K.RIGHT, UP: K.UP, DOWN: K.DOWN, SHIFT: K.SHIFT });
+    // Con un toque corto de Enter basta (también si el computador va lento).
+    this.input.keyboard.on('keydown-ENTER', (e) => {
+      if (!e.repeat && this.esperando && this.time.now > this.esperando.desde) this.seguirCharla();
+    });
     this.crearTexturas();
     this.bus();
 
     this.vidas = datos.vidas ?? 3;
     this.balas = [];
     this.flechas = [];
+    this.esperando = null;
     this.fase = 'pelea';
     this.quien = {};
     for (const [nombre, x] of [['mariana', 80], ['camilo', INICIO_X + 8]]) {
@@ -104,6 +110,10 @@ export default class EscenaMio extends Phaser.Scene {
     });
     this.barras = this.add.graphics().setDepth(45);
     this.marcador();
+    this.pintarMarcador();
+    // Si ya los mordieron y están repitiendo, no vuelven a pagar.
+    if (datos.vidas === undefined) this.subir();
+    else this.empezarPelea();
   }
 
   animar(clave, hoja, desde, hasta, rapidez) {
@@ -156,8 +166,87 @@ export default class EscenaMio extends Phaser.Scene {
     };
     this.textoVidas = this.letrero(ANCHO / 2, 10, '', 8, '#ff6a70');
     this.textoObjetivo = this.letrero(ANCHO / 2, 22, '', 7, '#ffd54a');
+  }
+
+  empezarPelea() {
+    this.fase = 'pelea';
+    for (const j of Object.values(this.quien)) j.arma.setVisible(true);
     const ayuda = this.letrero(ANCHO / 2, ALTO - 12, 'Mariana: A/D · W saltar · F disparar · S recargar\nCamilo: ← → · ↑ saltar · Shift disparar · ↓ recargar', 7, '#ffffff');
     this.time.delayedCall(7000, () => ayuda.destroy());
+  }
+
+  // Antes de pelear: se suben por la puerta de atrás y cada uno pasa su tarjeta.
+  subir() {
+    this.fase = 'subiendo';
+    const { mariana, camilo } = this.quien;
+    for (const [j, x] of [[mariana, 66], [camilo, 34]]) {
+      j.arma.setVisible(false);
+      j.s.setPosition(x, PISO + 46).setAlpha(0);
+      this.tweens.add({ targets: j.s, alpha: 1, duration: 500 });
+    }
+    // Un brinco para subir el escalón.
+    const trepar = (j, espera, despues) => {
+      this.time.delayedCall(espera, () => {
+        sonar('escalon');
+        this.tweens.add({ targets: j.s, y: PISO - 8, duration: 260, ease: 'Sine.easeOut', onComplete: () => {
+          this.tweens.add({ targets: j.s, y: PISO, duration: 140, onComplete: despues });
+        } });
+      });
+    };
+    trepar(mariana, 900, () => this.caminar('mariana', 92, () => this.pasarTarjeta(mariana, () => {
+      this.caminar('mariana', 150);
+      trepar(camilo, 100, () => this.caminar('camilo', 92, () => this.pasarTarjeta(camilo, () => {
+        this.time.delayedCall(400, () => this.empezarPelea());
+      })));
+    })));
+  }
+
+  // La mímica: saca la tarjeta, la acerca al lector amarillo y suena el "bip".
+  pasarTarjeta(j, despues) {
+    const tarjeta = this.add.container(j.s.x + 13, PISO - 20).setDepth(70);
+    tarjeta.add([
+      this.add.rectangle(0, 0, 11, 7, 0x2a7fd8).setStrokeStyle(1, 0x17121c),
+      this.add.rectangle(0, -1, 9, 2, 0xffffff),
+    ]);
+    this.tweens.add({ targets: tarjeta, x: 106, y: PISO - 46, duration: 380, onComplete: () => {
+      sonar('bip');
+      const bip = this.letras(108, PISO - 66, '¡Bip!', 9, '#7dff8a').setDepth(71).setStroke('#0d2a12', 3);
+      const luz = this.add.circle(106, PISO - 48, 5, 0x7dff8a, 0.8).setDepth(69);
+      this.tweens.add({ targets: [bip, luz], alpha: 0, y: '-=6', delay: 350, duration: 350, onComplete: () => {
+        bip.destroy();
+        luz.destroy();
+        tarjeta.destroy();
+        despues();
+      } });
+    } });
+  }
+
+  // Un globo de texto; se pasa a la siguiente frase con Enter.
+  decir(quien, texto, despues) {
+    const s = this.quien[quien].s;
+    const globo = globoPixel(this, texto);
+    const izq = this.cameras.main.scrollX;
+    const x = Phaser.Math.Clamp(s.x, izq + 10, izq + ANCHO - (globo.width - 11) * ESCALA_GLOBO - 4);
+    globo.setPosition(x, PISO - 66).setScale(0).setDepth(620);
+    this.tweens.add({ targets: globo, scale: ESCALA_GLOBO, duration: 200, ease: 'Back.easeOut' });
+    const nombre = quien === 'mariana' ? 'Mariana' : 'Camilo';
+    const pista = this.letrero(ANCHO / 2, ALTO - 12, `${nombre}: pulsa Enter ↵`, 7, '#ffd54a');
+    sonar('voz');
+    this.esperando = {
+      desde: this.time.now + 300,
+      seguir: () => {
+        globo.destroy();
+        pista.destroy();
+        despues();
+      },
+    };
+    if (DEMO) this.time.delayedCall(2500, () => this.seguirCharla());
+  }
+
+  seguirCharla() {
+    const e = this.esperando;
+    this.esperando = null;
+    if (e) e.seguir();
   }
 
   pintarMarcador() {
@@ -404,12 +493,21 @@ export default class EscenaMio extends Phaser.Scene {
     sonar('recoger');
     camilo.setCrop(0, 0, 32, 24); // sentado: las piernas quedan detrás del tablero
     this.tweens.add({ targets: camilo, y: PISO - 8, duration: 300 });
-    this.letrero(ANCHO / 2, 100, '¡Camilo toma el volante!', 11, '#ffd54a');
-    this.time.delayedCall(1800, () => {
+    const aviso = this.letrero(ANCHO / 2, 100, '¡Camilo toma el volante!', 11, '#ffd54a');
+    this.time.delayedCall(1600, () => {
+      aviso.destroy();
+      this.decir('camilo', 'No puedo creer que pagamos 2 pasajes de MIO para manejarlo nosotros.', () => {
+        this.decir('mariana', 'Al menos llegamos más rápido que en un MIO normal.', () => this.arrancar());
+      });
+    });
+  }
+
+  arrancar() {
+    this.time.delayedCall(300, () => {
       sonar('puerta');
       this.cameras.main.shake(1200, 0.003);
     });
-    this.time.delayedCall(2600, () => {
+    this.time.delayedCall(1300, () => {
       this.cameras.main.fadeOut(700, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('ViajeMio'));
     });
