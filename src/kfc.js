@@ -2,7 +2,7 @@
 import Phaser from 'phaser';
 import { sonar } from './sonidos.js';
 import { globoPixel } from './globo-pixel.js';
-import { crearCelular, ponerMensaje } from './selfie-soto.js';
+import { crearCelular, ponerMensaje, ponerMapa } from './selfie-soto.js';
 
 const ANCHO = 400;
 const ALTO = 225;
@@ -177,6 +177,10 @@ export default class EscenaKFC extends Phaser.Scene {
     sonar('sms');
     await this.esperar(600);
     await this.esperarEnter('camilo', 330); // el aviso va a un lado, para no tapar el celular
+    ponerMapa(this, cel); // Soto manda su ubicación
+    sonar('sms');
+    await this.esperar(600);
+    await this.esperarEnter('camilo', 330);
 
     this.tweens.add({ targets: cel, x: enLaMano.x, y: enLaMano.y, scale: 0.08, duration: 300, onComplete: () => cel.destroy() });
     await this.esperar(320);

@@ -298,4 +298,4 @@ Comiendo en la mesa hablan del apocalipsis y del carro dañado; Camilo trae más
 
 ## Nivel 6: rescatar a Soto (idea aprobada, sin programar)
 Al final del KFC a Camilo le llega un celular con una selfie de Soto, con zombis atrás: "Holaaaaaaaa chicos, necesito ayuda." (hecho)
-
+Después del mensaje, el celular muestra un mapa con la ubicación de Soto (centro comercial). La Teacher NO va en este nivel; el jefe está por decidir.

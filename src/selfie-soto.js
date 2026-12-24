@@ -97,3 +97,53 @@ export function ponerMensaje(escena, cel, mensaje) {
   const texto = escena.add.text(200 - CX, 198 - CY, mensaje, { fontFamily: 'monospace', fontSize: '8px', color: '#17121c', resolution: 3, align: 'center', wordWrap: { width: 94 } }).setOrigin(0.5);
   cel.add([fondo, texto]);
 }
+
+// El mapa que tapa la pantalla del celular: dónde están ustedes y dónde está Soto.
+export function ponerMapa(escena, cel) {
+  const g = escena.add.graphics().setPosition(-CX, -CY);
+  cel.add(g);
+  const texto = (x, y, t, tam, color, fondo) => {
+    const obj = escena.add.text(x - CX, y - CY, t, { fontFamily: 'monospace', fontSize: `${tam}px`, color, resolution: 3 }).setOrigin(0.5);
+    if (fondo) obj.setBackgroundColor(fondo).setPadding(2, 1, 2, 1);
+    cel.add(obj);
+    return obj;
+  };
+
+  g.fillStyle(0xe8e4d8).fillRect(146, 28, 108, 186); // el suelo del mapa
+  g.fillStyle(0xbfe0a8).fillRect(150, 40, 30, 34).fillRect(214, 150, 36, 30); // parques
+  g.lineStyle(9, 0x8fc4ee).lineBetween(146, 112, 190, 100).lineBetween(190, 100, 254, 118); // el río
+  g.fillStyle(0xffffff);
+  for (const y of [36, 80, 140, 186]) g.fillRect(146, y, 108, 6); // calles
+  for (const x of [156, 196, 232]) g.fillRect(x, 28, 6, 186);
+  g.fillStyle(0xcfc6e8).fillRect(204, 46, 26, 30); // el centro comercial
+
+  // La ruta desde el KFC hasta Soto, a rayitas.
+  const ruta = [[172, 189], [199, 189], [199, 83], [217, 83], [217, 66]];
+  g.fillStyle(0x2d7fe0);
+  for (let i = 1; i < ruta.length; i++) {
+    const [x0, y0] = ruta[i - 1];
+    const [x1, y1] = ruta[i];
+    const pasos = Math.floor(Math.hypot(x1 - x0, y1 - y0) / 6);
+    for (let p = 0; p <= pasos; p++) g.fillCircle(x0 + ((x1 - x0) * p) / pasos, y0 + ((y1 - y0) * p) / pasos, 1.6);
+  }
+  // Ustedes (punto azul) y Soto (alfiler rojo que salta).
+  g.fillStyle(0xffffff).fillCircle(172, 189, 6);
+  g.fillStyle(0x2d7fe0).fillCircle(172, 189, 4);
+  texto(174, 201, 'Ustedes (KFC)', 6, '#17121c', '#ffffff');
+  const alfiler = escena.add.graphics();
+  alfiler.fillStyle(0x17121c).fillTriangle(-7, -12, 7, -12, 0, 1).fillCircle(0, -15, 8);
+  alfiler.fillStyle(0xe0332b).fillTriangle(-5, -12, 5, -12, 0, -1).fillCircle(0, -15, 6.5);
+  alfiler.fillStyle(0xffffff).fillCircle(0, -15, 2.5);
+  alfiler.setPosition(217 - CX, 64 - CY);
+  cel.add(alfiler);
+  escena.tweens.add({ targets: alfiler, y: alfiler.y - 5, duration: 380, yoyo: true, repeat: -1 });
+  texto(218, 90, 'Soto', 7, '#ffffff', '#e0332b');
+  texto(218, 101, 'Centro comercial', 5.5, '#17121c', '#ffffff');
+
+  // Las barras de arriba y abajo.
+  const barras = escena.add.graphics().setPosition(-CX, -CY);
+  barras.fillStyle(0x17171f).fillRect(146, 12, 108, 18).fillRect(146, 207, 108, 7);
+  barras.fillStyle(0x0b0a10).fillRoundedRect(188, 6, 24, 6, 3);
+  cel.add(barras);
+  texto(200, 21, 'Ubicación de Soto', 7.5, '#ffffff');
+}
