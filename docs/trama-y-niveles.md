@@ -299,3 +299,11 @@ Comiendo en la mesa hablan del apocalipsis y del carro dañado; Camilo trae más
 ## Nivel 6: rescatar a Soto (idea aprobada, sin programar)
 Al final del KFC a Camilo le llega un celular con una selfie de Soto, con zombis atrás: "Holaaaaaaaa chicos, necesito ayuda." (hecho)
 Después del mensaje, el celular muestra un mapa con la ubicación de Soto (centro comercial). La Teacher NO va en este nivel; el jefe está por decidir.
+
+## El final del juego (idea de Mariana, 24 de diciembre; sin programar)
+Ya no se hacen los niveles 6 a 9 de la tabla. El final es:
+1. Llegar donde Soto de una manera diferente (falta decidir cómo).
+2. Soto cuenta que es un príncipe millonario encubierto y tiene una casa segura para ellos y sus familias; hay que llegar a un helicóptero.
+3. Nivel del helicóptero.
+4. Mansión en las montañas: llega la familia y esperan un año en cuarentena a que salga la cura.
+5. Epílogo: el presentador del noticiero dice que pasaron dos años de lo ocurrido en ICESI, que hay cura y quién lo causó (¿los de Química?). Se aleja la cámara del televisor: Mariana y Camilo en el sofá, se besan y sale un corazón.

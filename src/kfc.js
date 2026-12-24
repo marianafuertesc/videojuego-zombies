@@ -177,6 +177,10 @@ export default class EscenaKFC extends Phaser.Scene {
     sonar('sms');
     await this.esperar(600);
     await this.esperarEnter('camilo', 330); // el aviso va a un lado, para no tapar el celular
+    ponerMensaje(this, cel, 'Ya les mando mi ubicación.');
+    sonar('sms');
+    await this.esperar(600);
+    await this.esperarEnter('camilo', 330);
     ponerMapa(this, cel); // Soto manda su ubicación
     sonar('sms');
     await this.esperar(600);
