@@ -3,6 +3,7 @@
 //
 // Es un "falso 3D", como la carretera del Nivel 3: cada cosa está a una distancia z, y
 // entre más cerca, más grande y más abajo se ve.
+import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
 import Phaser from 'phaser';
 import { sonar } from './sonidos.js';
 
@@ -34,6 +35,9 @@ export default class EscenaTirolesa extends Phaser.Scene {
       this.load.spritesheet(`${n}_poses`, `assets/personajes/${n}_poses.png`, { frameWidth: 32, frameHeight: 32 });
     }
     this.load.spritesheet('zombi', 'assets/personajes/zombi.png', { frameWidth: 34, frameHeight: 38 });
+    for (const v of ZOMBIS_DE_MARIANA) {
+      this.load.spritesheet(v, `assets/personajes/${v}.png`, { frameWidth: 48, frameHeight: 64 });
+    }
   }
 
   create() {
@@ -233,14 +237,18 @@ export default class EscenaTirolesa extends Phaser.Scene {
     this.poner('t-pizza', -4.6, 217, 2.8);
     this.poner('t-helados', 4.6, 217, 2.8);
     // Zombis caminando por los parques y las calles.
-    if (!this.anims.exists('tirolesa-zombi')) {
-      this.anims.create({ key: 'tirolesa-zombi', frames: this.anims.generateFrameNumbers('zombi', { start: 1, end: 4 }), frameRate: 5, repeat: -1 });
+    const tipos = ['zombi', ...ZOMBIS_DE_MARIANA];
+    for (const v of tipos) {
+      if (!this.anims.exists('tirolesa-' + v)) {
+        this.anims.create({ key: 'tirolesa-' + v, frames: this.anims.generateFrameNumbers(v, { start: 1, end: 4 }), frameRate: 5, repeat: -1 });
+      }
     }
-    for (const [x, d, vel] of [[-1, 26, 0.5], [2, 40, -0.4], [-2.5, 55, 0.3], [1, 70, 0.8], [-3, 78, -0.6], [3, 100, -0.3], [-3, 115, 0.4], [0, 146, -0.7], [2, 152, 0.5], [-1.5, 180, 0.3], [2.5, 195, -0.3]]) {
-      const z = this.add.sprite(0, 0, 'zombi').setOrigin(0.5, 1).setVisible(false).play('tirolesa-zombi');
+    [[-1, 26, 0.5], [2, 40, -0.4], [-2.5, 55, 0.3], [1, 70, 0.8], [-3, 78, -0.6], [3, 100, -0.3], [-3, 115, 0.4], [0, 146, -0.7], [2, 152, 0.5], [-1.5, 180, 0.3], [2.5, 195, -0.3]].forEach(([x, d, vel], i) => {
+      const v = tipos[i % tipos.length];
+      const z = this.add.sprite(0, 0, v).setOrigin(0.5, 1).setVisible(false).play('tirolesa-' + v);
       z.setFlipX(vel < 0);
-      this.cosas.push({ s: z, x, d, tam: 0.9, vel });
-    }
+      this.cosas.push({ s: z, x, d, tam: v === 'zombi' ? 0.9 : 0.58, vel });
+    });
   }
 
   // La ventana del piso 7 por la que salen: se abre hacia los lados al empezar.

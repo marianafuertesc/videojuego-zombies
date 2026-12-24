@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { ZOMBIS_DE_MARIANA } from './zombis-nuevos.js';
 import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
 import { sonar } from './sonidos.js';
 import { jugarSolo } from './demo.js';
@@ -302,11 +303,14 @@ export default class EscenaNivel3 extends Phaser.Scene {
     for (const v of ['zombi_chica', 'zombi_balde']) {
       this.load.spritesheet(v, `assets/personajes/${v}.png`, { frameWidth: 34, frameHeight: 42 });
     }
+    for (const v of ZOMBIS_DE_MARIANA) {
+      this.load.spritesheet(v, `assets/personajes/${v}.png`, { frameWidth: 48, frameHeight: 64 });
+    }
   }
 
   create(datos) {
     crearDibujos(this);
-    for (const v of ['zombi', 'zombi_chica', 'zombi_balde']) {
+    for (const v of ['zombi', 'zombi_chica', 'zombi_balde', ...ZOMBIS_DE_MARIANA]) {
       if (!this.anims.exists('calle-' + v)) {
         this.anims.create({ key: 'calle-' + v, frames: this.anims.generateFrameNumbers(v, { start: 1, end: 4 }), frameRate: 6, repeat: -1 });
       }
@@ -623,7 +627,7 @@ export default class EscenaNivel3 extends Phaser.Scene {
     } else {
       const cuantos = Phaser.Math.Between(1, 3);
       for (let i = 0; i < cuantos; i++) {
-        this.crearCosa('zombi', Phaser.Math.RND.pick(['zombi', 'zombi_chica', 'zombi_balde']), carril() + Phaser.Math.FloatBetween(-0.15, 0.15), LEJOS - i * 5);
+        this.crearCosa('zombi', Phaser.Math.RND.pick(['zombi', 'zombi_chica', 'zombi_balde', ...ZOMBIS_DE_MARIANA]), carril() + Phaser.Math.FloatBetween(-0.15, 0.15), LEJOS - i * 5);
       }
     }
   }
@@ -1224,7 +1228,9 @@ export default class EscenaNivel3 extends Phaser.Scene {
       const y = yDe(c.z);
       const w = anchoDe(y);
       const escala = w / { lado: 64, poste: 80, obstaculo: 120, zombi: 105, gigante: 44, puente: 66 }[c.tipo];
-      c.s.setVisible(c.z < LEJOS).setPosition(centro(y) + c.u * w, y).setScale(escala);
+      // Los de Mariana vienen en cuadros más grandes: se achican para que midan lo mismo.
+      const talla = ZOMBIS_DE_MARIANA.includes(c.s.texture.key) ? 0.66 : 1;
+      c.s.setVisible(c.z < LEJOS).setPosition(centro(y) + c.u * w, y).setScale(escala * talla);
       // Lo más cercano tapa a lo más lejano: así el puente pasa por detrás de los edificios.
       c.s.setDepth(10 + (LEJOS - c.z));
       // El gigante es bien ancho: ocupa dos de los tres carriles.
