@@ -2,12 +2,23 @@
 import Phaser from 'phaser';
 import { sonar } from './sonidos.js';
 import { crearMoto } from './viaje-mio.js';
+import { sotoLleno } from './selfie-soto.js';
+import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
 
 const ANCHO = 400;
 const ALTO = 225;
 const PISO = 212; // el andén donde caminan
 const PUERTA_X = 318; // la puerta abierta en el dibujo del bus
 const ESCALA = 2.8; // Mariana y Camilo
+const DEMO = new URLSearchParams(window.location.search).has('demo');
+
+// Lo que se dicen al encontrarse: quién, qué y a qué altura sale el globo.
+const CHARLA = [
+  { quien: 'Soto', texto: '¡Holaaaaaaaaaaa!', x: 108, y: PISO - 106 },
+  { quien: 'Camilo y Mariana', texto: '¡Hola, Soto!', x: 188, y: PISO - 86 },
+  { quien: 'Soto', texto: '¡O sí o sí!', x: 108, y: PISO - 106 },
+  { quien: 'Soto', texto: 'Vengan, rápido, entren.', x: 108, y: PISO - 106 },
+];
 
 export default class EscenaLlegada extends Phaser.Scene {
   constructor() {
@@ -27,8 +38,8 @@ export default class EscenaLlegada extends Phaser.Scene {
     this.textures.get('mio-llegada').setFilter(Phaser.Textures.FilterMode.LINEAR);
     this.add.image(0, 0, 'mio-llegada').setOrigin(0).setDisplaySize(ANCHO, ALTO);
 
-    this.add.image(52, PISO + 2, crearMoto(this)).setOrigin(0.5, 1).setScale(2.6);
-    this.soto = this.add.sprite(108, PISO + 2, 'soto', 0).setOrigin(0.5, 1).setScale(1.75);
+    this.add.image(44, PISO + 2, crearMoto(this)).setOrigin(0.5, 1).setScale(2.6);
+    this.soto = this.add.sprite(108, PISO + 2, sotoLleno(this), 0).setOrigin(0.5, 1).setScale(2.3);
 
     for (const n of ['mariana', 'camilo']) {
       if (!this.anims.exists('llegada-' + n)) {
@@ -36,14 +47,20 @@ export default class EscenaLlegada extends Phaser.Scene {
       }
     }
     // Se bajan uno detrás del otro: primero Mariana.
+    this.esperando = null;
+    // Con Enter se pasa a la siguiente frase.
+    this.input.keyboard.on('keydown-ENTER', (e) => {
+      if (!e.repeat && this.esperando && this.time.now > this.esperando.desde) this.seguir();
+    });
     this.time.delayedCall(900, () => sonar('puerta'));
-    this.bajar('mariana', 1500, 160);
-    this.bajar('camilo', 2900, 208, () => this.saludar());
+    this.bajar('mariana', 1500, 170);
+    this.bajar('camilo', 2900, 214, () => this.charlar(0));
   }
 
   // Aparece en la puerta, baja los dos escalones y camina hasta donde le toca.
   bajar(nombre, espera, hasta, despues) {
     const s = this.add.sprite(PUERTA_X, 166, nombre, 0).setOrigin(0.5, 30 / 32).setScale(ESCALA).setAlpha(0);
+    this[nombre] = s;
     const paso = (x, y, ms, sigue) => this.tweens.add({ targets: s, x, y, duration: ms, onComplete: sigue });
     this.time.delayedCall(espera, () => {
       this.tweens.add({ targets: s, alpha: 1, duration: 350 });
@@ -67,13 +84,51 @@ export default class EscenaLlegada extends Phaser.Scene {
     });
   }
 
-  saludar() {
-    this.soto.setFrame(6); // pulgar arriba
-    this.tweens.add({ targets: this.soto, y: this.soto.y - 6, duration: 180, yoyo: true, repeat: 1 });
-    sonar('victoria');
-    this.time.delayedCall(1200, () => {
-      this.add.text(ANCHO / 2, 20, 'Continuará...', { fontFamily: 'monospace', fontSize: '12px', color: '#ffd54a', resolution: 3 })
-        .setOrigin(0.5).setBackgroundColor('#000000bb').setPadding(5, 2, 5, 2);
-    });
+  charlar(i) {
+    if (i >= CHARLA.length) {
+      this.entrar();
+      return;
+    }
+    const { quien, texto, x, y } = CHARLA[i];
+    if (i === 0) {
+      this.soto.setFrame(6); // pulgar arriba
+      this.tweens.add({ targets: this.soto, y: this.soto.y - 6, duration: 180, yoyo: true, repeat: 1 });
+    }
+    sonar('voz');
+    const globo = globoPixel(this, texto).setPosition(x, y).setScale(0).setDepth(20);
+    this.tweens.add({ targets: globo, scale: ESCALA_GLOBO, duration: 200, ease: 'Back.easeOut' });
+    const pista = this.letrero(ALTO - 10, `${quien}: pulsa Enter ↵`, 7);
+    this.esperando = {
+      desde: this.time.now + 300,
+      seguir: () => {
+        globo.destroy();
+        pista.destroy();
+        this.charlar(i + 1);
+      },
+    };
+    if (DEMO) this.time.delayedCall(2500, () => this.seguir());
+  }
+
+  seguir() {
+    const e = this.esperando;
+    this.esperando = null;
+    if (e) e.seguir();
+  }
+
+  letrero(y, texto, tam) {
+    return this.add.text(ANCHO / 2, y, texto, { fontFamily: 'monospace', fontSize: `${tam}px`, color: '#ffd54a', resolution: 3 })
+      .setOrigin(0.5).setBackgroundColor('#000000bb').setPadding(5, 2, 5, 2).setDepth(30);
+  }
+
+  // Se van corriendo detrás de Soto.
+  entrar() {
+    this.anims.exists('llegada-soto') || this.anims.create({ key: 'llegada-soto', frames: this.anims.generateFrameNumbers('soto-lleno', { start: 1, end: 4 }), frameRate: 9, repeat: -1 });
+    this.soto.setFlipX(true).play('llegada-soto');
+    this.mariana.play('llegada-mariana');
+    this.camilo.play('llegada-camilo');
+    for (const s of [this.soto, this.mariana, this.camilo]) {
+      this.tweens.add({ targets: s, x: s.x - 260, duration: 2600, onUpdate: () => sonar('paso', 200) });
+    }
+    this.time.delayedCall(2800, () => this.letrero(20, 'Continuará...', 12));
   }
 }

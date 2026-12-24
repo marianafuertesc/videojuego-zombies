@@ -163,3 +163,36 @@ export function ponerMapa(escena, cel) {
   cel.add(barras);
   texto(200, 21, 'Ubicación de Soto', 7.5, '#ffffff');
 }
+
+// Soto de cuerpo entero con los dientes y las gafas en blanco (en el dibujo son huecos).
+export function sotoLleno(escena) {
+  if (escena.textures.exists('soto-lleno')) return 'soto-lleno';
+  const hoja = escena.textures.get('soto').getSourceImage();
+  const [W, H, CABEZA] = [24, 47, 22];
+  const lienzo = escena.textures.createCanvas('soto-lleno', hoja.width, H);
+  const g = lienzo.getContext();
+  g.drawImage(hoja, 0, 0);
+  for (let f = 0; f * W < hoja.width; f++) {
+    const datos = g.getImageData(f * W, 0, W, H);
+    const hueco = (i) => datos.data[i * 4 + 3] < 128;
+    const fondo = new Set();
+    const porVer = [];
+    for (let i = 0; i < W * H; i++) {
+      if ((i % W === 0 || i % W === W - 1 || i < W || i >= W * (H - 1)) && hueco(i)) porVer.push(i);
+    }
+    while (porVer.length) {
+      const i = porVer.pop();
+      if (fondo.has(i)) continue;
+      fondo.add(i);
+      for (const v of [i % W ? i - 1 : -1, i % W < W - 1 ? i + 1 : -1, i - W, i + W]) {
+        if (v >= 0 && v < W * H && hueco(v) && !fondo.has(v)) porVer.push(v);
+      }
+    }
+    // Solo en la cabeza: entre los brazos y el cuerpo sí debe verse el fondo.
+    for (let i = 0; i < W * CABEZA; i++) if (hueco(i) && !fondo.has(i)) datos.data.set([255, 255, 255, 255], i * 4);
+    g.putImageData(datos, f * W, 0);
+    lienzo.add(f, 0, f * W, 0, W, H);
+  }
+  lienzo.refresh();
+  return 'soto-lleno';
+}

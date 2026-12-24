@@ -2,11 +2,11 @@
 // Empieza muy cerca del techo del bus, se aleja y lo sigue mientras voltea por la ciudad.
 import Phaser from 'phaser';
 import { sonar } from './sonidos.js';
-import { perfilDeSoto } from './selfie-soto.js';
+import { perfilDeSoto, sotoLleno } from './selfie-soto.js';
 
 const ANCHO = 1500; // tamaño de la ciudad
 const ALTO = 950;
-const DURACION = 30000; // ms que dura el recorrido
+const DURACION = 52000; // ms que dura el recorrido
 const VAGON = 34; // largo de cada vagón visto desde arriba
 const PASO = 39; // distancia entre un vagón y el siguiente
 
@@ -78,7 +78,7 @@ export default class EscenaViajeMio extends Phaser.Scene {
     this.ponerBus(this.avance.s);
     camara.centerOn(this.frente.x, this.frente.y);
 
-    this.tweens.add({ targets: camara, zoom: 3.6, delay: 900, duration: 2600, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: camara, zoom: 2.6, delay: 900, duration: 4000, ease: 'Sine.easeInOut' });
     this.time.delayedCall(900, () => {
       sonar('puerta');
       this.tweens.add({ targets: this.avance, s: this.camino.largo, duration: DURACION, ease: 'Sine.easeInOut', onComplete: () => this.llegar() });
@@ -315,7 +315,7 @@ export default class EscenaViajeMio extends Phaser.Scene {
     g.fillStyle(0xf0e2c4).fillRect(x - 30, y - 48, 60, 44);
     g.fillStyle(0xc2503a).fillRect(x - 30, y - 48, 60, 22);
     g.fillStyle(0x5a3a2a).fillRect(x - 6, y - 18, 12, 14);
-    this.soto = this.add.sprite(x + 10, y + 14, 'soto', 0).setOrigin(0.5, 1).setScale(0.55);
+    this.soto = this.add.sprite(x + 10, y + 14, sotoLleno(this), 0).setOrigin(0.5, 1).setScale(0.75);
 
     // El mismo alfiler con su foto que salió en el mapa del celular.
     const pin = this.add.graphics();

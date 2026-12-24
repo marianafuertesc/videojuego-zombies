@@ -160,18 +160,15 @@ export default class EscenaMio extends Phaser.Scene {
     return this.letras(x, y, texto, tam, color).setDepth(600).setScrollFactor(0).setBackgroundColor('#000000aa').setPadding(3, 1, 3, 1);
   }
 
+  // Igual que en el primer nivel: vidas y objetivo a la izquierda, y las barras de los dos
+  // en la esquina de arriba a la derecha.
   marcador() {
-    // Un recuadro por jugador: nombre, barra de vida y balas.
-    this.cuadros = this.add.graphics().setDepth(600).setScrollFactor(0);
-    const fijo = (x, y, texto, color) => this.letras(x, y, texto, 7, color).setOrigin(0, 0).setDepth(601).setScrollFactor(0);
-    this.textos = {};
-    for (const [nombre, x, rotulo] of [['mariana', 6, 'Mariana'], ['camilo', ANCHO - 96, 'Camilo']]) {
-      fijo(x + 4, 6, rotulo, '#ffffff');
-      this.textos[nombre] = fijo(x + 4, 23, '', '#ffd54a');
-    }
-    this.vidaEncima = this.add.graphics().setDepth(46); // la barrita sobre la cabeza
-    this.textoVidas = this.letrero(ANCHO / 2, 10, '', 8, '#ff6a70');
-    this.textoObjetivo = this.letrero(ANCHO / 2, 22, '', 7, '#ffd54a');
+    const fijo = (x, y, tam, color) => this.add.text(x, y, '', { fontFamily: 'monospace', fontSize: `${tam}px`, color, resolution: ZOOM, stroke: '#000000', strokeThickness: 2 })
+      .setScrollFactor(0).setDepth(601);
+    this.textoVidas = fijo(8, 6, 10, '#ffffff');
+    this.textoObjetivo = fijo(8, 20, 7, '#ffe08a');
+    this.hudBarras = this.add.graphics().setScrollFactor(0).setDepth(600);
+    this.textos = { mariana: fijo(ANCHO - 222, 6, 10, '#ffffff'), camilo: fijo(ANCHO - 222, 20, 10, '#ffffff') };
   }
 
   empezarPelea() {
@@ -256,22 +253,18 @@ export default class EscenaMio extends Phaser.Scene {
   }
 
   pintarMarcador() {
-    this.cuadros.clear();
-    this.vidaEncima.clear();
-    // Barra: verde, amarilla a la mitad y roja cuando casi no queda.
-    const barra = (g, x, y, ancho, alto, parte) => {
-      g.fillStyle(0x17121c).fillRect(x - 1, y - 1, ancho + 2, alto + 2);
-      g.fillStyle(0x4a2a30).fillRect(x, y, ancho, alto);
-      g.fillStyle(parte > 0.6 ? 0x55d46a : parte > 0.2 ? 0xf2c230 : 0xe0332b).fillRect(x, y, ancho * parte, alto);
-    };
-    for (const j of Object.values(this.quien)) {
-      const x = j.nombre === 'mariana' ? 6 : ANCHO - 96;
-      this.cuadros.fillStyle(0x000000, 0.65).fillRect(x, 4, 90, 29);
-      barra(this.cuadros, x + 5, 16, 80, 5, j.golpes / GOLPES);
-      this.textos[j.nombre].setText(j.recargando ? 'RECARGANDO...' : '▮'.repeat(j.balas) + '▯'.repeat(CARGADOR - j.balas));
-      if (this.fase === 'pelea') barra(this.vidaEncima, j.s.x - 13, j.s.y - 70 - (j.nombre === 'camilo' ? 6 : 0), 26, 3, j.golpes / GOLPES);
-    }
-    this.textoVidas.setText('♥'.repeat(this.vidas));
+    const g = this.hudBarras;
+    g.clear();
+    Object.values(this.quien).forEach((j, i) => {
+      const x = ANCHO - 98;
+      const y = 8 + i * 14;
+      const parte = j.golpes / GOLPES;
+      g.fillStyle(0x000000, 0.7).fillRect(x - 1, y - 1, 92, 8);
+      g.fillStyle(parte > 0.35 ? 0x44cc44 : 0xdd3333).fillRect(x, y, Math.round(90 * parte), 6);
+      const nombre = j.nombre === 'mariana' ? 'Mariana' : 'Camilo';
+      this.textos[j.nombre].setText(`${nombre} ${j.recargando ? 'recarga...' : '▮'.repeat(j.balas) + '▯'.repeat(CARGADOR - j.balas)}`);
+    });
+    this.textoVidas.setText('Vidas: ' + '♥'.repeat(Math.max(this.vidas, 0)));
     const faltan = this.zombis.filter((z) => z.vida > 0 && z.clave !== 'zombi_conductor').length;
     this.textoObjetivo.setText(faltan ? `Lleguen al frente · quedan ${faltan} zombis` : '¡Saquen al conductor! →');
   }
@@ -479,7 +472,6 @@ export default class EscenaMio extends Phaser.Scene {
     this.flechas = [];
     this.balas = [];
     this.barras.clear();
-    this.vidaEncima.clear();
     this.textoObjetivo.setVisible(false);
     for (const j of Object.values(this.quien)) {
       j.s.stop().setFrame(0).setAlpha(1);
