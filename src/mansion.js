@@ -3,11 +3,10 @@ import Phaser from 'phaser';
 import { sonar } from './sonidos.js';
 import { sotoLleno } from './selfie-soto.js';
 import { fondoFachada, fondoVestibulo, fondoSala } from './mansion-arte.js';
-import { globoPixel, ESCALA_GLOBO } from './globo-pixel.js';
+import { crearCharla } from './charla.js';
 
 const ANCHO = 400;
 const PERSONAJES = ['soto', 'mariana', 'camilo']; // en el orden en que caminan
-const DEMO = new URLSearchParams(window.location.search).has('demo');
 const SITIOS = { soto: 320, mariana: 70, camilo: 160 }; // dónde queda cada uno en la sala
 
 // La conversación en la sala: quién habla y qué dice.
@@ -58,11 +57,6 @@ export default class EscenaMansion extends Phaser.Scene {
   create() {
     this.fuente = null;
     this.cameras.main.setOrigin(0, 0).setZoom(3);
-    this.esperando = null;
-    // Con Enter se pasa a la siguiente frase.
-    this.input.keyboard.on('keydown-ENTER', (e) => {
-      if (!e.repeat && this.esperando && this.time.now > this.esperando.desde) this.seguir();
-    });
     const hoja = sotoLleno(this);
     for (const n of PERSONAJES) {
       if (!this.anims.exists('mansion-' + n)) {
@@ -186,7 +180,10 @@ export default class EscenaMansion extends Phaser.Scene {
       this.recorrer(n, [[-60, 222, 4.4, 0], [x, 222, 4.4, (x + 60) / 140]], 700 + i * 500, () => {
         if (n === 'soto') {
           this.mirar('soto', false); // se voltea hacia ustedes
-          this.time.delayedCall(700, () => this.charlar(0));
+          this.time.delayedCall(700, () => {
+            this.charla = crearCharla(this);
+            this.charlar(0);
+          });
         }
       });
     });
@@ -194,32 +191,25 @@ export default class EscenaMansion extends Phaser.Scene {
 
   charlar(i) {
     if (i >= CHARLA.length) {
-      sonar('victoria');
-      this.letrero(8, 'Continuará...', 10);
+      this.charla.cerrar();
+      this.irA(() => this.salida(), 700);
       return;
     }
     if (CHARLA[i].apagon) {
+      this.charla.cerrar(); // para que se vea cómo se va la luz
       this.apagon(() => this.charlar(i + 1));
       return;
     }
     if (CHARLA[i].luz) {
-      this.encender(() => this.charlar(i + 1));
+      this.charla.cerrar();
+      this.encender(() => {
+        this.charla = crearCharla(this);
+        this.charlar(i + 1);
+      });
       return;
     }
-    const { quien, nombre, texto } = CHARLA[i];
-    sonar('voz');
-    const globo = globoPixel(this, texto).setPosition(quien === 'ambos' ? 110 : Math.min(SITIOS[quien], 286), 78).setScale(0).setDepth(960); // se lee aun a oscuras
-    this.tweens.add({ targets: globo, scale: ESCALA_GLOBO, duration: 200, ease: 'Back.easeOut' });
-    const pista = this.letrero(8, `${nombre}: pulsa Enter ↵`, 7);
-    this.esperando = {
-      desde: this.time.now + 300,
-      seguir: () => {
-        globo.destroy();
-        pista.destroy();
-        this.charlar(i + 1);
-      },
-    };
-    if (DEMO) this.time.delayedCall(2500, () => this.seguir());
+    const { quien, texto } = CHARLA[i];
+    this.charla.decir(quien, texto, () => this.charlar(i + 1));
   }
 
   // Justo cuando va a contar el secreto, se va la luz: parpadea y todo queda a oscuras.
@@ -239,6 +229,7 @@ export default class EscenaMansion extends Phaser.Scene {
       const aviso = this.letrero(100, '¡Se fue la luz!', 14);
       this.time.delayedCall(1800, () => {
         aviso.destroy();
+        this.charla = crearCharla(this);
         despues();
       });
     });
@@ -254,9 +245,28 @@ export default class EscenaMansion extends Phaser.Scene {
     });
   }
 
-  seguir() {
-    const e = this.esperando;
-    this.esperando = null;
-    if (e) e.seguir();
+  // Bajan otra vez por las escaleras y salen por la puerta que da al río.
+  salida() {
+    this.escenario(fondoVestibulo(this));
+    this.agua();
+    const puerta = this.add.graphics().setDepth(1);
+    const pintar = (abierta) => {
+      puerta.clear().fillStyle(0xe3b84b).fillRect(6, 104, 42, 62);
+      puerta.fillStyle(abierta ? 0x7fd0e8 : 0x4a2416).fillRect(9, 107, 36, 59);
+      if (abierta) puerta.fillStyle(0x2b8fc4).fillRect(9, 144, 36, 22);
+      else puerta.fillStyle(0xffe9a3).fillRect(38, 136, 3, 4);
+    };
+    pintar(false);
+    this.time.delayedCall(2600, () => {
+      sonar('puerta');
+      pintar(true);
+    });
+    const camino = [[20, 88, 1.6, 0], [44, 96, 1.6, 0.5], [128, 196, 2, 2.4], [70, 192, 2, 0.9], [28, 166, 1.8, 0.8]];
+    PERSONAJES.forEach((n, i) => {
+      this.recorrer(n, camino, 500 + i * 700, () => {
+        this.tweens.add({ targets: this.gente[n], alpha: 0, duration: 250 }); // sale
+        if (n === 'camilo') this.irA(() => this.scene.start('Rio'), 600);
+      });
+    });
   }
 }
